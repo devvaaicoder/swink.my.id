@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0%" stop-color="#190e38"/><stop offset="100%" stop-color="#090617"/></radialGradient>
+  <radialGradient id="glP" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ff3e8a" stop-opacity=".55"/><stop offset="100%" stop-color="#ff3e8a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glC" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#22d3ee" stop-opacity=".48"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glV" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8b5cf6" stop-opacity=".5"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity=".22"/><stop offset="100%" stop-color="#ffffff" stop-opacity=".04"/></linearGradient>
+  <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3e8a"/><stop offset="52%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+  <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+  <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#ff3e8a"/></linearGradient>
+  <filter id="sh"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000" flood-opacity=".55"/></filter>
+  
+</defs>
+<rect width="800" height="500" rx="24" fill="url(#bg)"/>
+<circle cx="400" cy="250" r="250" fill="url(#glC)" opacity=".7"/><circle cx="400" cy="250" r="170" fill="url(#glV)"/>
+  <!-- Crystalline JSON Data Vault + Shield -->
+  <g transform="translate(400 248)" filter="url(#sh)">
+    <polygon points="0,-156 144,-78 144,78 0,156 -144,78 -144,-78" fill="url(#glass)" stroke="#34d399" stroke-width="2.8"/>
+    <polygon points="0,-156 144,-78 0,0 -144,-78" fill="#34d399" fill-opacity=".18"/>
+    <polygon points="0,0 144,-78 144,78 0,156" fill="#22d3ee" fill-opacity=".16"/>
+    <!-- Modular JSON blocks packed cleanly inside -->
+    <rect x="-78" y="-32" width="156" height="24" rx="8" fill="#0d0920" stroke="#6ee7b7" stroke-width="1.8"/>
+    <rect x="-78" y="4" width="110" height="24" rx="8" fill="#0d0920" stroke="#67e8f9" stroke-width="1.8"/>
+    <rect x="-78" y="40" width="134" height="24" rx="8" fill="#0d0920" stroke="#ff7eb3" stroke-width="1.8"/>
+    <!-- Geometric Shield Badge -->
+    <path d="M98 22l44 18v34c0 30-19 52-44 62-25-10-44-32-44-62V40l44-18Z" fill="url(#mint)" fill-opacity=".92" stroke="#ecfdf5" stroke-width="2.5"/>
+    <path d="M82 78l12 12 22-24" fill="none" stroke="#06281e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

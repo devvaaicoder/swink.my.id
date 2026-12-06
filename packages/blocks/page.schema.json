@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swink.my.id/schemas/page.schema.json",
+  "title": "Swink page document",
+  "type": "object",
+  "required": ["version", "niche", "profile", "theme", "blocks"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "niche": { "enum": ["dj", "dev", "yt", "sm", "gm"] },
+    "profile": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "bio": { "type": "string", "maxLength": 155 },
+        "avatarAssetId": { "type": "string" },
+        "coverAssetId": { "type": "string" }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "required": ["preset"],
+      "additionalProperties": false,
+      "properties": {
+        "preset": { "type": "string", "maxLength": 32 },
+        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "lite": { "type": "boolean" }
+      }
+    },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "indexable": { "type": "boolean" },
+        "metaDescription": { "type": "string", "maxLength": 155 }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/links" },
+          { "$ref": "#/$defs/gigSchedule" },
+          { "$ref": "#/$defs/mixtape" },
+          { "$ref": "#/$defs/repo" },
+          { "$ref": "#/$defs/codeSnippet" },
+          { "$ref": "#/$defs/video" },
+          { "$ref": "#/$defs/liveSchedule" },
+          { "$ref": "#/$defs/donate" },
+          { "$ref": "#/$defs/signup" },
+          { "$ref": "#/$defs/mediaKit" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$" },
+    "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "url": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 500 },
+    "links": {
+      "type": "object", "required": ["id", "type", "items"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "type": { "const": "links" },
+        "items": { "type": "array", "maxItems": 30, "items": {
+          "type": "object", "required": ["label", "url"], "additionalProperties": false,
+          "properties": { "label": { "$ref": "#/$defs/label" }, "url": { "$ref": "#/$defs/url" },
+            "featured": { "type": "boolean" }, "rel": { "enum": ["ugc", "sponsored"] },
+            "showFrom": { "type": "string", "format": "date-time" }, "showUntil": { "type": "string", "format": "date-time" } } } }
+      }
+    },
+    "gigSchedule": {
+      "type": "object", "required": ["id", "type", "items"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "type": { "const": "gig-schedule" },
+        "items": { "type": "array", "maxItems": 20, "items": {
+          "type": "object", "required": ["title", "startDate", "venue", "city"], "additionalProperties": false,
+          "properties": { "title": { "$ref": "#/$defs/label" }, "startDate": { "type": "string", "format": "date-time" },
+            "venue": { "type": "string", "maxLength": 80 }, "city": { "type": "string", "maxLength": 60 },
+            "ticketUrl": { "$ref": "#/$defs/url" } } } }
+      }
+    },
+    "mixtape": {
+      "type": "object", "required": ["id", "type", "items"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "type": { "const": "mixtape" },
+        "items": { "type": "array", "maxItems": 10, "items": {
+          "type": "object", "required": ["title", "platform", "url"], "additionalProperties": false,
+          "properties": { "title": { "$ref": "#/$defs/label" }, "platform": { "enum": ["soundcloud", "spotify", "youtube", "mixcloud"] },
+            "url": { "$ref": "#/$defs/url" }, "minutes": { "type": "integer", "minimum": 1 } } } }
+      }
+    },
+    "repo": {
+      "type": "object", "required": ["id", "type", "items"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "type": { "const": "repo" },
+        "items": { "type": "array", "maxItems": 10, "items": {
+          "type": "object", "required": ["name", "url"], "additionalProperties": false,
+          "properties": { "name": { "$ref": "#/$defs/label" }, "url": { "$ref": "#/$defs/url" }, "description": { "type": "string", "maxLength": 140 } } } }
+      }
+    },
+    "codeSnippet": {
+      "type": "object", "required": ["id", "type", "language", "code"], "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "code-snippet" },
+        "language": { "type": "string", "maxLength": 20 }, "code": { "type": "string", "maxLength": 600 } }
+    },
+    "video": {
+      "type": "object", "required": ["id", "type", "youtubeId"], "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "video" },
+        "youtubeId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{11}$" }, "title": { "$ref": "#/$defs/label" } }
+    },
+    "liveSchedule": {
+      "type": "object", "required": ["id", "type", "items"], "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "live-schedule" },
+        "items": { "type": "array", "maxItems": 14, "items": {
+          "type": "object", "required": ["title", "startDate", "platform"], "additionalProperties": false,
+          "properties": { "title": { "$ref": "#/$defs/label" }, "startDate": { "type": "string", "format": "date-time" },
+            "platform": { "enum": ["twitch", "youtube", "tiktok", "kick", "discord"] }, "url": { "$ref": "#/$defs/url" } } } } }
+    },
+    "donate": {
+      "type": "object", "required": ["id", "type", "label"], "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "donate" },
+        "label": { "$ref": "#/$defs/label" }, "method": { "enum": ["qris", "external"] }, "url": { "$ref": "#/$defs/url" } }
+    },
+    "signup": {
+      "type": "object", "required": ["id", "type", "label", "channel"], "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "signup" },
+        "label": { "$ref": "#/$defs/label" }, "channel": { "enum": ["email", "whatsapp"] } }
+    },
+    "mediaKit": {
+      "type": "object", "required": ["id", "type", "contactLabel", "contactUrl"], "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "media-kit" },
+        "contactLabel": { "$ref": "#/$defs/label" }, "contactUrl": { "$ref": "#/$defs/url" }, "pdfUrl": { "$ref": "#/$defs/url" } }
+    }
+  }
+}

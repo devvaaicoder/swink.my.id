@@ -1,0 +1,8 @@
+node_modules/
+.build/
+dist/
+.wrangler/
+_build/
+deps/
+*.log
+.DS_Store

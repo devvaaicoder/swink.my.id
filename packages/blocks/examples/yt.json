@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "niche": "yt",
+  "profile": {
+    "name": "Sasa Vlog",
+    "bio": "Jalan-jalan dan makan seru tiap Kamis pukul 19.00."
+  },
+  "theme": { "preset": "studio-light", "accent": "#e62117" },
+  "seo": { "indexable": true },
+  "blocks": [
+    {
+      "id": "latest-video",
+      "type": "video",
+      "youtubeId": "dQw4w9WgXcQ",
+      "title": "24 jam keliling Bandung"
+    },
+    {
+      "id": "channel-links",
+      "type": "links",
+      "items": [
+        { "label": "Subscribe di YouTube", "url": "https://youtube.com/@example", "featured": true },
+        { "label": "Merch resmi", "url": "https://example.com/merch", "rel": "sponsored" }
+      ]
+    },
+    {
+      "id": "sponsor",
+      "type": "media-kit",
+      "contactLabel": "Kontak bisnis dan sponsor",
+      "contactUrl": "https://example.com/kontak"
+    }
+  ]
+}

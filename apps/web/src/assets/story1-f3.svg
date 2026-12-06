@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0%" stop-color="#190e38"/><stop offset="100%" stop-color="#090617"/></radialGradient>
+  <radialGradient id="glP" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ff3e8a" stop-opacity=".55"/><stop offset="100%" stop-color="#ff3e8a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glC" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#22d3ee" stop-opacity=".48"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glV" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8b5cf6" stop-opacity=".5"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity=".22"/><stop offset="100%" stop-color="#ffffff" stop-opacity=".04"/></linearGradient>
+  <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3e8a"/><stop offset="52%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+  <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+  <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#ff3e8a"/></linearGradient>
+  <filter id="sh"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000" flood-opacity=".55"/></filter>
+  
+</defs>
+<rect width="800" height="500" rx="24" fill="url(#bg)"/>
+<circle cx="400" cy="240" r="260" fill="url(#glV)"/><circle cx="190" cy="160" r="180" fill="url(#glP)"/><circle cx="620" cy="340" r="180" fill="url(#glC)"/>
+  
+<g filter="url(#sh)">
+  <rect x="315" y="72" width="170" height="356" rx="30" fill="#0d0920" stroke="url(#neon)" stroke-opacity=".55" stroke-width="2.2"/>
+  <rect x="325" y="82" width="150" height="336" rx="22" fill="#120d29"/>
+  <rect x="372" y="90" width="56" height="6" rx="3" fill="#ffffff" fill-opacity=".22"/>
+  <rect x="325" y="82" width="150" height="64" rx="16" fill="url(#neon)" opacity=".7"/>
+     <circle cx="400" cy="144" r="24" fill="#22d3ee" stroke="#fff" stroke-width="3"/>
+     <rect x="338" y="186" width="124" height="28" rx="14" fill="url(#neon)"/>
+     <rect x="338" y="224" width="124" height="76" rx="14" fill="url(#glass)" stroke="#fff" stroke-opacity=".3"/>
+     <rect x="338" y="310" width="58" height="58" rx="12" fill="url(#glass)" stroke="#ff7eb3"/>
+     <rect x="404" y="310" width="58" height="58" rx="12" fill="url(#glass)" stroke="#67e8f9"/>
+</g>
+  <!-- DJ Vinyl -->
+  <g transform="translate(150 130)" filter="url(#sh)">
+    <circle cx="0" cy="0" r="54" fill="#14111c" stroke="#ff3e8a" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="38" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-dasharray="18 10"/>
+    <circle cx="0" cy="0" r="18" fill="#ff3e8a"/><circle cx="0" cy="0" r="5" fill="#090617"/>
+  </g>
+  <!-- Dev Code Cube -->
+  <g transform="translate(650 132)" filter="url(#sh)">
+    <rect x="-52" y="-44" width="104" height="88" rx="18" fill="url(#glass)" stroke="#34d399" stroke-width="2.2"/>
+    <path d="M-22 -12L-36 0l14 12M22 -12L36 0L22 12M-6 18L6 -18" stroke="#6ee7b7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <!-- YouTube Play Prism -->
+  <g transform="translate(144 344)" filter="url(#sh)">
+    <rect x="-58" y="-38" width="116" height="76" rx="18" fill="url(#amber)" fill-opacity=".28" stroke="#fbbf24" stroke-width="2.2"/>
+    <polygon points="-10,-16 20,0 -10,16" fill="#fff"/>
+  </g>
+  <!-- Gaming Crystal -->
+  <g transform="translate(654 344)" filter="url(#sh)">
+    <rect x="-56" y="-40" width="112" height="80" rx="18" fill="url(#glass)" stroke="#22d3ee" stroke-width="2.2"/>
+    <path d="M-24 0h16M-16 -8v16" stroke="#67e8f9" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="16" cy="-6" r="5" fill="#ff3e8a"/><circle cx="28" cy="6" r="5" fill="#fbbf24"/>
+  </g>
+  <!-- TikTok/IG Ring -->
+  <g transform="translate(400 36)" filter="url(#sh)">
+    <circle cx="0" cy="0" r="24" fill="url(#neon)" opacity=".9"/>
+    <circle cx="0" cy="0" r="12" fill="#0d0920"/>
+  </g>
+</svg>

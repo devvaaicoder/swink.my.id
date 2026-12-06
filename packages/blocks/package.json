@@ -1,0 +1,12 @@
+{
+  "name": "@tautin/blocks",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts",
+    "./render": "./src/render.ts",
+    "./validate": "./src/validate.ts",
+    "./schema": "./page.schema.json"
+  }
+}

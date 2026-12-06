@@ -1,0 +1,84 @@
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { NICHES, ORIGIN } from "../.build/data.js";
+import { renderLayout } from "../.build/layout.js";
+import { getAllPages } from "../.build/pages.js";
+import { renderPhoneMockup } from "../.build/templates.js";
+import { renderPublicPage, validatePageDoc } from "../../../packages/blocks/.build/index.js";
+
+const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const distDir = join(webRoot, "dist");
+const cssSrc = join(webRoot, "src", "styles.css");
+const jsSrc = join(webRoot, "src", "client.js");
+
+rmSync(distDir, { recursive: true, force: true });
+mkdirSync(distDir, { recursive: true });
+copyFileSync(cssSrc, join(distDir, "styles.css"));
+copyFileSync(jsSrc, join(distDir, "client.js"));
+const fontsSrc = join(webRoot, "src", "fonts");
+if (existsSync(fontsSrc)) {
+  cpSync(fontsSrc, join(distDir, "fonts"), { recursive: true });
+}
+const assetsSrc = join(webRoot, "src", "assets");
+if (existsSync(assetsSrc)) {
+  cpSync(assetsSrc, join(distDir, "assets"), { recursive: true });
+}
+
+const pages = getAllPages();
+const today = new Date().toISOString().slice(0, 10);
+
+for (const page of pages) {
+  const html = renderLayout(page);
+  const outPath =
+    page.path === "/"
+      ? join(distDir, "index.html")
+      : join(distDir, page.path.slice(1), "index.html");
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, html, "utf8");
+}
+
+const indexableUrls = pages
+  .filter((p) => !p.noindex)
+  .map((p) => `<url><loc>${ORIGIN}${p.path === "/" ? "/" : p.path}</loc><lastmod>${today}</lastmod></url>`)
+  .join("");
+
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${indexableUrls}</urlset>\n`;
+writeFileSync(join(distDir, "sitemap-marketing.xml"), sitemap, "utf8");
+
+const robots = `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
+writeFileSync(join(distDir, "robots.txt"), robots, "utf8");
+
+// Emit stage data for instant homepage stage switching (no duplicated templates in client.js)
+const stagesPayload = Object.fromEntries(
+  NICHES.map((n) => [
+    n.key,
+    {
+      slug: n.slug,
+      name: n.name,
+      stageRole: n.stageRole,
+      description: n.description,
+      contextNote: n.contextNote,
+      highlights: n.highlights,
+      phoneHtml: renderPhoneMockup(n.key)
+    }
+  ])
+);
+writeFileSync(join(distDir, "stages.json"), JSON.stringify(stagesPayload), "utf8");
+
+// Render shared-renderer creator previews from packages/blocks/examples/*.json
+const examplesDir = resolve(webRoot, "..", "..", "packages", "blocks", "examples");
+let exampleCount = 0;
+for (const file of readdirSync(examplesDir).filter((f) => f.endsWith(".json")).sort()) {
+  const doc = JSON.parse(readFileSync(join(examplesDir, file), "utf8"));
+  if (!validatePageDoc(doc)) {
+    throw new Error(`Invalid example document: ${file}`);
+  }
+  const slug = file.replace(".json", "");
+  const outPath = join(distDir, "contoh", slug, "index.html");
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, renderPublicPage(doc, slug, ORIGIN), "utf8");
+  exampleCount++;
+}
+
+console.log(`Built ${pages.length} marketing pages + ${exampleCount} shared-renderer creator previews into ${distDir}`);

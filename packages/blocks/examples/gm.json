@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "niche": "gm",
+  "profile": {
+    "name": "KAIZENPLAY",
+    "bio": "Open world, balapan, dan co-op. Live tiap malam."
+  },
+  "theme": { "preset": "retro-miami", "accent": "#2be6ff" },
+  "seo": { "indexable": true },
+  "blocks": [
+    {
+      "id": "schedule",
+      "type": "live-schedule",
+      "items": [
+        {
+          "title": "Balapan lawan penonton",
+          "startDate": "2026-12-09T19:30:00+07:00",
+          "platform": "youtube",
+          "url": "https://youtube.com/@example/live"
+        },
+        {
+          "title": "Co-op malam Jumat",
+          "startDate": "2026-12-11T21:00:00+07:00",
+          "platform": "discord"
+        }
+      ]
+    },
+    {
+      "id": "tip",
+      "type": "donate",
+      "label": "Dukung stream via QRIS",
+      "method": "qris"
+    },
+    {
+      "id": "community",
+      "type": "links",
+      "items": [
+        { "label": "Gabung Discord", "url": "https://discord.gg/example", "featured": true }
+      ]
+    }
+  ]
+}

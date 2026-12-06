@@ -1,0 +1,203 @@
+export const ORIGIN = "https://swink.my.id";
+export const AI_ORIGIN = "https://swink-ai.my.id";
+export const PRO_ORIGIN = "https://swink-xrvlv.my.id";
+
+export type NicheKey = "dj" | "dev" | "yt" | "sm" | "gm";
+
+export interface NicheInfo {
+  slug: string;
+  key: NicheKey;
+  name: string;
+  shortName: string;
+  emoji: string;
+  c1: string;
+  c2: string;
+  stageRole: string;
+  description: string;
+  contextNote: string;
+  highlights: string[];
+}
+
+export const NICHES: NicheInfo[] = [
+  {
+    slug: "dj",
+    key: "dj",
+    name: "DJ / Nightlife",
+    shortName: "DJ",
+    emoji: "🎧",
+    c1: "#ff2fa3",
+    c2: "#7c3aed",
+    stageRole: "Panggung Klub & Lineup",
+    description: "Panggung scrollytelling: lampu bergerak mengikuti scroll, lineup, jadwal gig, dan mixtape.",
+    contextNote: "Fans datang dari flyer IG atau TikTok langsung melihat jadwal manggung malam ini, tombol tiket, mixtape, dan daftar guest list dalam satu panggung.",
+    highlights: [
+      "Scrollytelling panggung dengan sorot lampu mengikuti scroll",
+      "Jadwal gig lengkap dengan venue, kota, dan tombol tiket",
+      "Player mixtape SoundCloud, Spotify, YouTube, Mixcloud",
+      "Request lagu via QRIS (Rencana)",
+      "Form booking langsung untuk klub dan EO"
+    ]
+  },
+  {
+    slug: "developer",
+    key: "dev",
+    name: "Developer",
+    shortName: "Dev",
+    emoji: "⌨️",
+    c1: "#10b981",
+    c2: "#06b6d4",
+    stageRole: "Terminal & Portofolio Kode",
+    description: "Terminal interaktif, filter proyek open source, cuplikan kode multi-bahasa, dan newsletter.",
+    contextNote: "Lebih dari sekadar link GitHub: pengunjung bisa mengetuk perintah terminal, memfilter repo berdasarkan bahasa, dan menyalin git clone langsung.",
+    highlights: [
+      "Terminal interaktif: ketuk perintah untuk melihat hasilnya",
+      "Proyek open source dengan filter bahasa dan tombol salin git clone",
+      "Cuplikan kode Rust, TypeScript, Go dengan tombol salin",
+      "Tulisan teknis terbaru",
+      "Newsletter dan tombol sponsor"
+    ]
+  },
+  {
+    slug: "youtube",
+    key: "yt",
+    name: "YouTube",
+    shortName: "YouTube",
+    emoji: "🎥",
+    c1: "#ef4444",
+    c2: "#f59e0b",
+    stageRole: "Hub Channel & Membership",
+    description: "Banner channel, daftar video yang bisa difilter, panduan mulai dari sini, membership, dan merch.",
+    contextNote: "Penonton baru langsung diarahkan ke video terbaik sesuai minatnya lewat blok 'Mulai dari sini', bukan tersesat di daftar tautan panjang.",
+    highlights: [
+      "Video terbaru dan pengingat jadwal tayang",
+      "Daftar video yang bisa difilter (Vlog, Review, Tutorial)",
+      "Mulai dari sini: rekomendasi video sesuai minat penonton",
+      "Tingkat membership dengan penjelasan manfaat",
+      "Merch, kode diskon sponsor, dan kontak bisnis"
+    ]
+  },
+  {
+    slug: "tiktok-instagram",
+    key: "sm",
+    name: "TikTok / Instagram",
+    shortName: "TikTok/IG",
+    emoji: "✨",
+    c1: "#f43f5e",
+    c2: "#a855f7",
+    stageRole: "Etalase Afiliasi & Media Kit",
+    description: "Halaman kreator short video: sorotan, galeri konten, produk afiliasi, dan paket kerja sama.",
+    contextNote: "Menggabungkan kebutuhan penonton (kode promo & produk favorit) dengan kebutuhan brand (media kit, tarif endorse, dan brief kerja sama).",
+    highlights: [
+      "Sorotan (highlight) yang memfilter galeri video",
+      "Galeri konten vertikal 9:14 yang bisa dipilih",
+      "Karusel produk afiliasi dan kode promo yang bisa disalin",
+      "Media kit dan contoh tarif untuk brand",
+      "Pilih jenis kerja sama lalu kirim brief"
+    ]
+  },
+  {
+    slug: "gaming",
+    key: "gm",
+    name: "Gaming / Streamer",
+    shortName: "Gaming",
+    emoji: "🎮",
+    c1: "#06b6d4",
+    c2: "#ec4899",
+    stageRole: "Arena Live & Komunitas",
+    description: "Tema neon pantai ala retro-Miami: hitung mundur live, jadwal mingguan, donasi dengan pratinjau alert, dan komunitas.",
+    contextNote: "Komunitas langsung tahu kapan live berikutnya dimulai, game apa yang sedang dimainkan minggu ini, dan bisa mencoba pratinjau alert dukungan.",
+    highlights: [
+      "Hitung mundur ke live berikutnya, lengkap dengan pengingat",
+      "Jadwal mingguan: ketuk hari untuk melihat sesinya",
+      "Daftar game dengan filter Open world, Co-op, Balapan",
+      "Donasi: pilih nominal dan lihat pratinjau alert di layar",
+      "Gear dengan kode diskon, Discord, dan klip terbaik"
+    ]
+  }
+];
+
+export interface PlanInfo {
+  id: "free" | "xrv" | "xlv";
+  name: string;
+  badge: string;
+  screenLabel: string;
+  tagline: string;
+  maxSections: number;
+  c1: string;
+  c2: string;
+  featured?: boolean;
+  benefits: string[];
+}
+
+export const PLANS: PlanInfo[] = [
+  {
+    id: "free",
+    name: "swink.free",
+    badge: "Gratis · Rencana",
+    screenLabel: "3 layar",
+    tagline: "Mulai bangun panggung kreator 3 layar penuh tanpa biaya langganan.",
+    maxSections: 3,
+    c1: "#22d3ee",
+    c2: "#10b981",
+    benefits: [
+      "3 layar penuh (Profil+Links, Body Bento permanen, Niche/Projects + Footer Basic)",
+      "3 template Basic Footer + branding swink.my.id + floating watermark",
+      "Routing gratis 2 alamat: swink.my.id/namamu & namamu.swink.my.id",
+      "Ganti foto profil (konversi WebP otomatis) + mode hemat otomatis",
+      "Statistik klik harian dasar (Rencana)"
+    ]
+  },
+  {
+    id: "xrv",
+    name: "swink.xrv",
+    badge: "Kreator Aktif · Rencana",
+    screenLabel: "6+1 layar",
+    tagline: "6 section konten + 1 layar Footer penuh, sampul modern, bebas watermark, dan domain sendiri.",
+    maxSections: 7,
+    c1: "#ff3e8a",
+    c2: "#8b5cf6",
+    featured: true,
+    benefits: [
+      "6+1 layar penuh (3 Custom Section dari 5 preset + 1 Layar Footer khusus)",
+      "Semua 7 template Footer (3 Basic + 4 Pro) dengan branding halus & tanpa watermark",
+      "Sampul atas modern ala profil TikTok + background gambar atau kanvas kode",
+      "Bebas ganti layout design + domain sendiri (namamu.com) (Rencana)",
+      "Ekspor daftar fans (email/WhatsApp) & penjadwalan tautan otomatis (Rencana)"
+    ]
+  },
+  {
+    id: "xlv",
+    name: "swink.xlv",
+    badge: "Studio Flagship · Rencana",
+    screenLabel: "9+1 layar",
+    tagline: "9 section konten + 1 Footer ala microsite penuh dengan kustomisasi visual tanpa batas.",
+    maxSections: 10,
+    c1: "#f59e0b",
+    c2: "#ec4899",
+    benefits: [
+      "9+1 layar penuh (6 Custom Section bebas kombinasi + 1 Layar Footer penuh)",
+      "Semua fitur swink.xrv + ubah font, kotak kaca Glassmorphism, dan bentuk radius sudut",
+      "Kendali penuh seluruh komponen layout + akses awal template & blok masa depan",
+      "Hingga 5 panggung berbeda dalam 1 akun kreator (personal, event, media kit — Rencana)",
+      "Analitik klik harian per layar + ekspor CSV + Custom OG Card per halaman (Rencana)",
+      "Prioritas kuota Pemandu AI gratis selamanya + QRIS prioritas + lencana terverifikasi (Rencana)"
+    ]
+  }
+];
+
+export const FEATURES: Array<{
+  title: string;
+  status: "Ada di prototipe" | "Rencana";
+  filterKey: "proto" | "plan";
+  desc: string;
+}> = [
+  { title: "Blok modular per niche", status: "Ada di prototipe", filterKey: "proto", desc: "Jadwal gig, kode, video, donasi, katalog. Susun dan urutkan sesukamu dalam satu skema baku." },
+  { title: "Cepat di browser IG dan TikTok", status: "Ada di prototipe", filterKey: "proto", desc: "Halaman dirender duluan di server, animasi ringan, mode hemat otomatis untuk HP murah." },
+  { title: "Glassmorphism 2.0 + Mode Hemat", status: "Ada di prototipe", filterKey: "proto", desc: "Tampilan kaca penuh warna di perangkat kuat, otomatis ringan di HP terbatas atau hemat data." },
+  { title: "Kanvas Kerangka Drag & Rasio + Markdown (xrv+)", status: "Ada di prototipe", filterKey: "proto", desc: "Atur urutan kotak lewat drag-and-drop, ubah rasio lebar/tinggi pada grid 6×3 terkunci agar tidak pernah eror, dan tulis isi kotak dengan format Markdown ringan." },
+  { title: "Daftar fans milikmu", status: "Rencana", filterKey: "plan", desc: "Email atau WhatsApp fans tersimpan privat untukmu dan bisa diekspor, bukan terkunci di platform." },
+  { title: "Tip dan request via QRIS", status: "Rencana", filterKey: "plan", desc: "Fans kirim tip, shoutout, atau request lagu langsung dari halaman kreator." },
+  { title: "Jadwal tautan otomatis", status: "Rencana", filterKey: "plan", desc: "Tombol tiket atau promo tayang dan hilang sesuai tanggal, tanpa edit manual." },
+  { title: "Statistik klik harian", status: "Rencana", filterKey: "plan", desc: "Lihat tautan mana yang paling sering diklik. Ringan, tanpa pelacakan lintas situs." },
+  { title: "Domain sendiri", status: "Rencana", filterKey: "plan", desc: "Pakai nama.com atau alamat bawaan swink.my.id/namamu sesuai brand kamu." }
+];

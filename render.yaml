@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: swink-api
+    runtime: docker
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MIX_ENV
+        value: prod
+      - key: PORT
+        value: "4000"
+      - key: PUBLIC_ORIGIN
+        value: https://swink.my.id
+      - key: AI_ORIGIN
+        value: https://swink-ai.my.id
+      - key: PRO_ORIGIN
+        value: https://swink-xrvlv.my.id
+      - key: INTERNAL_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

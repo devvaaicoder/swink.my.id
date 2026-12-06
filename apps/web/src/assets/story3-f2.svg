@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0%" stop-color="#190e38"/><stop offset="100%" stop-color="#090617"/></radialGradient>
+  <radialGradient id="glP" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ff3e8a" stop-opacity=".55"/><stop offset="100%" stop-color="#ff3e8a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glC" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#22d3ee" stop-opacity=".48"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glV" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#8b5cf6" stop-opacity=".5"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity=".22"/><stop offset="100%" stop-color="#ffffff" stop-opacity=".04"/></linearGradient>
+  <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3e8a"/><stop offset="52%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+  <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient>
+  <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#ff3e8a"/></linearGradient>
+  <filter id="sh"><feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000" flood-opacity=".55"/></filter>
+  
+</defs>
+<rect width="800" height="500" rx="24" fill="url(#bg)"/>
+<circle cx="460" cy="250" r="250" fill="url(#glC)"/><circle cx="240" cy="250" r="210" fill="url(#glP)"/>
+  <!-- Speed Trails -->
+  <rect x="64" y="176" width="240" height="10" rx="5" fill="url(#neon)" opacity=".85"/>
+  <rect x="36" y="244" width="280" height="14" rx="7" fill="url(#mint)"/>
+  <rect x="92" y="314" width="210" height="10" rx="5" fill="url(#amber)" opacity=".85"/>
+  <!-- Aerodynamic 3D Speed Prism -->
+  <g transform="translate(460 250)" filter="url(#sh)">
+    <polygon points="-140,-92 170,0 -140,92 -90,0" fill="url(#glass)" stroke="#22d3ee" stroke-width="3"/>
+    <polygon points="-90,-48 120,0 -90,48 -60,0" fill="url(#neon)" fill-opacity=".68"/>
+    <circle cx="-18" cy="0" r="22" fill="#fff" opacity=".92"/>
+  </g>
+</svg>

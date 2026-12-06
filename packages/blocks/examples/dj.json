@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "niche": "dj",
+  "profile": { "name": "DJ Nova", "bio": "Techno dan house dari Jakarta. Booking: lewat tombol di bawah." },
+  "theme": { "preset": "neon-night", "accent": "#ff2fa3" },
+  "seo": { "indexable": true },
+  "blocks": [
+    { "id": "gigs", "type": "gig-schedule", "items": [
+      { "title": "Neon Warehouse", "startDate": "2026-12-12T22:00:00+07:00", "venue": "Warehouse 9", "city": "Jakarta", "ticketUrl": "https://example.com/tiket" }
+    ] },
+    { "id": "mix", "type": "mixtape", "items": [
+      { "title": "Midnight Frequency Vol.3", "platform": "soundcloud", "url": "https://soundcloud.com/example/mix", "minutes": 58 }
+    ] },
+    { "id": "guest", "type": "signup", "label": "Masuk guest list", "channel": "whatsapp" },
+    { "id": "book", "type": "media-kit", "contactLabel": "Booking untuk acara", "contactUrl": "https://example.com/booking" }
+  ]
+}

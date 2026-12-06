@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "niche": "sm",
+  "profile": {
+    "name": "dinda.id",
+    "bio": "Kuliner, OOTD, dan hidden gem tiap hari."
+  },
+  "theme": { "preset": "pastel-glass", "accent": "#2a1d4f", "lite": false },
+  "seo": { "indexable": false },
+  "blocks": [
+    {
+      "id": "socials",
+      "type": "links",
+      "items": [
+        { "label": "Ikuti di TikTok", "url": "https://tiktok.com/@example", "featured": true },
+        { "label": "Earphone favorit (kode DINDA10)", "url": "https://example.com/earphone", "rel": "sponsored" }
+      ]
+    },
+    {
+      "id": "collab",
+      "type": "media-kit",
+      "contactLabel": "Kirim brief kerja sama",
+      "contactUrl": "https://example.com/collab",
+      "pdfUrl": "https://example.com/media-kit.pdf"
+    }
+  ]
+}

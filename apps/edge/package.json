@@ -1,0 +1,8 @@
+{
+  "name": "@tautin/edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

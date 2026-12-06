@@ -1,0 +1,35 @@
+name = "swink-edge"
+account_id = "fe0e12f3cf494e18d4eebaa38a6cac18"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+routes = [
+  { pattern = "swink.my.id/*", zone_name = "swink.my.id" },
+  { pattern = "*.swink.my.id/*", zone_name = "swink.my.id" },
+  { pattern = "swink-ai.my.id/*", zone_name = "swink-ai.my.id" },
+  { pattern = "swink-xrvlv.my.id/*", zone_name = "swink-xrvlv.my.id" }
+]
+
+[assets]
+directory = "../web/dist"
+binding = "STATIC_ASSETS"
+run_worker_first = true
+
+[vars]
+API_URL = "https://swink-api.onrender.com"
+PUBLIC_ORIGIN = "https://swink.my.id"
+AI_ORIGIN = "https://swink-ai.my.id"
+PRO_ORIGIN = "https://swink-xrvlv.my.id"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "swink"
+database_id = "1b0c594e-4e16-4fbe-bd0c-a5b1368bd6dd"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "swink-assets"
+
+[triggers]
+crons = ["*/10 * * * *"]

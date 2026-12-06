@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "niche": "dev",
+  "profile": {
+    "name": "rizky.dev",
+    "bio": "Rust, React, Elixir. Membuat tools open source untuk developer."
+  },
+  "theme": { "preset": "terminal-dark", "accent": "#3ddc97" },
+  "seo": { "indexable": true },
+  "blocks": [
+    {
+      "id": "repos",
+      "type": "repo",
+      "items": [
+        {
+          "name": "nimbus",
+          "url": "https://github.com/example/nimbus",
+          "description": "Bundler cepat untuk proyek monorepo."
+        },
+        {
+          "name": "gotenks-ui",
+          "url": "https://github.com/example/gotenks-ui",
+          "description": "Komponen React 19 ringan dan mudah diakses."
+        }
+      ]
+    },
+    {
+      "id": "snippet",
+      "type": "code-snippet",
+      "language": "rust",
+      "code": "fn main() {\n    println!(\"halo, swink\");\n}"
+    },
+    {
+      "id": "newsletter",
+      "type": "signup",
+      "label": "Langganan newsletter teknis",
+      "channel": "email"
+    },
+    {
+      "id": "main-links",
+      "type": "links",
+      "items": [
+        { "label": "Jadi sponsor", "url": "https://github.com/sponsors/example", "featured": true },
+        { "label": "Lihat CV", "url": "https://example.com/cv", "rel": "ugc" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "tautin",
+  "private": true,
+  "workspaces": ["apps/web", "apps/edge", "packages/*"],
+  "scripts": {
+    "build:blocks": "tsc -p packages/blocks/tsconfig.json",
+    "typecheck": "tsc -p packages/blocks/tsconfig.json --noEmit && tsc -p apps/edge/tsconfig.json && tsc -p apps/web/tsconfig.json --noEmit",
+    "build:web": "npm run build:blocks && npm --workspace=@tautin/web run build",
+    "validate:examples": "node packages/blocks/scripts/validate-examples.mjs",
+    "test": "npm run build:blocks && node --test packages/blocks/scripts/validate-examples.test.mjs packages/blocks/scripts/render.test.mjs packages/blocks/scripts/plans.test.mjs && npm --workspace=@tautin/web run test",
+    "ci": "npm run typecheck && npm run validate:examples && npm test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260405.1",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "typescript": "^5.8.3"
+  }
+}

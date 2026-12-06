@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tautin – Halaman bio yang terasa seperti panggung</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0b1f;--bg2:#171233;--ink:#f4f1ff;--mut:#a9a3cf;--line:#2c2557;--pink:#ff4f87;--lem:#ffd23f;--aq:#5eead4;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f6f4ff;--bg2:#fff;--ink:#1b1540;--mut:#625c8c;--line:#d9d3f2}}
+:root[data-theme="light"]{--bg:#f6f4ff;--bg2:#fff;--ink:#1b1540;--mut:#625c8c;--line:#d9d3f2}
+*{box-sizing:inherit}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.5}
+button,input,select{font:inherit}a{color:inherit}
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+nav div{max-width:1040px;margin:auto;display:flex;align-items:center;gap:4px;padding:10px 14px}
+.logo{font-weight:800;font-size:21px;letter-spacing:-.5px;margin-right:auto;text-decoration:none}.logo b{color:var(--pink)}
+nav a.l{text-decoration:none;padding:7px 11px;border-radius:999px;font-size:14px;color:var(--mut)}
+nav a.l.on{background:var(--ink);color:var(--bg)}
+@media(max-width:560px){nav a.l{padding:6px 8px;font-size:13px}.logo{font-size:18px}}
+section{max-width:1040px;margin:auto;padding:64px 16px}
+h1{font-size:clamp(38px,8vw,76px);line-height:1;letter-spacing:-2px;margin:0 0 16px;font-weight:800}
+h2{font-size:clamp(28px,5vw,44px);letter-spacing:-1px;margin:0 0 10px;line-height:1.05}
+.sub{color:var(--mut);max-width:520px;font-size:18px;margin:0 0 24px}
+.btn{display:inline-block;background:var(--pink);color:#fff;border:0;border-radius:14px;padding:13px 22px;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.o{background:transparent;border:1.5px solid var(--line);color:var(--ink);margin-left:8px}
+:focus-visible{outline:3px solid var(--aq);outline-offset:2px}
+.hero{display:grid;gap:30px;align-items:center}
+@media(min-width:820px){.hero{grid-template-columns:1.1fr .9fr}}
+/* phone */
+.phone{width:100%;max-width:330px;margin:auto;border-radius:36px;border:8px solid #000;background:#000;overflow:hidden;box-shadow:0 30px 60px -20px color-mix(in srgb,var(--pink) 50%,transparent)}
+.scr{height:580px;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none;background:var(--tb);color:var(--ti);font-family:var(--tf,inherit)}
+.scr::-webkit-scrollbar{display:none}
+.pg{padding:30px 18px 26px;text-align:center;overflow-wrap:anywhere}
+.av{width:78px;height:78px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:34px;background:var(--ta);color:var(--tai)}
+.pg h3{margin:0;font-size:21px}.pg p{margin:4px 0 16px;font-size:14px;opacity:.8}
+.pb{display:block;text-decoration:none;margin:0 0 10px;padding:13px;font-weight:600;background:var(--ta);color:var(--tai);border-radius:var(--tr,14px);font-size:15px}
+.pb.o{background:transparent;border:2px solid var(--ta);color:var(--ti)}
+.gig{display:flex;gap:12px;align-items:center;text-align:left;padding:10px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--ti) 25%,transparent);margin-bottom:9px;font-size:14px}
+.gig i{font-style:normal;font-weight:800;font-size:22px;color:var(--ta);min-width:44px;text-align:center;line-height:1}.gig small{display:block;opacity:.7}
+.code{text-align:left;font:12px/1.5 ui-monospace,monospace;background:#161b22;color:#c9d1d9;border-radius:10px;padding:12px;margin-bottom:10px;white-space:pre-wrap}
+.vid{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#ff4f4f,#7a2cff);display:grid;place-items:center;font-size:34px;margin-bottom:6px}
+.live{display:inline-block;background:#ff3b3b;color:#fff;font-size:12px;font-weight:800;padding:2px 9px;border-radius:6px;margin-bottom:10px}
+/* DJ scrolly */
+.stage{position:sticky;top:0;height:0;z-index:0;pointer-events:none}
+.beam{position:absolute;left:50%;top:0;width:260px;height:520px;margin-left:-130px;background:conic-gradient(from 180deg at 50% 0,transparent 160deg,hsla(var(--h,320),100%,60%,.55) 180deg,transparent 200deg);transform-origin:50% 0;transform:rotate(var(--r,0deg));filter:blur(6px);transition:transform .15s}
+.pan{position:relative;z-index:1;min-height:460px;display:flex;flex-direction:column;justify-content:center;padding:30px 20px;text-align:center;opacity:.15;transform:translateY(24px);transition:.6s}
+.pan.in{opacity:1;transform:none}
+.pan .big{font-size:46px;font-weight:800;letter-spacing:-2px;line-height:.95}
+.eq{display:flex;gap:4px;justify-content:center;align-items:flex-end;height:40px;margin:14px 0}.eq u{width:7px;background:var(--ta);border-radius:3px;animation:b 1s infinite ease-in-out}
+.eq u:nth-child(2n){animation-delay:.2s}.eq u:nth-child(3n){animation-delay:.45s}
+@keyframes b{0%,100%{height:8px}50%{height:38px}}
+.hint{font-size:12px;opacity:.6;margin-top:10px}
+/* template picker */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:22px}
+.tabs button{flex:0 0 auto;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tpl{display:grid;gap:28px;align-items:center}
+@media(min-width:820px){.tpl{grid-template-columns:330px 1fr}}
+.tpl ul{padding-left:18px;color:var(--mut)}.tpl li{margin-bottom:6px}
+.feat{display:grid;gap:0;border-top:1px solid var(--line)}
+.feat div{display:grid;gap:4px 24px;padding:18px 0;border-bottom:1px solid var(--line)}
+@media(min-width:700px){.feat div{grid-template-columns:260px 1fr}}
+.feat b{font-size:18px}.feat span{color:var(--mut)}
+.form{background:var(--bg2);border:1.5px solid var(--line);border-radius:20px;padding:22px;max-width:480px}
+.form label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+.form input,.form select{width:100%;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+.ok{color:var(--aq);margin-top:12px;font-weight:600}
+footer{text-align:center;color:var(--mut);padding:30px 16px 50px;font-size:14px}
+:root{--gl:rgba(255,255,255,.07);--gb:rgba(255,255,255,.3);--gs:rgba(255,255,255,.16)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--gl:rgba(255,255,255,.45);--gb:rgba(255,255,255,.95);--gs:rgba(255,255,255,.8)}}
+:root[data-theme="light"]{--gl:rgba(255,255,255,.45);--gb:rgba(255,255,255,.95);--gs:rgba(255,255,255,.8)}
+.blob{position:fixed;z-index:-1;border-radius:50%;opacity:.7;pointer-events:none;contain:strict}
+.b1{width:46vmax;height:46vmax;left:-12vmax;top:-10vmax;background:radial-gradient(circle,#ff4f87,transparent 65%)}
+.b2{width:42vmax;height:42vmax;right:-14vmax;top:22vh;background:radial-gradient(circle,#6a5cff,transparent 65%);animation-delay:-6s}
+.b3{width:38vmax;height:38vmax;left:20vw;bottom:-16vmax;background:radial-gradient(circle,#2dd4bf,transparent 65%);animation-delay:-11s}
+@keyframes dr{to{transform:translate(8vmax,-6vmax) scale(1.18)}}
+nav,.form,.feat,.phone{position:relative;background:var(--gl);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--gs),inset 0 -1px 0 rgba(255,255,255,.06),0 24px 50px -24px rgba(10,5,40,.55)}
+nav{position:sticky;margin:calc(10px + env(safe-area-inset-top,0px)) 12px 0;top:calc(10px + env(safe-area-inset-top,0px));padding-top:0;border-radius:20px}
+@media(min-width:1064px){nav{max-width:1016px;margin-left:auto;margin-right:auto}}
+nav::before,.form::before,.feat::before,.phone::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;background:linear-gradient(135deg,rgba(255,255,255,.14),transparent 40%)}
+.phone{border-width:9px;border-color:var(--gb);border-radius:42px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 40px 70px -26px color-mix(in srgb,var(--pink) 60%,transparent)}
+.scr{border-radius:30px}
+.feat{border-radius:26px;padding:0 24px;border-top:1px solid var(--gb)}
+.feat div:last-child{border-bottom:0}.feat div{border-color:rgba(255,255,255,.14)}
+.form{border-radius:26px}.form input,.form select{background:rgba(255,255,255,.1);border-color:var(--gb);backdrop-filter:blur(8px)}
+.tabs button,.btn.o{background:var(--gl);backdrop-filter:blur(14px);border-color:var(--gb);box-shadow:inset 0 1px 0 var(--gs)}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 24px -8px var(--pink);background:linear-gradient(180deg,#ff7aa5,#ff4f87)}
+nav a.l.on{background:var(--gs);color:var(--ink);box-shadow:inset 0 1px 0 var(--gs)}
+h1{text-shadow:0 2px 30px rgba(255,79,135,.25)}
+.scr{background:radial-gradient(70% 40% at 15% 8%,color-mix(in srgb,var(--ta) 30%,transparent),transparent),radial-gradient(60% 35% at 95% 55%,color-mix(in srgb,#7a5cff 32%,transparent),transparent),var(--tb);background-attachment:local}
+.pb{background:color-mix(in srgb,var(--ta) 78%,transparent);backdrop-filter:blur(14px) saturate(160%);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 24px -14px var(--ta)}
+.pb.o{background:color-mix(in srgb,var(--ti) 8%,transparent);color:var(--ti);border:1px solid color-mix(in srgb,var(--ti) 28%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.gig{background:color-mix(in srgb,var(--ti) 8%,transparent);backdrop-filter:blur(12px);border:1px solid color-mix(in srgb,var(--ti) 22%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.code{background:rgba(13,17,23,.6);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18)}
+.av{position:relative;overflow:hidden;box-shadow:0 0 0 4px color-mix(in srgb,var(--ti) 15%,transparent),0 14px 28px -8px var(--ta)}.av img{width:100%;height:100%;object-fit:cover}
+.cover{height:130px;margin:-30px -18px -38px;background-size:cover;background-position:center;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.pg .foot{margin-top:18px;font-size:12px;opacity:.6}
+nav div{overflow-x:auto;scrollbar-width:none}nav a.l{flex:none}
+@media(max-width:560px){nav a.l[href='#beranda']{display:none}}
+.row2{display:flex;gap:8px}
+.form label.up{flex:1;text-align:center;margin:0;padding:14px 8px;border:1.5px dashed var(--gb);border-radius:14px;cursor:pointer;color:var(--ink);font-size:14px;background:rgba(255,255,255,.06)}
+.form label.up:hover,.form label.up:focus-within{background:var(--gs)}
+.addr{font:13px/1.6 ui-monospace,monospace;color:var(--aq);margin:8px 0;word-break:break-all}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.flow{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px}
+.flow button{flex:none;background:var(--gl);color:var(--ink);backdrop-filter:blur(14px);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--gs);border-radius:999px;padding:9px 16px;cursor:pointer}
+.flow button.on{background:var(--ink);color:var(--bg)}
+#adet h3{margin:0 0 6px;font-size:20px}#adet p{margin:0;color:var(--mut)}
+section{content-visibility:auto;contain-intrinsic-size:auto 720px}
+section:not(.vis) *{animation-play-state:paused!important}
+.scr{background-attachment:scroll}
+.tabs button,.btn.o,.flow button,.form input,.form select,.pb,.gig,.code{backdrop-filter:none!important}
+nav,.form,.feat{box-shadow:inset 0 1px 0 var(--gs)}
+.phone{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.beam{filter:none;transition:none;will-change:transform}
+.lite .blob{display:none}
+.lite nav,.lite .form,.lite .feat{backdrop-filter:none!important;background:var(--bg2)}
+.lite .eq u{animation:none;height:20px}
+.lt{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;margin-top:8px}
+#artikel{contain-intrinsic-size:auto 4600px}
+.art{display:grid;gap:14px}
+@media(min-width:900px){.art{grid-template-columns:190px minmax(0,680px);gap:52px}.toc{flex-direction:column;top:96px!important;align-self:start}.toc a{border:0!important;border-left:2px solid var(--line)!important;border-radius:0!important;background:none!important;padding:5px 12px!important}.toc a.on{color:var(--ink)!important;border-color:var(--pink)!important}}
+.toc{display:flex;gap:6px;overflow-x:auto;position:sticky;top:80px;z-index:4;padding:6px 0;scrollbar-width:none}
+.toc a{flex:none;text-decoration:none;font-size:14px;color:var(--mut);padding:6px 12px;border-radius:999px;border:1px solid var(--gb);background:var(--bg)}
+.toc a.on{background:var(--ink);color:var(--bg)}
+.prose{font-size:18px;line-height:1.75}.prose p{margin:0 0 16px}
+.prose h3{font-size:clamp(24px,4vw,32px);letter-spacing:-.6px;line-height:1.15;margin:50px 0 14px;scroll-margin-top:100px}
+.meta{color:var(--mut);font-size:14px;margin:0 0 6px}
+.tldr{background:var(--bg2);border:1px solid var(--gb);border-radius:20px;padding:18px 20px;margin:18px 0 6px;font-size:17px;line-height:1.6}
+.tldr b{display:block;margin-bottom:4px}
+.pull{border-left:4px solid var(--pink);padding:2px 0 2px 18px;margin:30px 0;font-size:23px;line-height:1.35;font-weight:600;letter-spacing:-.4px}
+.bn{list-style:none;padding:0;margin:0 0 16px}.bn li{padding:12px 0;border-bottom:1px solid var(--line)}.bn li:last-child{border-bottom:0}
+.st{display:inline-block;font-size:12px;line-height:1.6;padding:0 9px;margin-left:8px;border-radius:999px;border:1px solid var(--gb);color:var(--mut);white-space:nowrap}.st.ok{color:var(--aq);border-color:var(--aq)}
+.tw{overflow-x:auto;border:1px solid var(--gb);border-radius:16px;margin:18px 0;background:var(--bg2)}
+.tw table{border-collapse:collapse;min-width:720px;width:100%;font-size:14px;line-height:1.5}
+.tw th,.tw td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.tw th{white-space:nowrap}.tw tr:last-child td{border-bottom:0}.tw .t{background:color-mix(in srgb,var(--pink) 12%,transparent)}
+.src{font-size:13px;color:var(--mut);line-height:1.6}.src a{color:var(--mut)}
+.prose details{border-bottom:1px solid var(--line);padding:14px 0}.prose summary{cursor:pointer;font-weight:600;font-size:17px}.prose details p{margin:10px 0 0;color:var(--mut);font-size:16px}
+.cta{margin-top:44px;padding:26px;border-radius:24px;background:var(--bg2);border:1px solid var(--gb)}.cta b{font-size:22px;letter-spacing:-.4px;display:block;margin-bottom:6px}.cta p{color:var(--mut);margin:0 0 16px}
+#rp{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--pink),var(--lem));transform-origin:0 50%;transform:scaleX(0);z-index:30;opacity:0}
+.art{grid-template-columns:minmax(0,1fr)}
+.toc{min-width:0;max-width:100%;margin:0 -16px;padding:8px 16px;top:calc(76px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 94%,transparent)}
+.prose{min-width:0;overflow-wrap:break-word}
+@media(min-width:900px){.art{grid-template-columns:190px minmax(0,680px)}.toc{margin:0;padding:6px 0;background:none;top:96px}}
+@media(max-width:899px){.toc{top:calc(55px + env(safe-area-inset-top,0px));background:var(--bg);padding-top:6px;padding-bottom:6px}}
+@media(max-width:899px){
+.toc{top:calc(var(--nh,44px) + 16px + env(safe-area-inset-top,0px));margin:0 -4px;max-width:none;padding:8px 14px;border-radius:16px;border:1px solid var(--gb);background:color-mix(in srgb,var(--bg) 78%,transparent);box-shadow:inset 0 1px 0 var(--gs);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.lite .toc{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--bg2)}
+.prose h3{scroll-margin-top:124px}
+}
+@media(max-width:719px){
+.tw{border:0;background:none;overflow:visible;margin:18px 0}
+.tw table{min-width:0;display:block}.tw thead{display:none}.tw tbody{display:block}
+.tw tr{display:block;margin:0 0 14px;border:1px solid var(--gb);border-radius:16px;background:var(--bg2);overflow:hidden}
+.tw td{display:block;border:0;padding:10px 16px}
+.tw td:first-child{font-weight:800;font-size:16px;padding-top:14px;border-bottom:1px solid var(--line)}
+.tw td+td::before{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+.tw td:nth-child(2)::before{content:'Tautin (prototipe)'}.tw td:nth-child(3)::before{content:'Linktree'}.tw td:nth-child(4)::before{content:'Beacons'}.tw td:nth-child(5)::before{content:'Lynk.id'}
+}
+.pan.l{align-items:stretch;text-align:left;justify-content:flex-start;padding-top:26px}.pan h4{margin:0 0 10px;font-size:20px}
+.term{background:#010409;border:1px solid #30363d;border-radius:10px;text-align:left;font:12px/1.6 ui-monospace,monospace;color:#c9d1d9;overflow:hidden}
+.term>i{display:flex;gap:5px;padding:8px 10px;background:#161b22;border-bottom:1px solid #30363d}.term>i b{width:9px;height:9px;border-radius:50%;background:#484f58}
+.tb{padding:10px 12px;min-height:130px;max-height:170px;overflow:auto;white-space:pre-wrap}.tb .p{color:var(--ta)}
+.tb .c{display:inline-block;width:7px;height:13px;background:var(--ta);vertical-align:-2px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}.ty{animation:ty 1.4s steps(30) both}@keyframes ty{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.chs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.ch{font:inherit;font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ti) 28%,transparent);background:color-mix(in srgb,var(--ti) 8%,transparent);color:var(--ti);cursor:pointer}
+.ch.on{background:var(--ta);color:var(--tai);border-color:var(--ta)}
+details.rp{border:1px solid color-mix(in srgb,var(--ti) 22%,transparent);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:color-mix(in srgb,var(--ti) 6%,transparent);text-align:left}
+details.rp[hidden]{display:none}details.rp summary{cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:8px;font-size:14px}
+details.rp p{margin:8px 0;font-size:13px;opacity:.85}.lg{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.cp{font:inherit;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--ta);background:transparent;color:var(--ta);cursor:pointer}.cp.f{background:var(--ta);color:var(--tai)}
+.in2{width:100%;font:inherit;padding:11px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ti) 30%,transparent);background:color-mix(in srgb,var(--ti) 8%,transparent);color:var(--ti);margin-bottom:8px}
+.ring{width:84px;height:84px;border-radius:50%;padding:3px;margin:0 auto 10px;background:conic-gradient(#ff2d6f,#ffb02e,#25f4ee,#7a5cff,#ff2d6f)}.ring .av{width:100%;height:100%;margin:0;box-shadow:none;border:3px solid #fff}
+.hl{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 0 6px;scrollbar-width:none;justify-content:center}
+.hl button{flex:none;scroll-snap-align:start;background:none;border:0;color:var(--ti);font:inherit;font-size:12px;cursor:pointer}
+.hl button span{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;margin:0 auto 4px;font-size:22px;border:2px solid transparent;background:rgba(255,255,255,.6)}.hl button.on span{border-color:var(--ta)}
+.vg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vt{display:flex;align-items:flex-end;aspect-ratio:9/14;border-radius:10px;padding:6px;font:inherit;font-size:11px;font-weight:600;line-height:1.3;color:#fff;background:linear-gradient(160deg,var(--c1),var(--c2));border:0;cursor:pointer;text-align:left}.vt[hidden]{display:none}.vt:active{transform:scale(.96)}
+.now{margin-top:10px;font-size:13px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.6)}
+.cr{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:none}
+.pd{flex:0 0 150px;scroll-snap-align:start;background:rgba(255,255,255,.65);border-radius:14px;padding:10px;text-align:left;font-size:13px}
+.pd i{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;margin-bottom:8px;font-size:34px;font-style:normal}.pd .pr{font-size:12px;opacity:.7;margin:2px 0 8px}
+.sun{width:140px;height:140px;border-radius:50%;margin:4px auto 0;box-shadow:0 0 50px rgba(255,61,139,.55);background:repeating-linear-gradient(180deg,transparent 0 9px,#1d0a3f 9px 12px) 0 100%/100% 52% no-repeat,linear-gradient(180deg,#ffe36e,#ff8a3d 55%,#ff3d8b)}
+.grid{height:64px;margin:-6px -20px 6px;background:repeating-linear-gradient(90deg,rgba(43,230,255,.45) 0 1px,transparent 1px 26px),repeating-linear-gradient(0deg,rgba(43,230,255,.45) 0 1px,transparent 1px 13px);transform:perspective(140px) rotateX(58deg);transform-origin:50% 0;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
+.neon{font-weight:800;letter-spacing:-.5px;color:#fff;text-shadow:0 0 5px #fff,0 0 16px #ff3d8b,0 0 32px #ff3d8b}
+.cdn{font:800 34px/1.1 ui-monospace,monospace;color:var(--ta);text-shadow:0 0 12px var(--ta);letter-spacing:2px;margin-top:6px}
+.cp.on2{background:var(--ta);color:var(--tai)}
+.now2{margin-top:10px;font-size:14px;padding:12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ti) 25%,transparent);background:color-mix(in srgb,var(--ti) 8%,transparent)}
+.pd.dk{background:color-mix(in srgb,var(--ti) 10%,transparent)}
+.alr{margin-top:10px;padding:12px;border-radius:12px;background:linear-gradient(90deg,#ff3d8b,#7a5cff);color:#fff;text-align:left;font-size:14px;animation:pp .4s}@keyframes pp{from{transform:scale(.92);opacity:0}}
+.ytb{height:96px;margin:0 -20px;background:linear-gradient(120deg,#e62117,#ff7a45 55%,#ffb02e)}
+.yv{display:flex;gap:10px;align-items:center;text-align:left;margin-bottom:10px;font-size:13px}.yv[hidden]{display:none}.yv b{display:block;line-height:1.3}.yv small{opacity:.65}
+.yv i{flex:none;width:100px;aspect-ratio:16/9;border-radius:8px;position:relative;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.yv i::after{content:attr(data-d);position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.8);color:#fff;font-size:10px;padding:1px 4px;border-radius:4px;font-style:normal}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script><script>tailwind.config={corePlugins:{preflight:false}}</script>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<nav><div><a class="logo" href="#beranda">tautin<b>.</b></a><a class="l" href="#beranda">Beranda</a><a class="l" href="#template">Template</a><a class="l" href="#fitur">Fitur</a><a class="l" href="#studio">Studio</a><a class="l" href="#artikel">Artikel</a><a class="l" href="#mulai">Daftar</a></div></nav>
+
+<section id="beranda"><div class="hero"><div>
+<h1>Link di bio yang terasa seperti panggung kamu.</h1>
+<p class="sub">Bukan daftar tombol. Halaman interaktif untuk DJ, developer, kreator video, dan gamer, lengkap dengan jadwal, tiket, tip, dan daftar fans.</p>
+<a class="btn" href="#mulai">Daftar akses awal</a><a class="btn o" href="#template">Lihat template</a></div>
+<div><div class="phone"><div class="scr" id="heroScr"></div></div></div></div></section>
+
+<section id="template"><h2>Satu mesin, banyak panggung.</h2>
+<p class="sub">Pilih niche, halaman langsung terasa dibuat untukmu. Coba geser di dalam layar HP.</p>
+<div class="tabs" id="tabs" role="tablist"></div>
+<div class="tpl"><div class="phone"><div class="scr" id="tplScr"></div></div><div><h2 id="tT" style="font-size:30px"></h2><p class="sub" id="tD"></p><ul id="tL"></ul></div></div></section>
+
+<section id="fitur"><h2>Dibangun untuk fans, bukan cuma klik.</h2><p class="sub">Semua halaman tersusun dari blok, jadi niche baru tinggal paket blok baru.</p>
+<div class="feat">
+<div><b>Blok modular</b><span>Jadwal gig, kode, video, donasi, katalog. Susun dan urutkan sesukamu.</span></div>
+<div><b>Daftar fans milikmu</b><span>Email atau WhatsApp fans tersimpan untukmu, bukan terkunci di platform.</span></div>
+<div><b>Tip dan request via QRIS</b><span>Fans kirim tip, shoutout, atau request lagu langsung dari halaman.</span></div>
+<div><b>Jadwal tautan otomatis</b><span>Tombol tiket tayang dan hilang sesuai tanggal, tanpa edit manual.</span></div>
+<div><b>Statistik klik sederhana</b><span>Lihat tautan mana yang paling sering diklik. Ringan, tanpa pelacakan berlebihan.</span></div>
+<div><b>Cepat di browser IG dan TikTok</b><span>Halaman dirender duluan, animasi ringan, aman untuk HP murah.</span></div>
+<div><b>Domain sendiri</b><span>Pakai nama.com atau tautin.id/nama sesuai brand kamu.</span></div>
+</div></section>
+
+<section id='studio'><h2>Studio: isi, unggah, lihat hasilnya langsung.</h2><p class='sub'>Ganti nama, foto, niche, dan alamat. Pratinjau berubah seketika.</p>
+<div class='tpl'><div class='phone'><div class='scr' id='stScr'></div></div>
+<div class='form' style='max-width:none'><label for='sn'>Nama tampilan</label><input id='sn' type='text' value='Nama Kamu' maxlength='40'>
+<label for='sb'>Bio</label><input id='sb' type='text' value='Tulis satu kalimat tentangmu' maxlength='90'>
+<label for='sk'>Niche</label><select id='sk'></select>
+<label for='su'>Alamat halaman</label><input id='su' type='text' value='namakamu' maxlength='24'><div class='addr' id='addr'></div>
+<label>Foto profil dan sampul</label><div class='row2'><label class='up' for='fa'>📷 Foto profil<input id='fa' type='file' accept='image/*' hidden></label><label class='up' for='fc'>🖼️ Sampul<input id='fc' type='file' accept='image/*' hidden></label></div>
+<div class='note' id='upn'>JPG, PNG, atau WebP, maksimal 5 MB. Diperkecil di browser sebelum diunggah.</div></div></div></section>
+
+<section id='artikel'><div class='art'>
+<div class='toc' role='navigation' aria-label='Daftar isi'><a href='#k-apa' class='on'>Apa itu Tautin</a><a href='#k-masalah'>Masalahnya</a><a href='#k-manfaat'>Manfaat</a><a href='#k-niche'>Per niche</a><a href='#k-banding'>Perbandingan</a><a href='#k-jujur'>Catatan jujur</a><a href='#k-faq'>Tanya jawab</a></div>
+<article class='prose'>
+<p class='meta'>Bacaan sekitar 6 menit. Diperbarui 5 Desember 2026.</p>
+<h2>Tautin: halaman bio yang dibuat untuk niche-mu.</h2>
+<div class='tldr'><b>Intinya</b>Tautin adalah pembuat halaman link-in-bio yang disusun dari blok dan template khusus niche: DJ, developer, kreator video, dan gamer. Saat ini masih prototipe. Tampilan dan editor dasarnya bisa dicoba, tapi akun, pembayaran, dan domain sendiri belum aktif.</div>
+<h3 id='k-apa'>Apa itu Tautin?</h3>
+<p>Instagram dan TikTok hanya memberi satu tempat untuk tautan: bio. Layanan link-in-bio mengisi tempat itu dengan satu alamat yang membuka halaman berisi semua tautanmu. Tautin melakukan hal yang sama, tetapi halamannya disusun dari blok seperti jadwal gig, repo kode, video terbaru, atau jadwal live, dan setiap niche punya template sendiri.</p>
+<h3 id='k-masalah'>Masalah yang ingin diselesaikan</h3>
+<p>Halaman bio umum itu rapi, tapi terasa seragam. Seorang DJ butuh jadwal manggung dan tombol tiket. Developer butuh repo dan potongan kode. Gamer butuh jadwal live dan tautan donasi. Ketika semuanya dipaksa masuk ke deretan tombol yang sama, fans datang, mengeklik satu tautan, lalu pergi tanpa merasa mengenal kreatornya lebih dekat.</p>
+<div class='pull'>Halaman bio seharusnya terasa seperti panggung kreatornya, bukan daftar tombol.</div>
+<h3 id='k-manfaat'>Apa untungnya buat kreator?</h3>
+<ul class='bn'>
+<li><b>Tampilan yang khas niche.</b> Template dan efek kaca yang tidak seragam.<span class='st ok'>Ada di prototipe</span></li>
+<li><b>Ringan di HP lemah.</b> Render ditunda sampai bagian terlihat dan ada mode hemat otomatis.<span class='st ok'>Ada di prototipe</span></li>
+<li><b>Mudah ditemukan.</b> Halaman publik yang ramah mesin pencari, hanya jika kreator mengizinkan.<span class='st'>Rencana</span></li>
+<li><b>Daftar fans milik kreator.</b> Email atau WhatsApp yang bisa diekspor, bukan terkunci di platform.<span class='st'>Rencana</span></li>
+<li><b>Pemasukan lokal.</b> Tip dan request lagu lewat QRIS.<span class='st'>Rencana</span></li>
+<li><b>Pindah dengan mudah.</b> Impor tautan dari layanan lama.<span class='st'>Rencana</span></li>
+</ul>
+<h3 id='k-niche'>Template untuk tiap niche</h3>
+<p><b>DJ dan nightlife:</b> panggung scrollytelling dengan sorot lampu, jadwal gig, mixtape, dan guest list. <b>Developer:</b> gaya terminal dengan repo, snippet kode, dan sponsor. <b>YouTube:</b> video terbaru, subscribe, dan membership. <b>TikTok dan Instagram:</b> media kit, kolaborasi, dan tautan afiliasi. <b>Gaming:</b> penanda live, jadwal stream, donasi, dan Discord. Semuanya bisa dicoba di bagian Template.</p>
+<h3 id='k-banding'>Dibandingkan dengan yang lain</h3>
+<p>Berikut perbandingan dengan tiga layanan yang sudah berjalan. Data diambil dari halaman dan ulasan pihak ketiga per akhir 2026, jadi cek situs resminya sebelum memutuskan karena harga bisa berubah.</p>
+<div class='tw' role='region' aria-label='Tabel perbandingan' tabindex='0'><table>
+<thead><tr><th>Aspek</th><th class='t'>Tautin (prototipe)</th><th>Linktree</th><th>Beacons</th><th>Lynk.id</th></tr></thead><tbody>
+<tr><td>Fokus</td><td class='t'>Template dan blok khusus niche</td><td>Link-in-bio serba guna, sangat populer</td><td>Serba ada: toko, email, media kit</td><td>Link-in-bio plus toko produk digital untuk Indonesia</td></tr>
+<tr><td>Paket gratis</td><td class='t'>Direncanakan</td><td>Ada, analitik 28 hari, logo Linktree tampil</td><td>Ada</td><td>Ada (Basic, tanpa langganan)</td></tr>
+<tr><td>Berbayar</td><td class='t'>Belum ditetapkan</td><td>Mulai sekitar $8 per bulan ($6 jika tahunan), logo hilang di Pro</td><td>Creator sekitar $10 per bulan</td><td>Pro Rp99.000 per bulan</td></tr>
+<tr><td>Biaya jual produk</td><td class='t'>Belum ditetapkan</td><td>Sekitar 12% di Free (laporan pihak ketiga), 0% di Pro dan Premium</td><td>9% di Free dan Creator, 0% di paket atas</td><td>5% plus Rp5.000 per penarikan (Basic), 3% tanpa biaya tarik (Pro)</td></tr>
+<tr><td>Pembayaran lokal</td><td class='t'>QRIS (rencana)</td><td>Lewat Stripe</td><td>Lewat Stripe</td><td>E-wallet, virtual account, kartu</td></tr>
+<tr><td>Siap dipakai</td><td class='t'>Belum, masih prototipe</td><td>Ya</td><td>Ya</td><td>Ya</td></tr>
+</tbody></table></div>
+<p>Artinya: kalau kamu perlu jualan produk digital hari ini di Indonesia, Lynk.id sudah siap. Kalau butuh ekosistem yang matang dan luas, Linktree atau Beacons lebih aman. Tautin menargetkan kreator yang mementingkan tampilan khas niche dan kepemilikan data fans, dan itu baru bisa dibuktikan setelah rilis.</p>
+<p class='src'>Sumber: halaman perbandingan <a href='https://beacons.ai/i/compare/beacons-vs-linktree' target='_blank' rel='noopener'>Beacons</a>, ulasan harga <a href='https://replug.io/blog/linktree-pricing' target='_blank' rel='noopener'>Linktree</a>, dan ulasan <a href='https://quasa.io/id/media/lynkid-atau-linktree-untuk-jual-produk-digital-di-indonesia' target='_blank' rel='noopener'>Lynk.id</a>. Dicek Desember 2026.</p>
+<h3 id='k-jujur'>Catatan jujur: yang belum ada</h3>
+<p>Prototipe ini belum punya akun pengguna, penyimpanan data, unggah gambar sungguhan, pembayaran, domain sendiri, maupun impor dari Linktree. Formulir daftar di bawah masih demo dan belum terhubung ke server. Daftar fitur di atas bertanda Rencana belum bisa dijanjikan jadwalnya.</p>
+<h3 id='k-faq'>Pertanyaan umum</h3>
+<details><summary>Apakah Tautin gratis?</summary><p>Harga belum ditetapkan. Rencananya ada paket gratis, dengan fitur tambahan berbayar seperti domain sendiri.</p></details>
+<details><summary>Data fans milik siapa?</summary><p>Rencananya milik kreator dan bisa diekspor kapan saja.</p></details>
+<details><summary>Apakah halamanku muncul di Google?</summary><p>Hanya jika kamu mengizinkannya lewat pengaturan. Tanpa izin, halamanmu tidak dimasukkan ke sitemap.</p></details>
+<details><summary>Bisa memakai domain sendiri?</summary><p>Direncanakan sebagai fitur berbayar. Alamat bawaan berbentuk tautin.id/namamu.</p></details>
+<details><summary>Apakah cepat di HP yang lemah?</summary><p>Itu salah satu target utama. Halaman memakai render bertahap dan mode hemat yang aktif otomatis di perangkat kecil.</p></details>
+<div class='cta'><b>Coba dulu, gratis.</b><p>Buka Studio untuk melihat halamanmu langsung, atau daftar untuk akses awal.</p><a class='btn' href='#studio'>Buka Studio</a><a class='btn o' href='#mulai'>Daftar akses awal</a></div>
+</article></div></section>
+
+<section id="mulai"><h2>Jadi yang pertama naik panggung.</h2><p class="sub">Daftar untuk akses awal dan pilih template pertamamu.</p>
+<div class="form" id="frm"><label for="em">Email atau WhatsApp</label><input id="em" type="text" placeholder="kamu@email.com">
+<label for="ni">Niche</label><select id="ni"></select>
+<div style="height:16px"></div><button class="btn" id="go" style="width:100%">Daftar akses awal</button><div class="ok" id="ok" hidden></div></div></section>
+<footer>tautin. dibuat untuk kreator Indonesia.<br><button class='lt' id='lt' type='button'></button></footer>
+
+<script>
+const T={
+dj:{n:'DJ / Nightlife',d:'Panggung scrollytelling: lampu bergerak mengikuti scroll, lineup, jadwal gig, dan mixtape.',l:['Scrollytelling panggung dengan sorot lampu','Jadwal gig + tombol tiket','Player mixtape','Request lagu via QRIS','Form booking untuk klub dan EO']},
+dev:{n:'Developer',d:'Terminal interaktif, filter proyek, cuplikan kode multi-bahasa, dan newsletter.',l:['Terminal interaktif: ketuk perintah untuk melihat hasilnya','Proyek open source dengan filter bahasa dan tombol salin git clone','Cuplikan kode Rust, TypeScript, Elixir dengan tombol salin','Tulisan teknis terbaru','Newsletter dan tombol sponsor']},
+yt:{n:'YouTube',d:'Banner channel, daftar video yang bisa difilter, panduan mulai dari sini, membership, dan merch.',l:['Video terbaru dan pengingat jadwal tayang','Daftar video yang bisa difilter (Vlog, Review, Tutorial)','Mulai dari sini: rekomendasi video sesuai minat penonton','Tingkat membership dengan penjelasan manfaat','Merch, kode diskon sponsor, dan kontak bisnis']},
+sm:{n:'TikTok / Instagram',d:'Halaman kreator short video: sorotan, galeri konten, produk afiliasi, dan paket kerja sama.',l:['Sorotan (highlight) yang memfilter galeri video','Galeri konten vertikal yang bisa dipilih','Karusel produk afiliasi dan kode promo yang bisa disalin','Media kit dan contoh tarif untuk brand','Pilih jenis kerja sama lalu kirim brief']},
+gm:{n:'Gaming / Streamer',d:'Tema neon pantai ala retro-Miami: hitung mundur live, jadwal mingguan, donasi dengan pratinjau alert, dan komunitas.',l:['Hitung mundur ke live berikutnya, lengkap dengan pengingat','Jadwal mingguan: ketuk hari untuk melihat sesinya','Daftar game dengan filter Open world, Co-op, Balapan','Donasi: pilih nominal dan lihat pratinjau alert di layar','Gear dengan kode diskon, Discord, dan klip terbaik']}};
+const th={dj:'--tb:#0a0614;--ti:#fff;--ta:#ff2fa3;--tai:#fff;--tr:999px',dev:'--tb:#0d1117;--ti:#e6edf3;--ta:#3ddc97;--tai:#0d1117;--tr:6px;--tf:ui-monospace,monospace',yt:'--tb:#fff;--ti:#1a1a1a;--ta:#e62117;--tai:#fff;--tr:12px',sm:'--tb:linear-gradient(170deg,#ffd1e8,#c9d8ff);--ti:#2a1d4f;--ta:#2a1d4f;--tai:#fff;--tr:999px',gm:'--tb:linear-gradient(180deg,#14072e 0%,#3a0f66 45%,#a3195b 100%);--ti:#fff7fb;--ta:#2be6ff;--tai:#08131f;--tr:10px'};
+const av=(e,n,b)=>`<div class="av">${e}</div><h3>${n}</h3><p>${b}</p>`;
+const B=(a,o)=>a.map((t,i)=>`<a class="pb${o&&i>1?' o':''}" href="#" onclick="return false">${t}</a>`).join('');
+const G=(d,m,t,s)=>`<div class="gig"><i>${d}<small style="font-size:11px">${m}</small></i><div><b>${t}</b><small>${s}</small></div></div>`;
+const R={
+dev:()=>`<div class='pan l in'><div class='av' style='margin:0 0 12px'>⌨️</div><h4 style='font-size:26px;margin:0'>rizky.dev</h4><p style='opacity:.75;margin:2px 0 12px;font-size:14px'>Rust, React, Elixir. Membuat tools untuk developer.</p>
+<div class='term'><i><b></b><b></b><b></b></i><div class='tb' id='tb'><div class='ty'><span class='p'>$</span> whoami</div><div>rizky.dev, engineer open source</div><div id='cur'><span class='p'>$</span> <span class='c'></span></div></div></div>
+<div class='chs'><button class='ch' data-a='cmd' data-v='whoami'>whoami</button><button class='ch' data-a='cmd' data-v='projects'>ls proyek</button><button class='ch' data-a='cmd' data-v='stack'>cat stack</button><button class='ch' data-a='cmd' data-v='contact'>contact</button></div><div class='hint'>ketuk perintah di atas, atau geser ke bawah ↓</div></div>
+<div class='pan l'><h4>Proyek open source</h4><div class='chs'><button class='ch on' data-a='f' data-v='all'>Semua</button><button class='ch' data-a='f' data-v='rust'>Rust</button><button class='ch' data-a='f' data-v='react'>React</button><button class='ch' data-a='f' data-v='elixir'>Elixir</button></div>
+<details class='rp' data-t='rust'><summary><span><i class='lg' style='background:#dea584'></i>nimbus</span><span>★ 1,2 rb</span></summary><p>Bundler cepat untuk proyek monorepo.</p><button class='cp' data-a='copy' data-v='git clone https://github.com/rizky/nimbus'>Salin git clone</button></details>
+<details class='rp' data-t='react'><summary><span><i class='lg' style='background:#61dafb'></i>gotenks-ui</span><span>★ 840</span></summary><p>Kumpulan komponen React 19 yang ringan dan mudah diakses.</p><button class='cp' data-a='copy' data-v='git clone https://github.com/rizky/gotenks-ui'>Salin git clone</button></details>
+<details class='rp' data-t='elixir'><summary><span><i class='lg' style='background:#9b6bff'></i>elixir-notes</span><span>★ 310</span></summary><p>Catatan dan contoh Phoenix Channels untuk realtime.</p><button class='cp' data-a='copy' data-v='git clone https://github.com/rizky/elixir-notes'>Salin git clone</button></details>
+<details class='rp' data-t='rust'><summary><span><i class='lg' style='background:#dea584'></i>crabline</span><span>★ 95</span></summary><p>CLI kecil untuk merapikan log.</p><button class='cp' data-a='copy' data-v='cargo install crabline'>Salin cargo install</button></details></div>
+<div class='pan l'><h4>Cuplikan kode</h4><div class='chs'><button class='ch on' data-a='tab' data-v='rust'>Rust</button><button class='ch' data-a='tab' data-v='ts'>TypeScript</button><button class='ch' data-a='tab' data-v='ex'>Elixir</button></div><div class='code' id='cd'>fn main() {
+    let nama = "Rizky";
+    println!("halo, {nama}");
+}</div><button class='cp' data-a='copyc'>Salin kode</button></div>
+<div class='pan l'><h4>Tulisan terbaru</h4>${G('02','DES','Parser 10x lebih cepat dengan Rust','8 menit baca')}${G('21','NOV','Realtime dengan Phoenix Channels','6 menit baca')}${G('05','NOV','Catatan rilis nimbus 0.9','3 menit baca')}</div>
+<div class='pan l'><h4>Ikuti perkembangannya</h4><input class='in2' id='em2' type='email' placeholder='email kamu' aria-label='Email'><button class='cp f' data-a='sub' style='width:100%;padding:11px'>Langganan newsletter</button><div class='hint' id='nm' style='min-height:18px'></div><a class='pb' href='#' onclick='return false'>Jadi sponsor</a><a class='pb o' href='#' onclick='return false'>Lihat CV</a></div>`,
+yt:()=>`<div class='pan l in' style='padding-top:0'><div class='ytb'></div><div class='av' style='margin:-36px 0 10px;border:3px solid #fff'>🎥</div><h4 style='font-size:24px;margin:0'>Sasa Vlog</h4><p style='opacity:.75;margin:2px 0 12px;font-size:14px'>Jalan-jalan dan makan seru tiap Kamis.</p>
+<div class='vid'>▶</div><p style='margin:0 0 10px;font-size:14px'><b>Terbaru: 24 jam keliling Bandung</b></p><a class='pb' href='#' onclick='return false'>Subscribe di YouTube</a><button class='cp' data-a='remind' style='width:100%;padding:10px'>🔔 Ingatkan saya tiap Kamis 19.00</button><div class='hint'>geser ke bawah ↓</div></div>
+<div class='pan l'><h4>Semua video</h4><div class='chs'><button class='ch on' data-a='yf' data-v='all'>Semua</button><button class='ch' data-a='yf' data-v='vlog'>Vlog</button><button class='ch' data-a='yf' data-v='review'>Review</button><button class='ch' data-a='yf' data-v='tutorial'>Tutorial</button></div>
+<div class='yv' data-c='vlog'><i data-d='12:40' style='--c1:#ff7a45;--c2:#e62117'></i><div><b>24 jam keliling Bandung</b><small>48 rb x tayang, 3 hari lalu</small></div></div>
+<div class='yv' data-c='review'><i data-d='9:15' style='--c1:#7a5cff;--c2:#e62117'></i><div><b>Review kamera vlog murah</b><small>31 rb x tayang, 1 minggu lalu</small></div></div>
+<div class='yv' data-c='tutorial'><i data-d='11:02' style='--c1:#2dd4bf;--c2:#7a5cff'></i><div><b>Edit video di HP, pemula</b><small>62 rb x tayang, 2 minggu lalu</small></div></div>
+<div class='yv' data-c='vlog'><i data-d='10:22' style='--c1:#ffb02e;--c2:#ff4f87'></i><div><b>Street food Bandung</b><small>27 rb x tayang, 3 minggu lalu</small></div></div>
+<div class='yv' data-c='tutorial'><i data-d='7:55' style='--c1:#25a5ee;--c2:#7a5cff'></i><div><b>Tips cahaya alami</b><small>19 rb x tayang, 1 bulan lalu</small></div></div></div>
+<div class='pan l'><h4>Mulai dari sini</h4><p style='margin:0 0 4px;font-size:14px;opacity:.8'>Pilih yang paling cocok denganmu.</p><div class='chs'><button class='ch on' data-a='rec' data-v='baru'>Baru kenal</button><button class='ch' data-a='rec' data-v='kuliner'>Suka kuliner</button><button class='ch' data-a='rec' data-v='kamera'>Tips kamera</button></div>
+<div class='now2' id='rec' style='white-space:pre-line'>1. 24 jam keliling Bandung (12:40)
+2. Tur apartemen 20 m2 (9:15)
+3. Q&amp;A: awal mula channel (14:02)</div></div>
+<div class='pan l'><h4>Jadi member channel</h4><div class='chs'><button class='ch' data-a='tier' data-v='fan'>Fan</button><button class='ch' data-a='tier' data-v='sup'>Supporter</button><button class='ch' data-a='tier' data-v='crew'>Crew</button></div>
+<div class='now2' id='tm'>Pilih tingkat untuk melihat manfaatnya.</div><a class='pb' href='#' onclick='return false' style='margin-top:12px'>Jadi member</a></div>
+<div class='pan l'><h4>Merch dan sponsor</h4><div class='cr'>
+<div class='pd'><i style='background:#ffd1c9'>👕</i><b>Kaos Sasa Vlog</b><div class='pr'>Rp 149 rb</div><button class='cp' data-a='copy' data-v='SASA10'>Kode SASA10</button></div>
+<div class='pd'><i style='background:#c9d8ff'>📷</i><b>Tripod mini</b><div class='pr'>Rp 129 rb</div><button class='cp' data-a='copy' data-v='SASA10'>Kode SASA10</button></div>
+<div class='pd'><i style='background:#c8f5e8'>🎒</i><b>Tas kamera</b><div class='pr'>Rp 249 rb</div><button class='cp' data-a='copy' data-v='SASA10'>Kode SASA10</button></div></div><div class='hint'>geser ke samping untuk produk lain</div><a class='pb o' href='#' onclick='return false' style='margin-top:10px'>Kontak bisnis dan sponsor</a></div>`,
+sm:()=>`<div class='pan in' style='justify-content:flex-start;padding-top:26px'><div class='ring'><div class='av'>✨</div></div><h4 style='font-size:24px;margin:0'>dinda.id</h4><p style='opacity:.8;margin:2px 0 12px;font-size:14px'>Kuliner, OOTD, dan hidden gem tiap hari.</p>
+<a class='pb' href='#' onclick='return false'>Ikuti di TikTok</a><a class='pb o' href='#' onclick='return false'>Ikuti di Instagram</a>
+<div class='hl'><button class='on' data-a='hl' data-v='all'><span>🔥</span>Semua</button><button data-a='hl' data-v='kuliner'><span>🍜</span>Kuliner</button><button data-a='hl' data-v='ootd'><span>👗</span>OOTD</button><button data-a='hl' data-v='travel'><span>✈️</span>Travel</button><button data-a='hl' data-v='promo'><span>🏷️</span>Promo</button></div><div class='hint'>ketuk sorotan untuk memfilter konten, lalu geser ↓</div></div>
+<div class='pan l'><h4>Konten terbaru</h4><div class='vg'>
+<button class='vt' data-a='vt' data-t='Street food Bandung' data-c='kuliner' style='--c1:#ff9a5a;--c2:#ff4f87'>▶ 48 rb<br>Street food</button>
+<button class='vt' data-a='vt' data-t='Es kopi hidden gem' data-c='kuliner' style='--c1:#7a5cff;--c2:#ff4f87'>▶ 31 rb<br>Es kopi</button>
+<button class='vt' data-a='vt' data-t='OOTD kantor 3 gaya' data-c='ootd' style='--c1:#2dd4bf;--c2:#7a5cff'>▶ 62 rb<br>OOTD kantor</button>
+<button class='vt' data-a='vt' data-t='Thrift haul Rp100 rb' data-c='ootd' style='--c1:#ff4f87;--c2:#ffb02e'>▶ 27 rb<br>Thrift haul</button>
+<button class='vt' data-a='vt' data-t='Weekend di Yogyakarta' data-c='travel' style='--c1:#25a5ee;--c2:#7a5cff'>▶ 55 rb<br>Jogja</button>
+<button class='vt' data-a='vt' data-t='Review skincare lokal' data-c='promo' style='--c1:#ffb02e;--c2:#ff4f87'>▶ 19 rb<br>Review</button></div>
+<div class='now' id='now'>Ketuk video untuk memilih.</div></div>
+<div class='pan l'><h4>Produk favorit</h4><div class='cr'>
+<div class='pd'><i style='background:#ffd1e8'>🎧</i><b>Earphone nirkabel</b><div class='pr'>Rp 389 rb</div><button class='cp' data-a='copy' data-v='DINDA10'>Kode DINDA10</button></div>
+<div class='pd'><i style='background:#c9d8ff'>📷</i><b>Tripod mini</b><div class='pr'>Rp 129 rb</div><button class='cp' data-a='copy' data-v='DINDA10'>Kode DINDA10</button></div>
+<div class='pd'><i style='background:#ffe9b0'>💡</i><b>Ring light</b><div class='pr'>Rp 215 rb</div><button class='cp' data-a='copy' data-v='DINDA10'>Kode DINDA10</button></div>
+<div class='pd'><i style='background:#c8f5e8'>🧴</i><b>Serum favorit</b><div class='pr'>Rp 99 rb</div><button class='cp' data-a='copy' data-v='DINDA10'>Kode DINDA10</button></div></div><div class='hint'>geser ke samping untuk produk lain</div></div>
+<div class='pan l'><h4>Kerja sama dengan brand</h4><div class='hint' style='margin:0 0 6px'>Data contoh, diisi sendiri oleh kreator</div><div class='chs'><span class='ch' style='cursor:default'>Rata-rata tayang 45 rb</span><span class='ch' style='cursor:default'>Penonton 18 sampai 24 th</span><span class='ch' style='cursor:default'>Kota: Jakarta, Bandung</span></div>
+<details class='rp'><summary><span>Video endorse 1x</span><span>mulai Rp1,5 jt</span></summary><p>Satu video 30 sampai 60 detik, 1 kali revisi.</p></details>
+<details class='rp'><summary><span>Paket UGC</span><span>mulai Rp800 rb</span></summary><p>Video gaya ulasan tanpa posting di akun.</p></details>
+<details class='rp'><summary><span>Review produk</span><span>mulai Rp1 jt</span></summary><p>Review jujur, produk dikirim lebih dulu.</p></details>
+<div class='chs' style='margin-top:12px'><button class='ch' data-a='cc' data-v='Endorse'>Endorse</button><button class='ch' data-a='cc' data-v='UGC'>UGC</button><button class='ch' data-a='cc' data-v='Review'>Review</button></div>
+<button class='cp f' data-a='send' style='width:100%;padding:11px'>Kirim brief</button><div class='hint' id='cm' style='min-height:18px'></div></div>`,
+gm:()=>`<div class='pan in' style='justify-content:flex-start;padding-top:22px'><div class='sun'></div><div class='grid'></div><div class='neon' style='font-size:34px;margin-top:6px'>KAIZENPLAY</div><p style='opacity:.85;margin:4px 0 12px;font-size:14px'>Open world, balapan, dan co-op. Live tiap malam.</p>
+<span class='live'>● LIVE BERIKUTNYA</span><div class='cdn' id='cd2'>--:--:--</div><div class='hint' style='margin:4px 0 12px'>pukul 20.00 waktu setempat</div><button class='cp' data-a='remind' style='padding:10px 16px'>🔔 Ingatkan saya</button><div class='hint'>geser ke bawah ↓</div></div>
+<div class='pan l'><h4>Jadwal live minggu ini</h4><div class='chs'><button class='ch on' data-a='day' data-v='Sen'>Sen</button><button class='ch' data-a='day' data-v='Sel'>Sel</button><button class='ch' data-a='day' data-v='Rab'>Rab</button><button class='ch' data-a='day' data-v='Kam'>Kam</button><button class='ch' data-a='day' data-v='Jum'>Jum</button><button class='ch' data-a='day' data-v='Sab'>Sab</button><button class='ch' data-a='day' data-v='Min'>Min</button></div><div class='now2' id='sch'>Istirahat. Edit klip dan balas komunitas.</div></div>
+<div class='pan l'><h4>Yang lagi dimainkan</h4><div class='chs'><button class='ch on' data-a='f' data-v='all'>Semua</button><button class='ch' data-a='f' data-v='open'>Open world</button><button class='ch' data-a='f' data-v='coop'>Co-op</button><button class='ch' data-a='f' data-v='balap'>Balapan</button></div>
+<details class='rp' data-t='open'><summary><span>Open world terbaru, seri utama</span><span>Kam</span></summary><p>Eksplorasi bebas, misi sampingan, dan ngobrol bareng chat.</p></details>
+<details class='rp' data-t='coop'><summary><span>Co-op malam Jumat</span><span>Jum</span></summary><p>Boleh ikut main, daftar lewat Discord.</p></details>
+<details class='rp' data-t='balap'><summary><span>Balapan lawan penonton</span><span>Rab</span></summary><p>Penonton yang menang dapat shoutout.</p></details></div>
+<div class='pan l'><h4>Dukung stream</h4><div class='chs'><button class='ch' data-a='amt' data-v='5000'>Rp5 rb</button><button class='ch on' data-a='amt' data-v='10000'>Rp10 rb</button><button class='ch' data-a='amt' data-v='25000'>Rp25 rb</button><button class='ch' data-a='amt' data-v='50000'>Rp50 rb</button></div>
+<input class='in2' id='dn' placeholder='Namamu' maxlength='20' aria-label='Nama'><input class='in2' id='dm' placeholder='Pesan di layar (maks 80)' maxlength='80' aria-label='Pesan'><button class='cp on2' data-a='alert' style='width:100%;padding:11px'>Lihat pratinjau alert</button><div id='al'></div><div class='hint'>Pratinjau saja, pembayaran belum aktif.</div></div>
+<div class='pan l'><h4>Gear dan komunitas</h4><div class='cr'>
+<div class='pd dk'><i style='background:#ffd1e8'>🎧</i><b>Headset</b><div class='pr'>Rp 549 rb</div><button class='cp' data-a='copy' data-v='KAIZEN10'>Kode KAIZEN10</button></div>
+<div class='pd dk'><i style='background:#c9d8ff'>⌨️</i><b>Keyboard mekanik</b><div class='pr'>Rp 799 rb</div><button class='cp' data-a='copy' data-v='KAIZEN10'>Kode KAIZEN10</button></div>
+<div class='pd dk'><i style='background:#c8f5e8'>🖱️</i><b>Mouse ringan</b><div class='pr'>Rp 329 rb</div><button class='cp' data-a='copy' data-v='KAIZEN10'>Kode KAIZEN10</button></div></div><div class='hint'>geser ke samping untuk gear lain</div>
+<a class='pb' href='#' onclick='return false' style='margin-top:10px'>Gabung Discord</a><a class='pb o' href='#' onclick='return false'>Klip terbaik</a></div>`,
+dj:()=>`<div class="stage"><div class="beam" id="bm"></div></div>
+<div class="pan in"><div class="av" style="margin:0 auto 12px">🎧</div><div class="big">DJ<br>NOVA</div><p style="opacity:.8">Techno · House · Jakarta</p><div class="eq"><u></u><u></u><u></u><u></u><u></u><u></u><u></u></div><div class="hint">geser ke bawah ↓</div></div>
+<div class="pan"><h3 style="font-size:26px;margin:0 0 12px">Malam ini</h3>${G('12','DES','Neon Warehouse','Jakarta · 22.00')}${G('19','DES','Rooftop Sessions','Bandung · 21.00')}${G('31','DES','Countdown Party','Bali · 23.00')}<a class="pb" href="#" onclick="return false">Beli tiket</a></div>
+<div class="pan"><h3 style="font-size:26px;margin:0 0 12px">Mixtape</h3><div class="gig"><i>▶</i><div><b>Midnight Frequency Vol.3</b><small>58 menit · SoundCloud</small></div></div><div class="gig"><i>▶</i><div><b>Sunrise Set, Ubud</b><small>74 menit · Spotify</small></div></div><a class="pb o" href="#" onclick="return false">Request lagu · QRIS</a></div>
+<div class="pan"><h3 style="font-size:26px;margin:0 0 6px">Masuk guest list</h3><p style="opacity:.8">Dapat info gig lebih awal.</p><a class="pb" href="#" onclick="return false">Daftar dengan WhatsApp</a><a class="pb o" href="#" onclick="return false">Booking untuk acara</a></div>`};
+function mount(el,k){el.setAttribute('style',th[k]);el.innerHTML=R[k]();el.scrollTop=0;if(['dev','sm','yt','gm'].includes(k)){revealWire(el);wire(el);if(k==='gm')cdown(el)}
+ if(k==='dj'){const bm=el.querySelector('#bm'),ps=el.querySelectorAll('.pan');
+  const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('in',e.isIntersecting)),{root:el,threshold:.4});ps.forEach(p=>io.observe(p));
+  const f=()=>{const p=el.scrollTop/Math.max(1,el.scrollHeight-el.clientHeight);bm.style.setProperty('--h',320-p*140);bm.style.setProperty('--r',(Math.sin(p*9)*28)+'deg')};let q=0;el.onscroll=()=>{q||(q=requestAnimationFrame(()=>{q=0;f()}))};f()}else el.onscroll=null}
+const DV={whoami:`rizky.dev
+engineer open source, 8 tahun
+fokus: Rust, React, Elixir`,projects:`nimbus/  gotenks-ui/  elixir-notes/
+3 proyek publik, semuanya open source`,stack:`bahasa  : Rust, TypeScript, Elixir
+frontend: React 19, Tailwind
+infra   : Cloudflare, Fly.io`,contact:`email  : halo@rizky.dev
+sponsor: tautin.id/rizky (contoh)`};
+const CODE={rust:`fn main() {
+    let nama = "Rizky";
+    println!("halo, {nama}");
+}`,ts:`const sapa = (nama: string) =>
+  "halo, " + nama;
+console.log(sapa("Rizky"));`,ex:`defmodule Sapa do
+  def halo(nama), do: "halo, #{nama}"
+end
+IO.puts(Sapa.halo("Rizky"))`};
+const cpy=(b,t)=>{const o=b.textContent,d=m=>{b.textContent=m;setTimeout(()=>{b.textContent=o},1500)};try{navigator.clipboard.writeText(t).then(()=>d('Tersalin'),()=>d('Salin manual'))}catch(e){d('Salin manual')}};
+function revealWire(el){const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('in',e.isIntersecting)),{root:el,threshold:.25});el.querySelectorAll('.pan').forEach(p=>io.observe(p))}
+function wire(el){el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,on=(g,x)=>{g.querySelectorAll('.on').forEach(y=>y.classList.remove('on'));x.classList.add('on')};
+ if(a==='cmd'){el.querySelector('#cur').insertAdjacentHTML('beforebegin','<div><span class="p">$</span> '+esc(b.textContent)+'</div><div>'+esc(DV[v])+'</div>');const t=el.querySelector('#tb');t.scrollTop=t.scrollHeight}
+ else if(a==='f'){on(b.parentNode,b);el.querySelectorAll('details.rp').forEach(r=>r.hidden=!(v==='all'||r.dataset.t===v))}
+ else if(a==='tab'){on(b.parentNode,b);el.querySelector('#cd').textContent=CODE[v]}
+ else if(a==='copyc')cpy(b,el.querySelector('#cd').textContent)
+ else if(a==='copy')cpy(b,v)
+ else if(a==='sub')el.querySelector('#nm').textContent=el.querySelector('#em2').value.trim()?'Terima kasih. Ini baru demo, belum tersimpan.':'Isi email dulu.'
+ else if(a==='hl'){on(b.parentNode,b);el.querySelectorAll('.vt').forEach(t=>t.hidden=!(v==='all'||t.dataset.c===v))}
+ else if(a==='vt')el.querySelector('#now').textContent='Dipilih: '+b.dataset.t
+ else if(a==='cc'){on(b.parentNode,b);el.dataset.cc=v;el.querySelector('#cm').textContent=''}
+ else if(a==='send')el.querySelector('#cm').textContent=el.dataset.cc?'Brief '+el.dataset.cc+' siap dikirim. Ini baru demo, belum terhubung ke WhatsApp.':'Pilih jenis kerja sama dulu.'
+ else if(a==='day'){on(b.parentNode,b);el.querySelector('#sch').textContent=SCH[v]}
+ else if(a==='amt'){on(b.parentNode,b);el.dataset.amt=v}
+ else if(a==='alert'){const n=esc(el.querySelector('#dn').value.trim()||'Anonim'),m=esc(el.querySelector('#dm').value.trim()),r='Rp'+Number(el.dataset.amt||10000).toLocaleString('id-ID');el.querySelector('#al').innerHTML='<div class="alr"><b>'+n+'</b> mengirim '+r+(m?'<br>'+m:'')+'</div>'}
+ else if(a==='remind'){if(!b.dataset.o)b.dataset.o=b.textContent;const f=b.classList.toggle('on2');b.textContent=f?'✓ Pengingat aktif (demo)':b.dataset.o}
+ else if(a==='yf'){on(b.parentNode,b);el.querySelectorAll('.yv').forEach(r=>{r.hidden=!(v==='all'||r.dataset.c===v)})}
+ else if(a==='rec'){on(b.parentNode,b);el.querySelector('#rec').textContent=REC[v]}
+ else if(a==='tier'){on(b.parentNode,b);el.querySelector('#tm').textContent=TIER[v]}}}
+const SCH={Sen:'Istirahat. Edit klip dan balas komunitas.',Sel:'20.00: Open world santai bareng chat',Rab:'19.30: Balapan malam, lawan penonton',Kam:'20.00: Seri utama, eksplorasi bebas',Jum:'21.00: Co-op, boleh ikut main',Sab:'18.00: Turnamen komunitas',Min:'16.00: Santai, request game dari chat'};
+const REC={baru:`1. 24 jam keliling Bandung (12:40)
+2. Tur apartemen 20 m2 (9:15)
+3. Q&A: awal mula channel (14:02)`,kuliner:`1. Street food Bandung (10:22)
+2. Kopi hidden gem (8:05)
+3. Kuliner 100 rb seharian (11:48)`,kamera:`1. Review kamera vlog murah (9:15)
+2. Edit video di HP, pemula (11:02)
+3. Tips cahaya alami (7:55)`};
+const TIER={fan:'Rp15 rb per bulan: lencana dan emoji khusus.',sup:'Rp49 rb per bulan: plus video lebih awal dan nama di kredit.',crew:'Rp99 rb per bulan: plus voting topik video dan tanya jawab bulanan.'};
+function cdown(el){clearInterval(el._iv);const tick=f=>{const n=el.querySelector('#cd2');if(!n){clearInterval(el._iv);return}const sec=el.closest('section');if(!f&&sec&&!sec.classList.contains('vis'))return;const t=new Date(),g=new Date(t);g.setHours(20,0,0,0);if(g<=t)g.setDate(g.getDate()+1);const d=Math.floor((g-t)/1000),p=x=>String(x).padStart(2,'0');n.textContent=p(Math.floor(d/3600))+':'+p(Math.floor(d%3600/60))+':'+p(d%60)};tick(true);el._iv=setInterval(tick,1000)}
+const keys=Object.keys(T);let cur='dj';
+const tabs=document.getElementById('tabs');
+function pick(k){cur=k;tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ mount(document.getElementById('tplScr'),k);document.getElementById('tT').textContent=T[k].n;document.getElementById('tD').textContent=T[k].d;
+ document.getElementById('tL').innerHTML=T[k].l.map(x=>`<li>${x}</li>`).join('')}
+keys.forEach(k=>{const b=document.createElement('button');b.textContent=T[k].n;b.dataset.k=k;b.setAttribute('role','tab');b.onclick=()=>pick(k);tabs.appendChild(b)});
+mount(document.getElementById('heroScr'),'gm');
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const st={a:'',c:''},EM={dj:'🎧',dev:'⌨️',yt:'🎥',sm:'✨',gm:'🎮'},LB={dj:['Beli tiket','Dengar mixtape','Request lagu · QRIS'],dev:['Repo GitHub','Baca dokumentasi','Sponsor saya'],yt:['Subscribe','Jadi member','Merch resmi'],sm:['TikTok terbaru','Media kit','Chat kolaborasi'],gm:['Donasi','Gabung Discord','Jadwal live']},RES=['admin','api','www','app','login','tautin','support'];
+keys.forEach(k=>$('sk').add(new Option(T[k].n,k)));
+const slug=()=>$('su').value.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);
+function stRender(){const k=$('sk').value,s=slug(),el=$('stScr');el.setAttribute('style',th[k]);
+ el.innerHTML=`<div class='pg'>${st.c?`<div class='cover' style="background-image:url('${st.c}')"></div>`:''}<div class='av'>${st.a?`<img src='${st.a}' alt='Foto profil'>`:EM[k]}</div><h3>${esc($('sn').value||'Nama kamu')}</h3><p>${esc($('sb').value)}</p>${B(LB[k],1)}<div class='foot'>tautin.id/${esc(s||'...')}</div></div>`;
+ const bad=s.length<3?'Minimal 3 karakter.':RES.includes(s)?'Nama ini dicadangkan.':'';
+ $('addr').innerHTML=bad?`<span style='color:var(--pink)'>${bad}</span>`:`tautin.id/${s}<br>${s}.tautin.id`}
+function prep(f,max,cb){const n=m=>$('upn').textContent=m;if(!f)return;
+ if(!/^image\//.test(f.type)){n('Pilih file gambar.');return}if(f.size>5*1048576){n('Ukuran melebihi 5 MB.');return}
+ const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>n('Gambar tidak bisa dibaca.');
+ im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  const d=c.toDataURL('image/webp',.82);cb(d);n('Siap: '+c.width+'×'+c.height+' px, sekitar '+Math.round(d.length*.75/1024)+' KB (WebP). Belum diunggah, ini baru demo.')};im.src=u}
+$('fa').onchange=e=>prep(e.target.files[0],512,d=>{st.a=d;stRender()});$('fc').onchange=e=>prep(e.target.files[0],1200,d=>{st.c=d;stRender()});
+['sn','sb','su','sk'].forEach(i=>$(i).oninput=stRender);
+
+const ni=document.getElementById('ni');keys.forEach(k=>ni.add(new Option(T[k].n,k)));
+document.getElementById('go').onclick=()=>{const v=document.getElementById('em').value.trim(),o=document.getElementById('ok');
+ if(!v){o.hidden=false;o.style.color='var(--pink)';o.textContent='Isi email atau nomor WhatsApp dulu.';return}
+ o.hidden=false;o.style.color='var(--aq)';o.textContent='Tercatat. Ini baru demo, belum terhubung ke server.'};
+const ls=[...document.querySelectorAll('nav a.l')],ss=['beranda','template','fitur','studio','artikel','mulai'].map(i=>document.getElementById(i));
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){ls.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-45% 0px -50% 0px'});ss.forEach(s=>so.observe(s));
+document.querySelectorAll('nav,.form,.feat').forEach(e=>e.classList.add('backdrop-blur-sm','backdrop-saturate-150'));
+const root=document.documentElement,lt=$('lt'),lowEnd=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||matchMedia('(prefers-reduced-data:reduce)').matches;
+const setLite=v=>{root.classList.toggle('lite',v);lt.textContent='Mode hemat: '+(v?'aktif':'mati')+' (ketuk untuk ubah)'};setLite(lowEnd);lt.onclick=()=>setLite(!root.classList.contains('lite'));
+const lazy={template:()=>pick('dj'),studio:stRender};
+const lo=new IntersectionObserver(es=>es.forEach(e=>{const s=e.target;s.classList.toggle('vis',e.isIntersecting);if(e.isIntersecting&&lazy[s.id]){lazy[s.id]();delete lazy[s.id]}}),{rootMargin:'400px 0px'});
+document.querySelectorAll('section').forEach(s=>lo.observe(s));
+const rp=document.createElement('div');rp.id='rp';document.body.appendChild(rp);
+const ar=document.getElementById('artikel');let rq=0;
+const upRp=()=>{rq=0;const r=ar.getBoundingClientRect(),p=Math.min(1,Math.max(0,-r.top/Math.max(1,r.height-innerHeight)));rp.style.opacity=(r.top<0&&r.bottom>0)?1:0;rp.style.transform='scaleX('+p+')'};
+addEventListener('scroll',()=>{rq||(rq=requestAnimationFrame(upRp))},{passive:true});
+const tl=[...document.querySelectorAll('.toc a')],tio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)tl.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-20% 0px -70% 0px'});
+document.querySelectorAll('.prose h3').forEach(h=>tio.observe(h));
+const nv=document.querySelector('nav'),setNh=()=>root.style.setProperty('--nh',nv.offsetHeight+'px');setNh();addEventListener('resize',setNh);addEventListener('load',setNh);
+</script>
+</body>
+</html>
