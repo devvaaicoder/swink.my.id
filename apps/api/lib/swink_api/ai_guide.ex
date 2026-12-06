@@ -104,4 +104,53 @@ defmodule SwinkApi.AIGuide do
   def fallback(niche) do
     {:ok, Map.get(@guides, niche, @guides["dj"])}
   end
+
+  @spec suggest_live(String.t(), String.t()) :: {:ok, map()}
+  def suggest_live(niche, goal) do
+    api_key = System.get_env("GEMINI_API_KEY") || ""
+
+    if api_key == "" do
+      {:ok, fb} = fallback(niche)
+      {:ok, Map.put(fb, :source, "rule-based-fallback")}
+    else
+      case call_gemini(@model_config.primary_model, api_key, niche, goal) do
+        {:ok, result} ->
+          {:ok, result}
+
+        :error ->
+          case call_gemini(@model_config.fallback_model, api_key, niche, goal) do
+            {:ok, result} ->
+              {:ok, result}
+
+            :error ->
+              {:ok, fb} = fallback(niche)
+              {:ok, Map.put(fb, :source, "rule-based-fallback")}
+          end
+      end
+    end
+  end
+
+  defp call_gemini(model, api_key, niche, goal) do
+    url = "#{@model_config.endpoint_base}/#{model}:generateContent?key=#{api_key}"
+    payload = build_gemini_payload(niche, goal)
+
+    case Req.post(url, json: payload, receive_timeout: 12_000) do
+      {:ok,
+       %Req.Response{
+         status: 200,
+         body: %{"candidates" => [%{"content" => %{"parts" => [%{"text" => text} | _]}} | _]}
+       }} ->
+        steps =
+          text
+          |> String.split(~r/\r?\n/, trim: true)
+          |> Enum.map(&String.trim/1)
+          |> Enum.reject(&(&1 == ""))
+          |> Enum.take(4)
+
+        {:ok, %{title: "Saran AI Swink (#{String.upcase(niche)})", steps: steps, source: model}}
+
+      _ ->
+        :error
+    end
+  end
 end

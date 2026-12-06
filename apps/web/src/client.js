@@ -1493,47 +1493,92 @@
         }
       });
     }
+    const buildPageDocV1 = () => ({
+      version: 1,
+      niche: $("sk").value,
+      profile: {
+        displayName: $("sn").value.trim() || "Nama Kamu",
+        bio: $("sb").value.trim(),
+        avatarKey: null,
+        coverKey: null
+      },
+      theme: {
+        preset: `${$("sk").value}-default`,
+        accent: st.accent || "#ff2fa3",
+        bg: "#0b0816",
+        surface: "#17122b",
+        ink: "#f6f5ff",
+        radius: Number.parseInt($("sradius").value, 10) || 13,
+        mode: "dark"
+      },
+      seo: {
+        indexable: Boolean(st.seo.indexable),
+        description: st.seo.desc.trim() || $("sb").value.trim().slice(0, 155)
+      },
+      blocks: [
+        {
+          id: "links-main",
+          type: "links",
+          visible: true,
+          data: {
+            items: st.s1Links.map((lk) => {
+              const item = { label: lk.label || "Tautan", url: /^https?:\/\//i.test(lk.url || "") ? lk.url : "https://swink.my.id" };
+              if (lk.from) item.showFrom = `${lk.from}T00:00:00Z`;
+              if (lk.until) item.showUntil = `${lk.until}T23:59:59Z`;
+              return item;
+            })
+          }
+        }
+      ]
+    });
+
+    // Check active session silently & wire zero-touch auto-publish button
+    const authStatus = $("authStatus");
+    if (authStatus && location.protocol === "https:") {
+      fetch("/auth/me", { credentials: "include" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && data.authenticated && data.user) {
+            authStatus.innerHTML = `Masuk sebagai <b>${esc(data.user.email)}</b> (<code>swink.${esc(data.user.plan || "free")}</code>) · Siap terbitkan otomatis.`;
+          }
+        })
+        .catch(() => {});
+    }
+    if ($("publishBtn")) {
+      $("publishBtn").addEventListener("click", async () => {
+        const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
+        if (slug.length < 3 || RES.has(slug)) {
+          $("secMsg").textContent = "Pilih alamat panggung valid (3–24 karakter, bukan nama cadangan) dulu.";
+          return;
+        }
+        $("secMsg").textContent = `Menerbitkan swink.my.id/${slug}...`;
+        try {
+          const res = await fetch(`/api/pages/${slug}/publish`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ doc: buildPageDocV1() })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.status === 401) {
+            $("secMsg").innerHTML = `Login Google dulu untuk menerbitkan halaman: <a href="/auth/google" style="color:var(--cyan);font-weight:700">Lanjutkan dengan Google →</a>`;
+            return;
+          }
+          if (!res.ok) {
+            $("secMsg").textContent = `Gagal terbit (${res.status}): ${data.error || "backend API belum aktif di Render"}`;
+            return;
+          }
+          $("secMsg").innerHTML = `🎉 Aktif! <a href="https://swink.my.id/${esc(slug)}" target="_blank" rel="noopener" style="color:var(--aq);font-weight:700">https://swink.my.id/${esc(slug)}</a>`;
+        } catch {
+          $("secMsg").textContent = "Server API backend belum terhubung (pastikan service swink-api di Render sudah Live).";
+        }
+      });
+    }
+
     if ($("expJsonBtn")) {
       $("expJsonBtn").addEventListener("click", () => {
         const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "namakamu";
-        const doc = {
-          version: 1,
-          niche: $("sk").value,
-          profile: {
-            displayName: $("sn").value.trim() || "Nama Kamu",
-            bio: $("sb").value.trim(),
-            avatarKey: null,
-            coverKey: null
-          },
-          theme: {
-            preset: `${$("sk").value}-default`,
-            accent: st.accent || "#ff2fa3",
-            bg: "#0b0816",
-            surface: "#17122b",
-            ink: "#f6f5ff",
-            radius: Number.parseInt($("sradius").value, 10) || 13,
-            mode: "dark"
-          },
-          seo: {
-            indexable: Boolean(st.seo.indexable),
-            description: st.seo.desc.trim() || $("sb").value.trim().slice(0, 155)
-          },
-          blocks: [
-            {
-              id: "links-main",
-              type: "links",
-              visible: true,
-              data: {
-                items: st.s1Links.map((lk) => {
-                  const item = { label: lk.label || "Tautan", url: /^https?:\/\//i.test(lk.url || "") ? lk.url : "https://swink.my.id" };
-                  if (lk.from) item.showFrom = `${lk.from}T00:00:00Z`;
-                  if (lk.until) item.showUntil = `${lk.until}T23:59:59Z`;
-                  return item;
-                })
-              }
-            }
-          ]
-        };
+        const doc = buildPageDocV1();
         const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json;charset=utf-8" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
@@ -1677,10 +1722,14 @@
   const googleBtn = document.getElementById("googleBtn");
   if (googleBtn) {
     googleBtn.addEventListener("click", () => {
+      if (location.protocol === "https:") {
+        location.href = "/auth/google";
+        return;
+      }
       const note = document.getElementById("googleNote");
       if (note) {
         note.style.color = "var(--cyan)";
-        note.textContent = "Login Google membutuhkan backend akun aktif (status: Rencana di Fase 2).";
+        note.textContent = "Login Google aktif langsung di https://swink.my.id/auth/google setelah backend Render live.";
       }
     });
   }

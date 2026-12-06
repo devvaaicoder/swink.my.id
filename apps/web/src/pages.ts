@@ -455,7 +455,9 @@ function studioPage(): PageMeta {
         <button type="button" class="act-btn btn-cancel" id="studioCancelBtn">${iconSvg("cancel")}<span>Batal</span></button>
         <button type="button" class="act-btn btn-del" id="clearMediaBtn">${iconSvg("trash")}<span>Hapus Media</span></button>
         <button type="button" class="act-btn btn-close" id="studioResetBtn">${iconSvg("close")}<span>Reset</span></button>
+        <button type="button" class="btn" id="publishBtn" style="padding:7px 14px;font-size:12.5px;margin-left:auto">${iconSvg("rocket")}<span>Terbitkan ke swink.my.id</span></button>
       </div>
+      <div class="note" id="authStatus" style="margin:0 0 8px">Mode pratinjau lokal · <a href="/auth/google" style="color:var(--cyan)">Login Google</a> untuk menerbitkan langsung ke <code>swink.my.id</code>.</div>
       <div class="row2">
         <div style="flex:1">
           <label for="sn">Nama tampilan</label>

@@ -13,7 +13,7 @@ defmodule SwinkApi.MixProject do
 
   def application do
     [
-      extra_applications: [:logger, :crypto],
+      extra_applications: [:logger, :crypto, :ssl],
       mod: {SwinkApi.Application, []}
     ]
   end
@@ -22,7 +22,8 @@ defmodule SwinkApi.MixProject do
     [
       {:bandit, "~> 1.5"},
       {:plug, "~> 1.16"},
-      {:jason, "~> 1.4"}
+      {:jason, "~> 1.4"},
+      {:req, "~> 0.5"}
     ]
   end
 end

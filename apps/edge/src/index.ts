@@ -74,7 +74,7 @@ export default {
     if (SLUG.test(slug) && !RESERVED.has(slug)) return creatorPage(slug, req, env, ctx);
 
     // Serve static marketing, Studio, guide, and preview assets directly from Workers Static Assets
-    if (env.STATIC_ASSETS && !path.startsWith("/api/") && !path.startsWith("/ai")) {
+    if (env.STATIC_ASSETS && !path.startsWith("/api/") && !path.startsWith("/auth/") && !path.startsWith("/ai")) {
       const staticRes = await env.STATIC_ASSETS.fetch(req);
       if (staticRes.status !== 404) return staticRes;
     }
@@ -114,14 +114,34 @@ async function handleInternalPublish(slug: string, req: Request, env: Env, ctx: 
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  let payload: { userId?: number; plan?: string; doc?: unknown };
+  let payload: { userId?: number; email?: string; googleSub?: string; plan?: string; doc?: unknown };
   try {
-    payload = JSON.parse(body) as { userId?: number; plan?: string; doc?: unknown };
+    payload = JSON.parse(body) as { userId?: number; email?: string; googleSub?: string; plan?: string; doc?: unknown };
   } catch {
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }
-  if (!payload.userId || !validatePageDoc(payload.doc)) {
+  if (!validatePageDoc(payload.doc)) {
     return Response.json({ error: "invalid_page_doc" }, { status: 422 });
+  }
+
+  let resolvedUserId = payload.userId;
+  if (!resolvedUserId && payload.email) {
+    const cleanEmail = payload.email.trim().toLowerCase();
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO users (email, google_sub, plan) VALUES (?, ?, 'free')"
+    )
+      .bind(cleanEmail, payload.googleSub || null)
+      .run();
+    const u = await env.DB.prepare("SELECT id, plan FROM users WHERE email = ?")
+      .bind(cleanEmail)
+      .first<{ id: number; plan: string }>();
+    if (u) {
+      resolvedUserId = u.id;
+      if (!payload.plan) payload.plan = u.plan;
+    }
+  }
+  if (!resolvedUserId) {
+    return Response.json({ error: "missing_user" }, { status: 401 });
   }
 
   const plan: PlanId = payload.plan === "xrv" || payload.plan === "xlv" ? payload.plan : "free";
@@ -143,7 +163,7 @@ async function handleInternalPublish(slug: string, req: Request, env: Env, ctx: 
        updated_at = datetime('now')
      WHERE pages.user_id = excluded.user_id`
   )
-    .bind(payload.userId, slug, doc.niche, JSON.stringify(doc), isIndexable)
+    .bind(resolvedUserId, slug, doc.niche, JSON.stringify(doc), isIndexable)
     .run();
 
   ctx.waitUntil(caches.default.delete(new Request(`${env.PUBLIC_ORIGIN}/${slug}`)));
