@@ -57,10 +57,10 @@ function homePage(): PageMeta {
   <div class="sm-layout">
     <div class="sm-visual">
       <div class="sm-stage">
-        <img class="sm-frame on" src="/assets/story1-f1.svg" alt="Frame 1: Daftar link datar seragam" loading="eager">
-        <img class="sm-frame" src="/assets/story1-f2.svg" alt="Frame 2: Transformasi ke blok modular neon glass" loading="lazy">
-        <img class="sm-frame" src="/assets/story1-f3.svg" alt="Frame 3: Lima niche kreator mengorbit" loading="lazy">
-        <img class="sm-frame" src="/assets/story1-f4.svg" alt="Frame 4: Panggung kreator utuh siap tayang" loading="lazy">
+        <img class="sm-frame on" src="/assets/story1-f1.svg" alt="Frame 1: Daftar link datar seragam" loading="eager" decoding="sync">
+        <img class="sm-frame" src="/assets/story1-f2.svg" alt="Frame 2: Transformasi ke blok modular neon glass" loading="eager" decoding="sync">
+        <img class="sm-frame" src="/assets/story1-f3.svg" alt="Frame 3: Lima niche kreator mengorbit" loading="eager" decoding="sync">
+        <img class="sm-frame" src="/assets/story1-f4.svg" alt="Frame 4: Panggung kreator utuh siap tayang" loading="eager" decoding="sync">
       </div>
     </div>
     <div class="sm-steps">
@@ -188,9 +188,9 @@ function homePage(): PageMeta {
   <div class="sm-layout sm-rev">
     <div class="sm-visual">
       <div class="sm-stage">
-        <img class="sm-frame on" src="/assets/story2-f1.svg" alt="Frame 1: Impor Linktree ke Studio desktop dan ponsel" loading="lazy">
-        <img class="sm-frame" src="/assets/story2-f2.svg" alt="Frame 2: Drag-and-drop kanvas 6x3 multi-perangkat" loading="lazy">
-        <img class="sm-frame" src="/assets/story2-f3.svg" alt="Frame 3: Publikasi domain dan QR Code SVG" loading="lazy">
+        <img class="sm-frame on" src="/assets/story2-f1.svg" alt="Frame 1: Impor Linktree ke Studio desktop dan ponsel" loading="eager" decoding="sync">
+        <img class="sm-frame" src="/assets/story2-f2.svg" alt="Frame 2: Drag-and-drop kanvas 6x3 multi-perangkat" loading="eager" decoding="sync">
+        <img class="sm-frame" src="/assets/story2-f3.svg" alt="Frame 3: Publikasi domain dan QR Code SVG" loading="eager" decoding="sync">
       </div>
     </div>
     <div class="sm-steps">
@@ -251,9 +251,9 @@ function homePage(): PageMeta {
   <div class="sm-layout">
     <div class="sm-visual">
       <div class="sm-stage">
-        <img class="sm-frame on" src="/assets/story3-f1.svg" alt="Frame 1: Monetisasi tiket gig, QRIS, dan media kit" loading="lazy">
-        <img class="sm-frame" src="/assets/story3-f2.svg" alt="Frame 2: Kecepatan render halaman publik di bawah 100 KB" loading="lazy">
-        <img class="sm-frame" src="/assets/story3-f3.svg" alt="Frame 3: Brankas data JSON portabel dan privasi" loading="lazy">
+        <img class="sm-frame on" src="/assets/story3-f1.svg" alt="Frame 1: Monetisasi tiket gig, QRIS, dan media kit" loading="eager" decoding="sync">
+        <img class="sm-frame" src="/assets/story3-f2.svg" alt="Frame 2: Kecepatan render halaman publik di bawah 100 KB" loading="eager" decoding="sync">
+        <img class="sm-frame" src="/assets/story3-f3.svg" alt="Frame 3: Brankas data JSON portabel dan privasi" loading="eager" decoding="sync">
       </div>
     </div>
     <div class="sm-steps">
