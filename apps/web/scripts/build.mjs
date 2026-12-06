@@ -24,6 +24,10 @@ const assetsSrc = join(webRoot, "src", "assets");
 if (existsSync(assetsSrc)) {
   cpSync(assetsSrc, join(distDir, "assets"), { recursive: true });
 }
+const publicSrc = join(webRoot, "src", "public");
+if (existsSync(publicSrc)) {
+  cpSync(publicSrc, distDir, { recursive: true });
+}
 
 const pages = getAllPages();
 const today = new Date().toISOString().slice(0, 10);
@@ -46,7 +50,7 @@ const indexableUrls = pages
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${indexableUrls}</urlset>\n`;
 writeFileSync(join(distDir, "sitemap-marketing.xml"), sitemap, "utf8");
 
-const robots = `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
+const robots = `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /lapor\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
 writeFileSync(join(distDir, "robots.txt"), robots, "utf8");
 
 // Emit stage data for instant homepage stage switching (no duplicated templates in client.js)

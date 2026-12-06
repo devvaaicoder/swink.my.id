@@ -47,6 +47,30 @@ export function renderLayout(page: PageMeta): string {
       `<a class="sb-chip${page.activeNicheSlug === n.slug ? " on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" href="/template/${n.slug}">${n.emoji} ${escapeHtml(n.shortName)}</a>`
   ).join("");
 
+  const ogImage = `${ORIGIN}/og-image.png`;
+  const jsonLd =
+    page.path === "/"
+      ? `\n<script type="application/ld+json">${JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              name: "Swink",
+              url: ORIGIN,
+              logo: `${ORIGIN}/apple-touch-icon.png`,
+              sameAs: ["https://instagram.com/swink.my.id"]
+            },
+            {
+              "@type": "WebSite",
+              name: "Swink",
+              url: ORIGIN,
+              inLanguage: "id-ID",
+              description: page.description
+            }
+          ]
+        })}</script>`
+      : "";
+
   return `<!doctype html>
 <html lang="id">
 <head>
@@ -54,14 +78,29 @@ export function renderLayout(page: PageMeta): string {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escapeHtml(fullTitle)}</title>
 <meta name="description" content="${escapeHtml(page.description)}">
+<meta name="theme-color" content="#0b0720">
 <link rel="canonical" href="${canonical}">
-${page.noindex ? '<meta name="robots" content="noindex">' : ""}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}
 <meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
 <meta property="og:site_name" content="Swink">
 <meta property="og:title" content="${escapeHtml(fullTitle)}">
 <meta property="og:description" content="${escapeHtml(page.description)}">
 <meta property="og:url" content="${canonical}">
-<link rel="stylesheet" href="/styles.css">
+<meta property="og:image" content="${ogImage}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Swink — Satu alamat bio. Lima panggung kreator.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHtml(fullTitle)}">
+<meta name="twitter:description" content="${escapeHtml(page.description)}">
+<meta name="twitter:image" content="${ogImage}">
+<meta name="twitter:image:alt" content="Swink — Satu alamat bio. Lima panggung kreator.">
+<link rel="stylesheet" href="/styles.css">${jsonLd}
 </head>
 <body>
 <div class="aurora" aria-hidden="true">

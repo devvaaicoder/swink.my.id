@@ -41,6 +41,9 @@ test("R1.1 + R1.3: all routes exist with SSR content and SEO meta", () => {
     assert.match(html, /<meta name="description" content="[^"]+">/, `${route} missing description`);
     assert.match(html, /<link rel="canonical" href="https:\/\/swink\.my\.id/, `${route} missing canonical`);
     assert.match(html, /<meta property="og:title"/, `${route} missing og:title`);
+    assert.match(html, /<meta property="og:image" content="https:\/\/swink\.my\.id\/og-image\.png">/, `${route} missing og:image`);
+    assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, `${route} missing twitter:card`);
+    assert.match(html, /<link rel="icon" href="\/favicon\.svg"/, `${route} missing favicon.svg`);
     if (route === "/daftar" || route === "/studio" || route === "/lapor") {
       assert.match(html, /<meta name="robots" content="noindex">/, `${route} must be noindex`);
     } else {
@@ -54,6 +57,9 @@ test("R1.1 + R1.3: all routes exist with SSR content and SEO meta", () => {
 
   const robots = readFileSync(join(distDir, "robots.txt"), "utf8");
   assert.match(robots, /Sitemap: https:\/\/swink\.my\.id\/sitemap\.xml/);
+  for (const asset of ["favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og-image.png", "site.webmanifest"]) {
+    assert.ok(existsSync(join(distDir, asset)), `missing SEO asset ${asset}`);
+  }
 });
 
 test("R1.2 + R1.4 + R1.5: no CDN, no internal vendor terms, lite mode, under 100 KB gzipped", () => {

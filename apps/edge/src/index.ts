@@ -59,7 +59,12 @@ export default {
       return customDomainPage(host, req, env, ctx);
     }
 
-    if (path === "/robots.txt") return text(`User-agent: *\nAllow: /\n\nSitemap: ${env.PUBLIC_ORIGIN}/sitemap.xml\n`, "text/plain");
+    if (path === "/robots.txt") {
+      return text(
+        `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /lapor\n\nSitemap: ${env.PUBLIC_ORIGIN}/sitemap.xml\n`,
+        "text/plain"
+      );
+    }
     if (path === "/sitemap.xml") return sitemapIndex(env);
     const shard = path.match(/^\/sitemap-kreator-(\d+)\.xml$/);
     if (shard) return sitemapShard(env, Number(shard[1]));
