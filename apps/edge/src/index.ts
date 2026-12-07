@@ -30,7 +30,7 @@ export default {
 
     // Support Domain 1: swink-ai.my.id -> dedicated AI Guide API route
     if (host === aiHost) {
-      return fetch(new Request(`${env.API_URL}/ai${path === "/" ? "" : path}${url.search}`, req));
+      return proxyToApi(`${env.API_URL}/ai${path === "/" ? "" : path}${url.search}`, req);
     }
 
     // Support Domain 2: swink-xrvlv.my.id -> Pro (xrv/xlv) creator stage route
@@ -79,7 +79,7 @@ export default {
       if (staticRes.status !== 404) return staticRes;
     }
 
-    return fetch(new Request(`${env.API_URL}${path}${url.search}`, req));
+    return proxyToApi(`${env.API_URL}${path}${url.search}`, req);
   },
 
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
@@ -231,6 +231,17 @@ async function sitemapShard(env: Env, n: number): Promise<Response> {
   const { results } = await env.DB.prepare("SELECT slug, updated_at FROM pages WHERE is_indexable = 1 AND status = 'published' ORDER BY id LIMIT ? OFFSET ?").bind(SHARD_SIZE, (n - 1) * SHARD_SIZE).all<{ slug: string; updated_at: string }>();
   const urls = results.map((p) => `<url><loc>${env.PUBLIC_ORIGIN}/${p.slug}</loc><lastmod>${p.updated_at.slice(0, 10)}</lastmod></url>`);
   return xml(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`);
+}
+
+function proxyToApi(targetUrl: string, req: Request): Promise<Response> {
+  const headers = new Headers(req.headers);
+  headers.delete("host");
+  return fetch(targetUrl, {
+    method: req.method,
+    headers,
+    body: req.method === "GET" || req.method === "HEAD" ? undefined : req.body,
+    redirect: "manual",
+  });
 }
 
 const text = (body: string, type: string) => new Response(body, { headers: { "content-type": `${type}; charset=utf-8` } });
