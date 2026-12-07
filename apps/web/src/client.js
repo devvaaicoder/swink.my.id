@@ -1701,9 +1701,68 @@
             return;
           }
           $("secMsg").innerHTML = `🎉 Aktif! <a href="https://swink.my.id/${esc(slug)}" target="_blank" rel="noopener" style="color:var(--aq);font-weight:700">https://swink.my.id/${esc(slug)}</a>`;
+          const liveBanner = $("liveShareBanner");
+          if (liveBanner) {
+            const liveUrl = `https://swink.my.id/${slug}`;
+            liveBanner.hidden = false;
+            $("liveBannerUrl").textContent = `${liveUrl} · https://${slug}.swink.my.id`;
+            $("liveOpenBtn").setAttribute("href", liveUrl);
+          }
         } catch {
           $("secMsg").textContent = "Server API backend belum terhubung (pastikan service swink-api di Render sudah Live).";
         }
+      });
+    }
+
+    // One-Tap 5-Layout Quick Setup Wizard (gallery uploads without image URLs + instant publish)
+    const ONE_TAP_PRESETS = {
+      "neon-stage": { niche: "dj", flow: "full", bg: "aurora", glass: "neon", s2: "bento", s3: "horizontal", accent: "#ff2fa3" },
+      "swiss-min": { niche: "dev", flow: "flow", bg: "borealis", glass: "none", s2: "editorial", s3: "horizontal", accent: "#3ddc97" },
+      "matte-creator": { niche: "yt", flow: "flow", bg: "sunset", glass: "solid", s2: "gallery", s3: "horizontal", accent: "#ff4b3e" },
+      "lookbook-pro": { niche: "sm", flow: "full", bg: "silk", glass: "solid", s2: "bento", s3: "horizontal", accent: "#ff7aa5" },
+      "landing-zero": { niche: "gm", flow: "full", bg: "prism", glass: "solid", s2: "lp-hero", s3: "lp-faq", accent: "#2be6ff" }
+    };
+    const otGrid = $("oneTapGrid");
+    if (otGrid) {
+      otGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ot]");
+        if (!btn) return;
+        const p = ONE_TAP_PRESETS[btn.dataset.ot];
+        if (!p) return;
+        otGrid.querySelectorAll(".ot-btn").forEach((b) => b.classList.toggle("on", b === btn));
+        $("sk").value = p.niche;
+        $("slayout").value = p.flow;
+        st.accent = p.accent;
+        const isXrv = st.plan === "xrv" || st.plan === "xlv";
+        const isXlv = st.plan === "xlv";
+        if (isXrv) $("sbg").value = p.bg;
+        if (isXlv) $("sglass").value = p.glass;
+        st.s2Layout = p.s2 === "lp-hero" && !isXrv ? "bento" : p.s2;
+        st.s3Style = p.s3 === "lp-faq" && !isXrv ? "horizontal" : p.s3;
+        st.s1Links = makeS1Links(p.niche);
+        st.s3Title = (NICHE_S3[p.niche] || NICHE_S3.dj).title;
+        st.s3Tiles = makeTilesFromNicheS3(p.niche);
+        renderSecControls();
+        renderStudio();
+        $("secMsg").textContent = `Layout One-Tap "${btn.querySelector("b").textContent}" diterapkan.`;
+      });
+    }
+    if ($("otAv")) $("otAv").addEventListener("change", (e) => prepImage(e.target.files[0], 512, (d) => { st.a = d; st.aPos = { x: 50, y: 50 }; st.aZoom = 1; renderStudio(); uploadMediaReal("avatar", d); }));
+    if ($("otCov")) $("otCov").addEventListener("change", (e) => prepImage(e.target.files[0], 1200, (d) => { st.c = d; st.cPos = { x: 50, y: 50 }; st.cZoom = 1; renderStudio(); uploadMediaReal("cover", d); }));
+    if ($("otBanner")) $("otBanner").addEventListener("change", (e) => prepImage(e.target.files[0], 900, (d) => { if (st.s2Tiles[0]) st.s2Tiles[0].img = d; renderSecControls(); renderStudio(); uploadMediaReal("tile", d); }));
+    const syncOtInputs = () => {
+      if ($("otIg") && $("otIg").value.trim()) st.socials.ig = $("otIg").value.trim();
+      if ($("otTt") && $("otTt").value.trim()) st.socials.tt = $("otTt").value.trim();
+      if ($("otYt") && $("otYt").value.trim()) st.socials.yt = $("otYt").value.trim();
+      if ($("otCta") && $("otCta").value.trim() && st.s1Links[0]) st.s1Links[0].label = $("otCta").value.trim();
+      renderStudio();
+    };
+    ["otIg", "otTt", "otYt", "otCta"].forEach((id) => { if ($(id)) $(id).addEventListener("input", syncOtInputs); });
+    if ($("otPublishBtn")) $("otPublishBtn").addEventListener("click", () => { syncOtInputs(); if ($("publishBtn")) $("publishBtn").click(); });
+    if ($("liveCopyBtn")) {
+      $("liveCopyBtn").addEventListener("click", () => {
+        const href = $("liveOpenBtn")?.getAttribute("href") || "https://swink.my.id";
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(href).then(() => { $("liveCopyBtn").textContent = "Tersalin!"; setTimeout(() => { $("liveCopyBtn").textContent = "Salin Link"; }, 1400); });
       });
     }
 

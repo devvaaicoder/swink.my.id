@@ -458,6 +458,40 @@ function studioPage(): PageMeta {
         <button type="button" class="btn" id="publishBtn" style="padding:7px 14px;font-size:12.5px;margin-left:auto">${iconSvg("rocket")}<span>Terbitkan ke swink.my.id</span></button>
       </div>
       <div class="note" id="authStatus" style="margin:0 0 8px">Mode pratinjau lokal · <a href="/auth/google" style="color:var(--cyan)">Login Google</a> untuk menerbitkan langsung ke <code>swink.my.id</code>.</div>
+      <div class="live-banner" id="liveShareBanner" hidden>
+        <div>
+          <b>🎉 Halamanmu sudah LIVE &amp; siap disebarkan!</b>
+          <div class="addr" id="liveBannerUrl" style="margin:4px 0 0"></div>
+        </div>
+        <div class="act-bar" style="margin:0">
+          <button type="button" class="cp f" id="liveCopyBtn">Salin Link</button>
+          <a class="cp" id="liveOpenBtn" href="https://swink.my.id" target="_blank" rel="noopener" style="text-decoration:none">Buka Live ↗</a>
+        </div>
+      </div>
+
+      <details class="slot-card onetap-card" id="oneTapStudio" open style="margin-bottom:12px">
+        <summary class="slot-top" style="cursor:pointer;list-style:none"><b>⚡ One-Tap Setup · 5 Opsi Layout Siap Pakai</b><span class="lock-tag open">cepat</span></summary>
+        <p class="note" style="margin:4px 0 8px">Pilih 1 dari 5 layout, unggah foto langsung dari galeri (tanpa link gambar), isi sosmed, lalu klik <b>Terbitkan</b> untuk langsung dapat link <code>swink.my.id/namamu</code>.</p>
+        <div class="ot-grid" id="oneTapGrid" role="radiogroup" aria-label="Pilih 5 opsi layout one-tap">
+          <button type="button" class="ot-btn on" data-ot="neon-stage"><b>1. Panggung Neon</b><small>Full · Aurora · Kaca Neon</small></button>
+          <button type="button" class="ot-btn" data-ot="swiss-min"><b>2. Minimalis Editorial</b><small>Ringkas · Kosong tanpa kotak</small></button>
+          <button type="button" class="ot-btn" data-ot="matte-creator"><b>3. Kreator Solid</b><small>Ringkas · Solid Matte · Video</small></button>
+          <button type="button" class="ot-btn" data-ot="lookbook-pro"><b>4. Lookbook Katalog</b><small>Full · Velvet Silk · Afiliasi</small></button>
+          <button type="button" class="ot-btn" data-ot="landing-zero"><b>5. Landing Zero-Code</b><small>Full · Hero CTA + FAQ (xrv+)</small></button>
+        </div>
+        <div class="row2" style="margin-top:8px">
+          <label class="up" for="otAv" style="padding:10px 6px;font-size:12.5px">📷 Profil (Galeri)<input id="otAv" type="file" accept="image/*" hidden></label>
+          <label class="up" for="otCov" style="padding:10px 6px;font-size:12.5px">🖼️ Sampul (Galeri)<input id="otCov" type="file" accept="image/*" hidden></label>
+          <label class="up" for="otBanner" style="padding:10px 6px;font-size:12.5px">✨ Gambar Utama<input id="otBanner" type="file" accept="image/*" hidden></label>
+        </div>
+        <div class="soc-grid" style="margin-top:8px">
+          <input id="otIg" type="url" placeholder="IG: https://instagram.com/..." aria-label="Link Instagram">
+          <input id="otTt" type="url" placeholder="TikTok: https://tiktok.com/@..." aria-label="Link TikTok">
+          <input id="otYt" type="url" placeholder="YouTube: https://youtube.com/@..." aria-label="Link YouTube">
+          <input id="otCta" type="text" placeholder="Judul tombol utama (CTA)" maxlength="36" aria-label="Tombol CTA utama">
+        </div>
+        <button type="button" class="btn" id="otPublishBtn" style="width:100%;justify-content:center;margin-top:10px">${iconSvg("rocket")}<span>Terapkan &amp; Terbitkan Sekarang (Dapat Link Otomatis)</span></button>
+      </details>
       <div class="row2">
         <div style="flex:1">
           <label for="sn">Nama tampilan</label>

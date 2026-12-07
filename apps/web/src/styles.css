@@ -1707,6 +1707,40 @@ html.story-seen [data-story-sec] {
 .home-article h3 { margin: 0 0 6px; font-size: 17px; color: var(--ink); }
 .home-article p { margin: 0 0 14px; font-size: 14px; color: var(--mut); line-height: 1.62; }
 
+/* One-Tap 5-Layout Wizard & Post-Publish Live Share Banner */
+.onetap-card { border-color: rgba(34, 211, 238, 0.38); background: linear-gradient(145deg, rgba(34, 211, 238, 0.08), rgba(139, 92, 246, 0.08)); }
+.ot-grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+.ot-btn {
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.16s, background 0.16s, transform 0.14s;
+}
+.ot-btn b { display: block; font-size: 12px; margin-bottom: 2px; }
+.ot-btn small { display: block; font-size: 10.5px; color: var(--mut); }
+.ot-btn.on {
+  border-color: #ff3e8a;
+  background: linear-gradient(135deg, rgba(255, 62, 138, 0.22), rgba(139, 92, 246, 0.18));
+  transform: translateY(-1px);
+}
+.live-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(34, 211, 238, 0.12));
+}
+.live-banner[hidden] { display: none; }
+
 /* Interactive Architecture & Traffic Fluctuation Flowchart */
 .fc-diagram {
   display: flex;
