@@ -784,19 +784,36 @@ function signupPage(): PageMeta {
 function privacyPage(): PageMeta {
   return {
     path: "/privasi",
-    title: "Kebijakan Privasi",
-    description: "Ringkasan kebijakan privasi Swink: data minimal, tanpa piksel pelacak pihak ketiga, dan hak ekspor/hapus data kreator.",
+    title: "Kebijakan Privasi (Privacy Policy)",
+    description: "Kebijakan Privasi resmi Swink (swink.my.id): penggunaan data Google OAuth, cookie fungsional, kepatuhan UU PDP No. 27/2022, dan hak ekspor/hapus data.",
     activeNav: "/privasi",
-    body: `<section class="prose" style="max-width:760px">
-  <span class="eyebrow">🔒 Privasi &amp; Data</span>
+    body: `<section class="prose" style="max-width:780px">
+  <span class="eyebrow">🔒 Privasi &amp; Data · Privacy Policy</span>
   <h1>Kebijakan Privasi <span class="grad-text">Swink</span>.</h1>
-  <p class="meta">Berlaku untuk prototipe dan layanan swink.my.id · Diperbarui Desember 2026.</p>
-  <h3>1. Data yang kami simpan</h3>
-  <p>Saat akun aktif nanti, kami hanya menyimpan email login, nama panggung (slug), isi blok halaman yang kamu terbitkan, dan status paket. Pengunjung halaman publik tidak dipasang cookie iklan atau piksel pelacak lintas situs.</p>
-  <h3>2. Hak ekspor &amp; hapus</h3>
-  <p>Kamu bisa mengekspor isi halaman kapan saja dalam format JSON standar (<code>page.schema.json</code> v1) langsung dari Studio, dan meminta penghapusan akun serta seluruh aset media secara permanen.</p>
-  <h3>3. Statistik pengunjung</h3>
-  <p>Statistik klik dihitung secara agregat per hari tanpa menyimpan alamat IP mentah atau sidik jari perangkat pengunjung.</p>
+  <p class="meta">Berlaku untuk seluruh layanan swink.my.id, swink-ai.my.id, dan swink-xrvlv.my.id · Efektif Desember 2026.</p>
+
+  <h3>1. Data yang Kami Kumpulkan</h3>
+  <p>Swink hanya mengumpulkan data minimum yang diperlukan untuk mengoperasikan akun dan halaman panggungmu:</p>
+  <ul>
+    <li><b>Data Login Google (OAuth 2.0):</b> saat kamu masuk dengan Google, kami hanya meminta ruang lingkup dasar <code>openid</code>, <code>email</code>, dan <code>profile</code> (ID akun Google, alamat email, dan nama tampilan). Kami <b>tidak</b> mengakses Gmail, Google Drive, kontak, atau data sensitif lainnya.</li>
+    <li><b>Data Panggung Kreator:</b> nama panggung (slug), isi blok halaman (<code>page.schema.json</code> v1), gambar profil/sampul yang kamu unggah, dan status paket (<code>swink.free</code>, <code>swink.xrv</code>, <code>swink.xlv</code>).</li>
+    <li><b>Statistik Agregat:</b> jumlah klik harian per tautan secara agregat tanpa menyimpan alamat IP mentah atau sidik jari perangkat pengunjung.</li>
+  </ul>
+
+  <h3>2. Penggunaan Data &amp; Kepatuhan Google API Services</h3>
+  <p>Penggunaan informasi yang diterima Swink dari Google API mematuhi <b>Google API Services User Data Policy</b>, termasuk persyaratan <i>Limited Use</i>. Data akun hanya dipakai untuk autentikasi sesi, menerbitkan halaman ke <code>swink.my.id/{slug}</code>, dan menegakkan batas paket. Kami tidak pernah menjual data pengguna ke pihak ketiga, tidak memasang piksel iklan lintas situs, dan tidak mengirim email/kontak fans ke model AI.</p>
+
+  <h3>3. Cookie yang Digunakan</h3>
+  <ul>
+    <li><code>swink_session</code> (HttpOnly, Secure, SameSite=Lax): menjaga sesi login akun secara aman selama maks 14 hari.</li>
+    <li><code>swink_seen_story</code>: cookie lokal ringan untuk mematikan ulang animasi scrollytelling setelah kunjungan pertama.</li>
+  </ul>
+
+  <h3>4. Hak Ekspor, Koreksi &amp; Penghapusan Data (UU PDP No. 27/2022)</h3>
+  <p>Kamu berhak mengekspor seluruh isi halaman kapan saja dalam format JSON standar (<code>page.schema.json</code> v1) langsung dari Studio, mencabut akses Google OAuth melalui pengaturan Akun Google, atau meminta penghapusan permanen akun dan media melalui email <a href="mailto:clubsnight.id@gmail.com">clubsnight.id@gmail.com</a>.</p>
+
+  <h3>5. Kontak Pengendali Data</h3>
+  <p>Pertanyaan privasi atau permintaan penghapusan data dapat dikirim ke <a href="mailto:clubsnight.id@gmail.com">clubsnight.id@gmail.com</a> dengan subjek <code>[Privasi Swink]</code>.</p>
 </section>`
   };
 }
@@ -804,19 +821,35 @@ function privacyPage(): PageMeta {
 function termsPage(): PageMeta {
   return {
     path: "/ketentuan",
-    title: "Ketentuan Layanan",
-    description: "Ketentuan penggunaan swink.my.id: aturan slug, konten yang dilarang, dan kebijakan moderasi halaman publik.",
+    title: "Ketentuan Layanan (Terms of Service)",
+    description: "Ketentuan Layanan resmi Swink (swink.my.id): kepemilikan konten, aturan slug & domain, konten yang dilarang, dan moderasi layanan.",
     activeNav: "/ketentuan",
-    body: `<section class="prose" style="max-width:760px">
-  <span class="eyebrow">📜 Ketentuan Layanan</span>
+    body: `<section class="prose" style="max-width:780px">
+  <span class="eyebrow">📜 Ketentuan Layanan · Terms of Service</span>
   <h1>Aturan main di <span class="grad-text">Swink</span>.</h1>
-  <p class="meta">Berlaku untuk seluruh pengguna swink.my.id · Diperbarui Desember 2026.</p>
-  <h3>1. Kepemilikan konten</h3>
-  <p>Semua teks, tautan, dan gambar yang kamu unggah tetap menjadi milikmu. Kamu bertanggung jawab memastikan tautan tujuan aman dan tidak melanggar hak cipta.</p>
-  <h3>2. Konten yang dilarang</h3>
-  <p>Swink melarang halaman phishing, penipuan keuangan, malware, judi ilegal, peniruan identitas (impersonation), dan tautan berbahaya lainnya. Halaman yang melanggar dapat dibekukan segera setelah laporan terverifikasi.</p>
-  <h3>3. Nama panggung (slug)</h3>
-  <p>Slug minimal 3 karakter (huruf kecil, angka, tanda hubung). Nama sistem tertentu dicadangkan dan tidak dapat diklaim.</p>
+  <p class="meta">Berlaku untuk seluruh pengguna swink.my.id, swink-ai.my.id, dan swink-xrvlv.my.id · Efektif Desember 2026.</p>
+
+  <h3>1. Penerimaan Ketentuan</h3>
+  <p>Dengan membuat akun, mengakses Studio, atau menerbitkan halaman di <code>swink.my.id</code>, kamu menyetujui Ketentuan Layanan ini serta <a href="/privasi">Kebijakan Privasi Swink</a>.</p>
+
+  <h3>2. Kepemilikan &amp; Tanggung Jawab Konten</h3>
+  <p>Seluruh teks, tautan, gambar, dan data JSON yang kamu buat tetap menjadi milikmu. Kamu memberi Swink izin non-eksklusif sebatas untuk menyimpan, merender, dan menayangkan halaman panggungmu ke publik. Kamu bertanggung jawab penuh atas legalitas tautan tujuan dan hak cipta aset yang diunggah.</p>
+
+  <h3>3. Konten yang Dilarang (UU ITE &amp; Keamanan Publik)</h3>
+  <p>Pengguna dilarang menerbitkan halaman yang berisi atau mengarah ke phishing, penipuan keuangan, malware, perjudian ilegal, pornografi ilegal, peniruan identitas (<i>impersonation</i>), spam massal, atau pelanggaran hak cipta. Swink berhak membekukan atau menghapus halaman yang melanggar secara sepihak setelah laporan terverifikasi melalui <a href="/lapor">/lapor</a>.</p>
+
+  <h3>4. Nama Panggung (Slug), Domain &amp; Paket</h3>
+  <ul>
+    <li>Slug publik minimal 3–24 karakter (<code>a-z</code>, <code>0-9</code>, <code>-</code>); nama sistem tertentu dicadangkan.</li>
+    <li>Pengguna <code>swink.free</code> mendapat alamat <code>swink.my.id/{slug}</code> dan subdomain <code>{slug}.swink.my.id</code> dengan watermark Swink.</li>
+    <li>Fitur berbayar (<code>swink.xrv</code> / <code>swink.xlv</code>) mencakup penambahan layar, kanvas kustom, penghapusan watermark, dan domain sendiri (CNAME).</li>
+  </ul>
+
+  <h3>5. Pemandu AI &amp; Ketersediaan Layanan</h3>
+  <p>Layanan Pemandu AI di <code>swink-ai.my.id</code> bersifat panduan interaktif dan tidak mengubah halamanmu tanpa persetujuanmu. Layanan disediakan sebagaimana adanya (<i>as-is</i>) dengan upaya terbaik menjaga keandalan dan kecepatan.</p>
+
+  <h3>6. Kontak Resmi</h3>
+  <p>Hubungi <a href="mailto:clubsnight.id@gmail.com">clubsnight.id@gmail.com</a> atau gunakan halaman <a href="/lapor">Laporkan Halaman</a> untuk pertanyaan hukum dan moderasi.</p>
 </section>`
   };
 }
