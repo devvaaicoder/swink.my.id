@@ -1032,6 +1032,64 @@ function guidePage(): PageMeta {
       </div>
     </article>
   </div>
+</section>
+
+<section id="hosting-gratis" data-story-sec>
+  <span class="eyebrow">🌐 Domain &amp; Hosting Gratis · Arsitektur Nyata</span>
+  <h2>Cara dapat <span class="grad-text">domain &amp; hosting gratis</span> + alur fluktuasi sistem.</h2>
+  <p class="sub">Setiap landing page di Swink otomatis mendapatkan hosting tepi global gratis (tanpa sewa VPS atau cPanel) plus 2 alamat gratis langsung aktif. Pilih skenario di bawah untuk menyimulasikan alur &amp; fluktuasi arsitektur nyatanya.</p>
+
+  <div class="bento-grid" style="margin-bottom:24px">
+    <article class="bento-card span-6" style="--c1:#10b981;--c2:#22d3ee">
+      <div class="bento-head"><span class="bento-tag">Langkah 1 · 100% Gratis Tanpa Kartu Kredit</span><span class="st ok">swink.free+</span></div>
+      <h3>Domain &amp; Hosting Langsung Aktif</h3>
+      <ul class="plan-list">
+        <li>Login Google di <a href="/dashboard" style="color:var(--cyan)">/dashboard</a> lalu rakit halaman di <a href="/studio" style="color:var(--cyan)">/studio</a>.</li>
+        <li>Klik <b>Terbitkan ke swink.my.id</b> — hosting statis + SSR global &amp; sertifikat HTTPS aktif otomatis.</li>
+        <li>Langsung mendapat 2 alamat gratis: <code>swink.my.id/namamu</code> dan <code>namamu.swink.my.id</code>.</li>
+      </ul>
+    </article>
+    <article class="bento-card span-6" style="--c1:#ff3e8a;--c2:#8b5cf6">
+      <div class="bento-head"><span class="bento-tag">Langkah 2 · Hosting Gratis + Domain Pribadi</span><span class="st">swink.xrv / xlv</span></div>
+      <h3>Pasang Domain Sendiri Tanpa Sewa Server</h3>
+      <ul class="plan-list">
+        <li>Punya domain sendiri (<code>.my.id</code>, <code>.com</code>, atau domain kampus/komunitas)? Tidak perlu beli hosting terpisah.</li>
+        <li>Tambahkan 1 record <code>CNAME namamu.com → cname.swink.my.id</code> di panel DNS domainmu.</li>
+        <li>Klik <b>Verifikasi DNS Live</b> di <a href="/dashboard" style="color:var(--cyan)">/dashboard</a> — begitu terdeteksi aktif, landing page tayang di domainmu dengan HTTPS otomatis.</li>
+      </ul>
+    </article>
+  </div>
+
+  <div class="bento-card" id="archFlowchart" style="--c1:#22d3ee;--c2:#8b5cf6">
+    <div class="bento-head">
+      <span class="bento-tag">Flowchart Interaktif · Fluktuasi Arsitektur Nyata</span>
+      <span class="st ok" id="flowLatency">~12 ms · Cache HIT</span>
+    </div>
+    <div class="tabs" id="flowScenarioTabs" role="tablist" aria-label="Pilih skenario alur arsitektur" style="margin:6px 0 14px">
+      <button type="button" role="tab" class="on" data-flow="viral" style="--c1:#10b981;--c2:#22d3ee">1. Trafik Viral (Cache HIT)</button>
+      <button type="button" role="tab" data-flow="miss" style="--c1:#22d3ee;--c2:#8b5cf6">2. Kunjungan Pertama (Cache MISS)</button>
+      <button type="button" role="tab" data-flow="publish" style="--c1:#ff3e8a;--c2:#8b5cf6">3. Kreator Terbitkan (Auto-Publish)</button>
+      <button type="button" role="tab" data-flow="cname" style="--c1:#f59e0b;--c2:#ff3e8a">4. Domain Sendiri (CNAME Live)</button>
+    </div>
+
+    <div class="fc-diagram" id="fcDiagram" role="group" aria-label="Diagram alur arsitektur Swink">
+      <button type="button" class="fc-node on" data-node="client"><b>1. Pengunjung / Kreator</b><small>HP IG/TikTok · Desktop</small></button>
+      <span class="fc-arrow" data-edge="1">→</span>
+      <button type="button" class="fc-node on" data-node="dns"><b>2. DNS &amp; SSL Otomatis</b><small>swink.my.id / CNAME</small></button>
+      <span class="fc-arrow" data-edge="2">→</span>
+      <button type="button" class="fc-node on" data-node="edge"><b>3. Server Tepi &amp; Cache</b><small>SSR &lt; 100 KB · Purge</small></button>
+      <span class="fc-arrow" data-edge="3">→</span>
+      <button type="button" class="fc-node" data-node="db"><b>4. Database &amp; Media</b><small>Dokumen JSON · Gambar</small></button>
+      <span class="fc-arrow" data-edge="4">→</span>
+      <button type="button" class="fc-node" data-node="api"><b>5. API Backend &amp; Auth</b><small>OAuth · HMAC · AI</small></button>
+    </div>
+
+    <div class="blk-inspector" style="margin-top:14px">
+      <div style="font-size:14px;color:var(--ink)"><b id="flowTitle">Trafik Viral / Normal (Cache HIT · ~12 ms)</b></div>
+      <p id="flowSummary" style="margin:6px 0 8px;font-size:13.5px;color:var(--mut);line-height:1.55">Saat link bio mendadak viral (ribuan klik per menit), 95%+ permintaan dijawab langsung oleh Cache Server Tepi tanpa menyentuh database maupun API backend. Hosting tetap gratis, stabil, dan instan di browser IG/TikTok.</p>
+      <div class="note" id="flowNodeDetail" style="margin:0;color:var(--cyan)">Ketuk kotak node mana saja di diagram di atas untuk melihat peran &amp; ketahanannya terhadap fluktuasi trafik.</div>
+    </div>
+  </div>
 </section>`
   };
 }

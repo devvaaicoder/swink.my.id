@@ -1707,6 +1707,39 @@ html.story-seen [data-story-sec] {
 .home-article h3 { margin: 0 0 6px; font-size: 17px; color: var(--ink); }
 .home-article p { margin: 0 0 14px; font-size: 14px; color: var(--mut); line-height: 1.62; }
 
+/* Interactive Architecture & Traffic Fluctuation Flowchart */
+.fc-diagram {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fc-node {
+  flex: 1 1 150px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--mut);
+  cursor: pointer;
+  transition: transform 0.18s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.fc-node b { display: block; font-size: 13px; color: var(--ink); margin-bottom: 2px; }
+.fc-node small { display: block; font-size: 11.5px; opacity: 0.78; }
+.fc-node.on {
+  border-color: rgba(34, 211, 238, 0.72);
+  background: linear-gradient(145deg, rgba(34, 211, 238, 0.18), rgba(139, 92, 246, 0.14));
+  color: var(--ink);
+  box-shadow: 0 10px 26px -12px rgba(34, 211, 238, 0.65);
+}
+.fc-node.selected {
+  border-color: #ff3e8a;
+  transform: translateY(-2px);
+}
+.fc-arrow { font: 800 16px/1 ui-monospace, monospace; color: var(--mut); opacity: 0.4; }
+.fc-arrow.on { color: var(--cyan); opacity: 1; }
+
 /* Zero-Coding Landing Page Elements (swink.xlv exclusive) */
 .lp-box { display: grid; gap: 10px; text-align: left; flex: 1; align-content: center; }
 .lp-h { margin: 2px 0 0; font-size: 20px; line-height: 1.15; font-weight: 800; }

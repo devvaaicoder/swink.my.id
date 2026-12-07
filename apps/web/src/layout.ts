@@ -137,6 +137,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
       <a class="sb-sublink" href="/panduan#galeri-elemen">Galeri Elemen &amp; 10 Blok</a>
       <a class="sb-sublink" href="/panduan#galeri-kotak">Galeri Kotak Section</a>
       <a class="sb-sublink" href="/panduan#routing-map">Routing Map &amp; Jalur Domain</a>
+      <a class="sb-sublink" href="/panduan#hosting-gratis">Domain &amp; Hosting Gratis (Flowchart)</a>
     </nav>
     <div class="sb-group">
       <div class="sb-label">Lompat ke Panggung</div>

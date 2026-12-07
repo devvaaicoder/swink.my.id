@@ -1924,6 +1924,68 @@
     });
   }
 
+  // Interactive Architecture Fluctuation Flowchart (/panduan#hosting-gratis)
+  const fcRoot = document.getElementById("archFlowchart");
+  if (fcRoot) {
+    const SCENARIOS = {
+      viral: {
+        latency: "~12 ms · Cache HIT (95%+)",
+        title: "Trafik Viral / Normal (Cache HIT · ~12 ms)",
+        summary: "Saat link bio mendadak viral (ribuan klik/menit), permintaan dijawab langsung oleh Cache Server Tepi tanpa menyentuh database maupun API backend. Hosting tetap stabil, cepat di HP 4G, dan biaya tetap nol.",
+        nodes: ["client", "dns", "edge"],
+        edges: ["1", "2"]
+      },
+      miss: {
+        latency: "~45 ms · Cache MISS → Render SSR",
+        title: "Kunjungan Pertama / Setelah Update (Cache MISS · ~45 ms)",
+        summary: "Server Tepi mengambil dokumen JSON halaman dari Database, merender HTML SSR bersih (< 100 KB), lalu menyimpannya ke Edge Cache (TTL 1 jam). Pengunjung berikutnya langsung mendapat jalur Cache HIT.",
+        nodes: ["client", "dns", "edge", "db"],
+        edges: ["1", "2", "3"]
+      },
+      publish: {
+        latency: "< 800 ms · Auto-Publish Zero-Touch",
+        title: "Kreator Klik Terbitkan di Studio (Write Path · HMAC)",
+        summary: "Studio mengirim dokumen JSON ke API Backend untuk cek sesi Google & batas paket (free/xrv/xlv). Backend menandatangani payload (HMAC-SHA256) ke Server Tepi, menyimpan ke Database, dan menghapus cache lama agar halaman langsung live.",
+        nodes: ["client", "api", "edge", "db"],
+        edges: ["1", "3", "4"]
+      },
+      cname: {
+        latency: "~18 ms · Custom Domain HTTPS",
+        title: "Domain Sendiri via CNAME (namamu.com)",
+        summary: "Pengunjung mengetik namamu.com → DNS mengarahkan CNAME ke cname.swink.my.id → Server Tepi mencocokkan hostname aktif di tabel custom_domains → merender landing page kreator dengan HTTPS otomatis tanpa sewa server.",
+        nodes: ["client", "dns", "edge", "db"],
+        edges: ["1", "2", "3"]
+      }
+    };
+    const NODE_INFO = {
+      client: "Node 1 (Pengunjung / Kreator): Browser IG/TikTok, HP kelas bawah, atau desktop. Menerima HTML ringan tanpa skrip pelacak iklan.",
+      dns: "Node 2 (DNS & SSL Otomatis): Menangani swink.my.id/{slug}, redirect 301 {slug}.swink.my.id, dan verifikasi CNAME domain pribadi dengan HTTPS otomatis.",
+      edge: "Node 3 (Server Tepi & Cache): Merender halaman publik dari skema JSON, menyuntik header keamanan (HSTS/CSP), dan menahan lonjakan trafik viral lewat cache tepi.",
+      db: "Node 4 (Database & Penyimpanan Media): Menyimpan dokumen halaman JSON, statistik klik agregat 7 hari, daftar fans privat, custom_domains, serta gambar WebP kreator.",
+      api: "Node 5 (API Backend & Auth): Menangani Login Google OAuth, sesi HMAC, verifikasi batas paket (free/xrv/xlv), rate limit 30 req/menit, dan Pemandu AI di swink-ai.my.id."
+    };
+
+    const applyScenario = (key) => {
+      const sc = SCENARIOS[key] || SCENARIOS.viral;
+      document.getElementById("flowLatency").textContent = sc.latency;
+      document.getElementById("flowTitle").textContent = sc.title;
+      document.getElementById("flowSummary").textContent = sc.summary;
+      fcRoot.querySelectorAll("[data-flow]").forEach((b) => b.classList.toggle("on", b.dataset.flow === key));
+      fcRoot.querySelectorAll("[data-node]").forEach((n) => n.classList.toggle("on", sc.nodes.includes(n.dataset.node)));
+      fcRoot.querySelectorAll("[data-edge]").forEach((a) => a.classList.toggle("on", sc.edges.includes(a.dataset.edge)));
+    };
+    fcRoot.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-flow]");
+      if (tab) { applyScenario(tab.dataset.flow); return; }
+      const node = e.target.closest("[data-node]");
+      if (node) {
+        fcRoot.querySelectorAll("[data-node]").forEach((n) => n.classList.toggle("selected", n === node));
+        document.getElementById("flowNodeDetail").textContent = NODE_INFO[node.dataset.node] || "";
+      }
+    });
+    applyScenario("viral");
+  }
+
   // Real-time Creator Dashboard (/dashboard)
   const dashRoot = document.getElementById("dashboardRoot");
   if (dashRoot) {
