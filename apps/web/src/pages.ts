@@ -921,9 +921,9 @@ function guidePage(): PageMeta {
     ["4. Horizontal Full Niche (free+)", "Pita lanskap: flyer gig, repo + peta arsitektur, atau video 16:9."],
     ["5. Daftar Kartu Penuh (free+)", "Tumpukan kartu bersih untuk daftar cepat & mudah dibaca."],
     ["6. Kanvas Bebas 6×3 (xrv+)", "Seret urutan kotak & atur rasio lebar/tinggi terkunci tanpa eror."],
-    ["7. Hero Landing Page + CTA Ganda (xlv)", "Headline besar, sub-copy, tombol utama & sekunder untuk halaman jualan zero-coding."],
-    ["8. Tabel Paket & Harga (xlv)", "Kartu perbandingan harga 2–3 paket lengkap dengan sorotan populer & tombol aksi."],
-    ["9. FAQ Akordeon Interaktif (xlv)", "Daftar pertanyaan umum yang bisa dibuka-tutup langsung oleh pengunjung."],
+    ["7. Hero Landing Page + CTA Ganda (xrv+)", "Headline besar, sub-copy, tombol utama & sekunder untuk mulai landing page zero-coding."],
+    ["8. FAQ Akordeon Interaktif (xrv+)", "Daftar pertanyaan umum yang bisa dibuka-tutup langsung oleh pengunjung."],
+    ["9. Tabel Paket & Harga (xlv)", "Kartu perbandingan harga 2–3 paket lengkap dengan sorotan populer & tombol aksi."],
     ["10. Testimoni & Bukti Sosial (xlv)", "Kartu ulasan pelanggan/klien dengan rating bintang untuk membangun kepercayaan."],
     ["11. Formulir Lead & Booking (xlv)", "Blok konversi tanpa coding untuk pendaftaran, pre-order, atau permintaan brief."]
   ];

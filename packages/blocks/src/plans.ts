@@ -10,7 +10,8 @@ export interface PlanEntitlements {
   customLayout: boolean;
   customDomain: boolean;
   customFontAndGlass: boolean;
-  zeroCodeLandingBlocks: boolean;
+  zeroCodeLandingTier: "none" | "half" | "full";
+  maxLandingElements: number;
   maxStagesPerAccount: number;
   dailyAiGuideLimit: number;
 }
@@ -24,7 +25,8 @@ export const PLAN_ENTITLEMENTS: Record<PlanId, PlanEntitlements> = {
     customLayout: false,
     customDomain: false,
     customFontAndGlass: false,
-    zeroCodeLandingBlocks: false,
+    zeroCodeLandingTier: "none",
+    maxLandingElements: 0,
     maxStagesPerAccount: 1,
     dailyAiGuideLimit: 5
   },
@@ -36,7 +38,8 @@ export const PLAN_ENTITLEMENTS: Record<PlanId, PlanEntitlements> = {
     customLayout: true,
     customDomain: true,
     customFontAndGlass: false,
-    zeroCodeLandingBlocks: false,
+    zeroCodeLandingTier: "half",
+    maxLandingElements: 2,
     maxStagesPerAccount: 1,
     dailyAiGuideLimit: 25
   },
@@ -48,7 +51,8 @@ export const PLAN_ENTITLEMENTS: Record<PlanId, PlanEntitlements> = {
     customLayout: true,
     customDomain: true,
     customFontAndGlass: true,
-    zeroCodeLandingBlocks: true,
+    zeroCodeLandingTier: "full",
+    maxLandingElements: 5,
     maxStagesPerAccount: 5,
     dailyAiGuideLimit: 100
   }

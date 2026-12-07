@@ -15,7 +15,8 @@ defmodule SwinkApi.Plans do
       custom_bg: false,
       custom_fonts: false,
       custom_domain: false,
-      zero_code_landing: false
+      zero_code_landing: :none,
+      max_landing_elements: 0
     },
     xrv: %{
       max_screens: 7,
@@ -25,7 +26,8 @@ defmodule SwinkApi.Plans do
       custom_bg: true,
       custom_fonts: false,
       custom_domain: true,
-      zero_code_landing: false
+      zero_code_landing: :half,
+      max_landing_elements: 2
     },
     xlv: %{
       max_screens: 10,
@@ -35,7 +37,8 @@ defmodule SwinkApi.Plans do
       custom_bg: true,
       custom_fonts: true,
       custom_domain: true,
-      zero_code_landing: true
+      zero_code_landing: :full,
+      max_landing_elements: 5
     }
   }
 

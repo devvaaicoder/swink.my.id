@@ -606,14 +606,17 @@
       </div>`;
     };
 
-    const XLV_LP_PRESETS = new Set(["lp-hero", "lp-pricing", "lp-faq", "lp-testi", "lp-lead"]);
+    const XRV_LP_PRESETS = new Set(["lp-hero", "lp-faq"]);
+    const XLV_ONLY_LP_PRESETS = new Set(["lp-pricing", "lp-testi", "lp-lead"]);
+    const XLV_LP_PRESETS = new Set([...XRV_LP_PRESETS, ...XLV_ONLY_LP_PRESETS]);
 
     const renderFlexibleTiles = (layout, tiles, nicheKey, isPaid, fallbackTitle, isXlv = false) => {
       const safeTiles = tiles.length ? tiles : [{ title: fallbackTitle, desc: "Tambahkan kotak di editor.", color: "#ffffff", img: "", col: 6, row: 2 }];
       const c1 = safeTiles[0];
       const c2 = safeTiles[1] || c1;
       const c3 = safeTiles[2] || c2;
-      if (XLV_LP_PRESETS.has(layout) && isXlv) {
+      const canUseLp = (XRV_LP_PRESETS.has(layout) && isPaid) || (XLV_ONLY_LP_PRESETS.has(layout) && isXlv);
+      if (canUseLp) {
         if (layout === "lp-hero") {
           return `<div class="lp-box">
             <span class="slide-tag" style="margin:0">✦ Zero-Coding Landing Hero (xlv)</span>
@@ -851,14 +854,15 @@
       if (!isXrv) {
         $("sbg").value = "none";
         if (PRO_FOOTERS.has(st.s6Footer)) st.s6Footer = "basic-cta";
-        if (st.s2Layout === "custom") st.s2Layout = "bento";
+        if (st.s2Layout === "custom" || XLV_LP_PRESETS.has(st.s2Layout)) st.s2Layout = "bento";
+        if (st.s3Style === "custom" || XLV_LP_PRESETS.has(st.s3Style)) st.s3Style = "bento";
       }
       if (!isXlv) {
         $("sfont").value = "system";
         $("sglass").value = "soft";
         $("sradius").value = "13px";
-        if (XLV_LP_PRESETS.has(st.s2Layout)) st.s2Layout = "bento";
-        if (XLV_LP_PRESETS.has(st.s3Style)) st.s3Style = "bento";
+        if (XLV_ONLY_LP_PRESETS.has(st.s2Layout)) st.s2Layout = "bento";
+        if (XLV_ONLY_LP_PRESETS.has(st.s3Style)) st.s3Style = "bento";
       }
       $("planBadge").textContent = `swink.${st.plan}`;
       $("planHint").textContent = PLAN_META[st.plan].hint;
@@ -877,9 +881,9 @@
         ["horizontal", "4. Horizontal Full (Niche)", false],
         ["cards", "5. Daftar Kartu Penuh", false],
         ["custom", "6. Kanvas Bebas Drag & Rasio (xrv+)", !isXrv],
-        ["lp-hero", "7. Landing Hero + CTA Ganda (xlv)", !isXlv],
-        ["lp-pricing", "8. Tabel Paket & Harga (xlv)", !isXlv],
-        ["lp-faq", "9. FAQ Akordeon Interaktif (xlv)", !isXlv],
+        ["lp-hero", "7. Landing Hero + CTA Ganda (xrv+)", !isXrv],
+        ["lp-faq", "8. FAQ Akordeon Interaktif (xrv+)", !isXrv],
+        ["lp-pricing", "9. Tabel Paket & Harga (xlv)", !isXlv],
         ["lp-testi", "10. Testimoni & Bukti Sosial (xlv)", !isXlv],
         ["lp-lead", "11. Formulir Lead & Booking (xlv)", !isXlv]
       ]
