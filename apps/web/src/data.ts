@@ -150,37 +150,36 @@ export const PLANS: PlanInfo[] = [
   {
     id: "xrv",
     name: "swink.xrv",
-    badge: "Kreator Aktif · Rencana",
+    badge: "Creator Stage Pro",
     screenLabel: "6+1 layar",
-    tagline: "6 section konten + 1 layar Footer penuh, sampul modern, bebas watermark, dan domain sendiri.",
+    tagline: "Panggung kreator profesional: 6 section konten + 1 Footer khusus, kanvas drag 6×3, bebas watermark, dan domain sendiri.",
     maxSections: 7,
     c1: "#ff3e8a",
     c2: "#8b5cf6",
     featured: true,
     benefits: [
-      "6+1 layar penuh (3 Custom Section dari 5 preset + 1 Layar Footer khusus)",
-      "Semua 7 template Footer (3 Basic + 4 Pro) dengan branding halus & tanpa watermark",
-      "Sampul atas modern ala profil TikTok + background gambar atau kanvas kode",
-      "Bebas ganti layout design + domain sendiri (namamu.com) (Rencana)",
-      "Ekspor daftar fans (email/WhatsApp) & penjadwalan tautan otomatis (Rencana)"
+      "6+1 layar penuh (3 Custom Section + 1 Layar Footer khusus, tanpa watermark)",
+      "Kanvas Bebas Drag & Rasio 6×3 + unggah gambar di dalam kotak section",
+      "Sampul atas modern ala profil + background gambar atau 5 kanvas atmosferik",
+      "Semua 7 template Footer (3 Basic + 4 Pro) + rincian statistik klik per tautan",
+      "Domain sendiri 1 panggung (CNAME) + jalur Pro swink-xrvlv.my.id (Rencana)"
     ]
   },
   {
     id: "xlv",
     name: "swink.xlv",
-    badge: "Studio Flagship · Rencana",
+    badge: "Zero-Coding Landing Page",
     screenLabel: "9+1 layar",
-    tagline: "9 section konten + 1 Footer ala microsite penuh dengan kustomisasi visual tanpa batas.",
+    tagline: "Pembuat website landing page tanpa coding (zero-coding): 9 section + 1 Footer dengan 5 elemen landing page eksklusif.",
     maxSections: 10,
     c1: "#f59e0b",
     c2: "#ec4899",
     benefits: [
-      "9+1 layar penuh (6 Custom Section bebas kombinasi + 1 Layar Footer penuh)",
-      "Semua fitur swink.xrv + ubah font, kotak kaca Glassmorphism, dan bentuk radius sudut",
-      "Kendali penuh seluruh komponen layout + akses awal template & blok masa depan",
-      "Hingga 5 panggung berbeda dalam 1 akun kreator (personal, event, media kit — Rencana)",
-      "Analitik klik harian per layar + ekspor CSV + Custom OG Card per halaman (Rencana)",
-      "Prioritas kuota Pemandu AI gratis selamanya + QRIS prioritas + lencana terverifikasi (Rencana)"
+      "9+1 layar penuh (6 Custom Section bebas + 1 Layar Footer penuh) untuk landing page utuh",
+      "Eksklusif 5 Elemen Landing Page Zero-Coding: Hero CTA Ganda, Tabel Harga, FAQ Akordeon, Testimoni, & Form Lead/Booking",
+      "Semua fitur swink.xrv + ganti Tipografi Font, 5 Gaya Pembungkus (Kosong/Solid/Glass), dan Sudut Kartu",
+      "Hingga 5 website / panggung berbeda dalam 1 akun (brand, produk, event, media kit — Rencana)",
+      "Analitik klik 7 hari per blok + Custom OG Card per halaman + prioritas Pemandu AI swink-ai.my.id"
     ]
   }
 ];

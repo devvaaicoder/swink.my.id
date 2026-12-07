@@ -523,9 +523,21 @@
         { preset: "bento", title: "Jadwal & Agenda", tiles: makeDefaultCustomTiles("Jadwal & Agenda") },
         { preset: "editorial", title: "Merch & Rekomendasi", tiles: makeDefaultCustomTiles("Merch & Rekomendasi") },
         { preset: "horizontal", title: "Spotlight Media", tiles: makeDefaultCustomTiles("Spotlight Media") },
-        { preset: "gallery", title: "Testimoni & Kolaborasi", tiles: makeDefaultCustomTiles("Testimoni & Kolaborasi") },
-        { preset: "custom", title: "Booking & Dukungan QRIS", tiles: makeDefaultCustomTiles("Booking & Dukungan QRIS") },
-        { preset: "bento", title: "Rilis Mendatang", tiles: makeDefaultCustomTiles("Rilis Mendatang") }
+        { preset: "lp-hero", title: "Hero Penawaran Utama", tiles: [
+          { title: "Bangun Website Tanpa Coding", desc: "Siap pakai dalam **5 menit** langsung dari ponsel atau desktop.", color: "#ffffff", img: "", col: 6, row: 2 },
+          { title: "Mulai Sekarang", desc: "Daftar gratis tanpa kartu kredit.", color: "#5eead4", img: "", col: 3, row: 1 },
+          { title: "Lihat Demo", desc: "Cek contoh landing page aktif.", color: "#ffd23f", img: "", col: 3, row: 1 }
+        ] },
+        { preset: "lp-pricing", title: "Paket & Harga Produk", tiles: [
+          { title: "Paket Starter · Rp99 rb", desc: "Cocok untuk **mulai cepat** dengan fitur inti.", color: "#ffffff", img: "", col: 3, row: 1 },
+          { title: "Paket Pro · Rp249 rb", desc: "**Paling laris** · dukungan penuh & domain sendiri.", color: "#5eead4", img: "", col: 3, row: 1 },
+          { title: "Paket Bisnis · Rp499 rb", desc: "Untuk tim, multi-halaman, & konsultasi prioritas.", color: "#ffd23f", img: "", col: 6, row: 1 }
+        ] },
+        { preset: "lp-faq", title: "Pertanyaan Umum (FAQ)", tiles: [
+          { title: "Apakah perlu bisa coding?", desc: "Tidak sama sekali. Semua elemen disusun langsung di Studio visual.", color: "#ffffff", img: "", col: 6, row: 1 },
+          { title: "Berapa lama website aktif?", desc: "Langsung aktif otomatis begitu kamu klik tombol Terbitkan.", color: "#5eead4", img: "", col: 6, row: 1 },
+          { title: "Bisa pakai domain sendiri?", desc: "Ya, cukup tambahkan 1 CNAME di pengaturan DNS domainmu.", color: "#ffd23f", img: "", col: 6, row: 1 }
+        ] }
       ],
       s6Footer: "basic-cta",
       s6Title: "Tetap Terhubung"
@@ -594,11 +606,76 @@
       </div>`;
     };
 
-    const renderFlexibleTiles = (layout, tiles, nicheKey, isPaid, fallbackTitle) => {
+    const XLV_LP_PRESETS = new Set(["lp-hero", "lp-pricing", "lp-faq", "lp-testi", "lp-lead"]);
+
+    const renderFlexibleTiles = (layout, tiles, nicheKey, isPaid, fallbackTitle, isXlv = false) => {
       const safeTiles = tiles.length ? tiles : [{ title: fallbackTitle, desc: "Tambahkan kotak di editor.", color: "#ffffff", img: "", col: 6, row: 2 }];
       const c1 = safeTiles[0];
       const c2 = safeTiles[1] || c1;
       const c3 = safeTiles[2] || c2;
+      if (XLV_LP_PRESETS.has(layout) && isXlv) {
+        if (layout === "lp-hero") {
+          return `<div class="lp-box">
+            <span class="slide-tag" style="margin:0">✦ Zero-Coding Landing Hero (xlv)</span>
+            <h4 class="lp-h">${esc(c1.title)}</h4>
+            <p class="lp-p">${renderMiniMd(c1.desc)}</p>
+            <div class="lp-cta-row">
+              <a class="pb" href="#studio" data-noop style="margin:0;padding:10px 14px;font-size:13px">${esc(c2.title)}</a>
+              <a class="pb o" href="#studio" data-noop style="margin:0;padding:10px 14px;font-size:13px">${esc(c3.title)}</a>
+            </div>
+            <div class="lp-trust"><span>⚡ Tanpa Coding</span><span>🔒 HTTPS Aktif</span><span>📱 Siap Mobile</span></div>
+          </div>`;
+        }
+        if (layout === "lp-pricing") {
+          return `<div class="lp-price-list">
+            ${safeTiles
+              .slice(0, 3)
+              .map(
+                (t, idx) => `<div class="m-card${idx === 1 ? " m-accent" : ""}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                    <b style="color:${esc(t.color || "#ffffff")}">${esc(t.title)}</b>
+                    ${idx === 1 ? '<span class="slide-tag" style="margin:0">Populer</span>' : ""}
+                  </div>
+                  <small>${renderMiniMd(t.desc)}</small>
+                </div>`
+              )
+              .join("")}
+            <a class="pb" href="#studio" data-noop style="margin:2px 0 0;padding:9px;font-size:12.5px">Pilih Paket &amp; Pesan →</a>
+          </div>`;
+        }
+        if (layout === "lp-faq") {
+          return `<div class="lp-faq">
+            ${safeTiles
+              .map(
+                (t, idx) => `<details class="m-card"${idx === 0 ? " open" : ""}>
+                  <summary style="cursor:pointer;font-weight:700;font-size:12.5px;color:${esc(t.color || "#ffffff")}">${esc(t.title)}</summary>
+                  <small style="margin-top:6px">${renderMiniMd(t.desc)}</small>
+                </details>`
+              )
+              .join("")}
+          </div>`;
+        }
+        if (layout === "lp-testi") {
+          return `<div class="lp-price-list">
+            ${safeTiles
+              .map(
+                (t, idx) => `<div class="m-card${idx === 0 ? " m-accent" : ""}">
+                  <div style="color:#ffd23f;font-size:11px;margin-bottom:3px">★★★★★</div>
+                  <small>“${renderMiniMd(t.desc)}”</small>
+                  <b style="margin-top:5px;font-size:11.5px;color:${esc(t.color || "#ffffff")}">— ${esc(t.title)}</b>
+                </div>`
+              )
+              .join("")}
+          </div>`;
+        }
+        // lp-lead: Zero-Coding Lead / Booking Form
+        return `<div class="lp-box">
+          <div class="m-card m-accent"><b>${esc(c1.title)}</b><small>${renderMiniMd(c1.desc)}</small></div>
+          <input class="in2" type="text" placeholder="Nama lengkap / Brand" readonly style="margin:0;padding:8px 10px;font-size:12px">
+          <input class="in2" type="text" placeholder="Email atau WhatsApp aktif" readonly style="margin:0;padding:8px 10px;font-size:12px">
+          <a class="pb" href="#studio" data-noop style="margin:0;padding:10px;font-size:12.5px">${esc(c2.title || "Kirim Permintaan")}</a>
+        </div>`;
+      }
       if (layout === "custom" && isPaid) {
         return `<div class="bf-custom">
           ${safeTiles
@@ -648,8 +725,8 @@
       </div>`;
     };
 
-    const renderSection2 = (nicheKey, isPaid) =>
-      renderFlexibleTiles(st.s2Layout, st.s2Tiles, nicheKey, isPaid, st.s2Title);
+    const renderSection2 = (nicheKey, isPaid, isXlv) =>
+      renderFlexibleTiles(st.s2Layout, st.s2Tiles, nicheKey, isPaid, st.s2Title, isXlv);
 
     const renderCustomPreset = (preset, title) => {
       const t = esc(title);
@@ -780,6 +857,8 @@
         $("sfont").value = "system";
         $("sglass").value = "soft";
         $("sradius").value = "13px";
+        if (XLV_LP_PRESETS.has(st.s2Layout)) st.s2Layout = "bento";
+        if (XLV_LP_PRESETS.has(st.s3Style)) st.s3Style = "bento";
       }
       $("planBadge").textContent = `swink.${st.plan}`;
       $("planHint").textContent = PLAN_META[st.plan].hint;
@@ -790,16 +869,21 @@
       });
     };
 
-    const customPresetOpts = (selected, isXrv) =>
+    const customPresetOpts = (selected, isXrv, isXlv = false) =>
       [
-        ["bento", "1. Bento Abstrak Full"],
-        ["editorial", "2. Editorial Magazine Full"],
-        ["gallery", "3. Diagonal Collage Full"],
-        ["horizontal", "4. Horizontal Full (Niche)"],
-        ["cards", "5. Daftar Kartu Penuh"],
-        ["custom", "6. Kanvas Bebas Drag & Rasio (xrv+)"]
+        ["bento", "1. Bento Abstrak Full", false],
+        ["editorial", "2. Editorial Magazine Full", false],
+        ["gallery", "3. Diagonal Collage Full", false],
+        ["horizontal", "4. Horizontal Full (Niche)", false],
+        ["cards", "5. Daftar Kartu Penuh", false],
+        ["custom", "6. Kanvas Bebas Drag & Rasio (xrv+)", !isXrv],
+        ["lp-hero", "7. Landing Hero + CTA Ganda (xlv)", !isXlv],
+        ["lp-pricing", "8. Tabel Paket & Harga (xlv)", !isXlv],
+        ["lp-faq", "9. FAQ Akordeon Interaktif (xlv)", !isXlv],
+        ["lp-testi", "10. Testimoni & Bukti Sosial (xlv)", !isXlv],
+        ["lp-lead", "11. Formulir Lead & Booking (xlv)", !isXlv]
       ]
-        .map(([val, lbl]) => `<option value="${val}"${selected === val ? " selected" : ""}${val === "custom" && !isXrv ? " disabled" : ""}>${lbl}</option>`)
+        .map(([val, lbl, dis]) => `<option value="${val}"${selected === val ? " selected" : ""}${dis ? " disabled" : ""}>${lbl}</option>`)
         .join("");
 
     const renderTileEditor = (scope, tiles, isXrv, editable = true) => `
@@ -836,6 +920,7 @@
     const renderSecControls = () => {
       const k = $("sk").value;
       const isXrv = st.plan === "xrv" || st.plan === "xlv";
+      const isXlv = st.plan === "xlv";
       const meta = PLAN_META[st.plan];
       $("secCounter").textContent = `${meta.label} aktif`;
       const sug = SMART_SUGGEST[k] || SMART_SUGGEST.dj;
@@ -849,7 +934,7 @@
           return `<details class="slot-card${unlocked ? "" : " locked-slot"}">
             <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Layar ${slideNo} · Custom #${idx + 1} (${c.tiles.length} kotak) <span class="lock-tag${unlocked ? " open" : ""}">${unlocked ? "edit kotak" : reqLabel}</span></b><button type="button" class="slot-jump" data-jump="${slideNo - 1}">${unlocked ? "Lihat" : "Terkunci"}</button></summary>
             <div class="row2" style="margin-top:6px">
-              <select data-c-preset="${idx}"${unlocked ? "" : " disabled"} aria-label="Preset Layar ${slideNo}">${customPresetOpts(c.preset, isXrv)}</select>
+              <select data-c-preset="${idx}"${unlocked ? "" : " disabled"} aria-label="Preset Layar ${slideNo}">${customPresetOpts(c.preset, isXrv, isXlv)}</select>
               <input type="text" data-c-title="${idx}" value="${esc(c.title)}" maxlength="36"${unlocked ? "" : " disabled"} aria-label="Judul Layar ${slideNo}">
             </div>
             ${renderTileEditor(`c${idx}`, c.tiles, isXrv, unlocked)}
@@ -885,7 +970,7 @@
         <details class="slot-card" open>
           <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Layar 2 · Body Bento &amp; Kanvas (${st.s2Tiles.length} kotak) <span class="lock-tag open">permanen · 5 opsi</span></b><button type="button" class="slot-jump" data-jump="1">Lihat</button></summary>
           <div class="row2" style="margin-top:6px">
-            <select data-bind="s2Layout" aria-label="Layout Section 2">${customPresetOpts(st.s2Layout, isXrv)}</select>
+            <select data-bind="s2Layout" aria-label="Layout Section 2">${customPresetOpts(st.s2Layout, isXrv, isXlv)}</select>
             <input type="text" data-bind="s2Title" value="${esc(st.s2Title)}" maxlength="36" aria-label="Judul Section 2">
           </div>
           <p class="note" style="margin:4px 0 0">${isXrv ? "<b>Kanvas Terkunci (xrv+):</b> seret (drag ⠿) kotak untuk tukar urutan, atur rasio lebar/tinggi di grid 6×3, dan tulis isi memakai Markdown (<code>**tebal**</code>, <code>*miring*</code>, <code>`kode`</code>)." : "Edit teks &amp; warna kotak di bawah. Upgrade ke <b>swink.xrv / swink.xlv</b> untuk drag-and-drop, rasio bebas, dan gambar kotak."}</p>
@@ -894,7 +979,7 @@
         <details class="slot-card">
           <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Layar 3 · Projects / Ekspresi Niche (${st.s3Tiles.length} kotak) <span class="lock-tag open">edit kotak</span></b><button type="button" class="slot-jump" data-jump="2">Lihat</button></summary>
           <div class="row2" style="margin-top:6px">
-            <select data-bind="s3Style" aria-label="Layout Section 3">${customPresetOpts(st.s3Style, isXrv)}</select>
+            <select data-bind="s3Style" aria-label="Layout Section 3">${customPresetOpts(st.s3Style, isXrv, isXlv)}</select>
             <input type="text" data-bind="s3Title" value="${esc(st.s3Title)}" maxlength="36" aria-label="Judul Section 3">
           </div>
           ${renderTileEditor("s3", st.s3Tiles, isXrv, true)}
@@ -970,8 +1055,8 @@
 
       const slides = [
         `<section class="slide slide-1" data-slide="0">${coverHtml}${avatarHtml}<h3>${esc($("sn").value || "Nama kamu")}</h3><div class="handle-pill">@${esc(s || "namakamu")}</div><p class="s-sub">${esc($("sb").value)}</p>${socialHtml ? `<div class="social-row">${socialHtml}</div>` : ""}<div style="width:100%;margin-top:4px">${linksHtml}</div><div class="hint" style="margin-top:auto">Layar 1/${meta.max} · geser ke bawah ↓</div></section>`,
-        `<section class="slide" data-slide="1"><span class="slide-tag">Layar 2 · ${st.s2Layout === "horizontal" ? "Horizontal Full" : "Body Bento"}</span><h3>${esc(st.s2Title)}</h3>${renderSection2(k, isXrv)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`,
-        `<section class="slide" data-slide="2"><span class="slide-tag">Layar 3 · ${k === "dev" ? "Projects" : "Ekspresi Niche"}${isXrv ? "" : " + Footer"}</span><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(isXrv ? st.s3Style : "cards", s3TilesToRender, k, isXrv, st.s3Title)}${s3DockedFooter}</section>`
+        `<section class="slide" data-slide="1"><span class="slide-tag">Layar 2 · ${st.s2Layout === "horizontal" ? "Horizontal Full" : "Body Bento"}</span><h3>${esc(st.s2Title)}</h3>${renderSection2(k, isXrv, isXlv)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`,
+        `<section class="slide" data-slide="2"><span class="slide-tag">Layar 3 · ${k === "dev" ? "Projects" : "Ekspresi Niche"}${isXrv ? "" : " + Footer"}</span><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(isXrv ? st.s3Style : "cards", s3TilesToRender, k, isXrv, st.s3Title, isXlv)}${s3DockedFooter}</section>`
       ];
 
       if (isXrv) {
@@ -979,7 +1064,7 @@
           const c = st.customs[i];
           const slideIdx = 3 + i;
           slides.push(
-            `<section class="slide" data-slide="${slideIdx}"><span class="slide-tag">Layar ${slideIdx + 1} · Custom #${i + 1}</span><h3>${esc(c.title)}</h3>${renderFlexibleTiles(c.preset, c.tiles, k, true, c.title)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`
+            `<section class="slide" data-slide="${slideIdx}"><span class="slide-tag">Layar ${slideIdx + 1} · ${XLV_LP_PRESETS.has(c.preset) && isXlv ? "Zero-Coding Landing" : `Custom #${i + 1}`}</span><h3>${esc(c.title)}</h3>${renderFlexibleTiles(c.preset, c.tiles, k, true, c.title, isXlv)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`
           );
         }
         slides.push(

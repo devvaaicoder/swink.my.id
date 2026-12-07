@@ -915,12 +915,17 @@ function guidePage(): PageMeta {
     ["media-kit", "Rate card & kontak manajemen resmi untuk kerja sama brand."]
   ];
   const sectionPresets: Array<[string, string]> = [
-    ["1. Bento Abstrak Full", "Komposisi 6×3 asimetris (4×2 utama + 4 kartu pendukung)."],
-    ["2. Editorial Magazine Full", "Banner lebar 6×1 di atas + kolom editorial & metrik."],
-    ["3. Diagonal Collage Full", "Kolase silang 3×1 & 3×2 untuk foto, merch, atau lookbook."],
-    ["4. Horizontal Full (Niche)", "Pita lanskap: flyer gig, repo + peta arsitektur, atau video 16:9."],
-    ["5. Daftar Kartu Penuh", "Tumpukan kartu bersih untuk daftar cepat & mudah dibaca."],
-    ["6. Kanvas Bebas 6×3 (xrv+)", "Seret urutan kotak & atur rasio lebar/tinggi terkunci tanpa eror."]
+    ["1. Bento Abstrak Full (free+)", "Komposisi 6×3 asimetris (4×2 utama + 4 kartu pendukung)."],
+    ["2. Editorial Magazine Full (free+)", "Banner lebar 6×1 di atas + kolom editorial & metrik."],
+    ["3. Diagonal Collage Full (free+)", "Kolase silang 3×1 & 3×2 untuk foto, merch, atau lookbook."],
+    ["4. Horizontal Full Niche (free+)", "Pita lanskap: flyer gig, repo + peta arsitektur, atau video 16:9."],
+    ["5. Daftar Kartu Penuh (free+)", "Tumpukan kartu bersih untuk daftar cepat & mudah dibaca."],
+    ["6. Kanvas Bebas 6×3 (xrv+)", "Seret urutan kotak & atur rasio lebar/tinggi terkunci tanpa eror."],
+    ["7. Hero Landing Page + CTA Ganda (xlv)", "Headline besar, sub-copy, tombol utama & sekunder untuk halaman jualan zero-coding."],
+    ["8. Tabel Paket & Harga (xlv)", "Kartu perbandingan harga 2–3 paket lengkap dengan sorotan populer & tombol aksi."],
+    ["9. FAQ Akordeon Interaktif (xlv)", "Daftar pertanyaan umum yang bisa dibuka-tutup langsung oleh pengunjung."],
+    ["10. Testimoni & Bukti Sosial (xlv)", "Kartu ulasan pelanggan/klien dengan rating bintang untuk membangun kepercayaan."],
+    ["11. Formulir Lead & Booking (xlv)", "Blok konversi tanpa coding untuk pendaftaran, pre-order, atau permintaan brief."]
   ];
 
   return {

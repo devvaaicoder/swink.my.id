@@ -10,6 +10,7 @@ export interface PlanEntitlements {
   customLayout: boolean;
   customDomain: boolean;
   customFontAndGlass: boolean;
+  zeroCodeLandingBlocks: boolean;
   maxStagesPerAccount: number;
   dailyAiGuideLimit: number;
 }
@@ -23,6 +24,7 @@ export const PLAN_ENTITLEMENTS: Record<PlanId, PlanEntitlements> = {
     customLayout: false,
     customDomain: false,
     customFontAndGlass: false,
+    zeroCodeLandingBlocks: false,
     maxStagesPerAccount: 1,
     dailyAiGuideLimit: 5
   },
@@ -34,6 +36,7 @@ export const PLAN_ENTITLEMENTS: Record<PlanId, PlanEntitlements> = {
     customLayout: true,
     customDomain: true,
     customFontAndGlass: false,
+    zeroCodeLandingBlocks: false,
     maxStagesPerAccount: 1,
     dailyAiGuideLimit: 25
   },
@@ -45,6 +48,7 @@ export const PLAN_ENTITLEMENTS: Record<PlanId, PlanEntitlements> = {
     customLayout: true,
     customDomain: true,
     customFontAndGlass: true,
+    zeroCodeLandingBlocks: true,
     maxStagesPerAccount: 5,
     dailyAiGuideLimit: 100
   }
