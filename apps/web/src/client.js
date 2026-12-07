@@ -497,9 +497,11 @@
     const st = {
       plan: urlPlan === "xrv" || urlPlan === "xlv" ? urlPlan : "free",
       a: "",
+      aKey: "",
       aPos: { x: 50, y: 50 },
       aZoom: 1,
       c: "",
+      cKey: "",
       cPos: { x: 50, y: 50 },
       cZoom: 1,
       bgImg: "",
@@ -1424,8 +1426,27 @@
       im.src = u;
     };
 
-    $("fa").addEventListener("change", (e) => prepImage(e.target.files[0], 512, (d) => { st.a = d; st.aPos = { x: 50, y: 50 }; st.aZoom = 1; $("azoom").value = "1"; renderStudio(); }));
-    $("fc").addEventListener("change", (e) => prepImage(e.target.files[0], 1200, (d) => { st.c = d; st.cPos = { x: 50, y: 50 }; st.cZoom = 1; $("czoom").value = "1"; renderStudio(); }));
+    const uploadMediaReal = async (kind, dataUrl) => {
+      if (location.protocol !== "https:") return;
+      const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "stage";
+      try {
+        const res = await fetch("/api/media/upload", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ slug, kind, dataUrl })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && data.key) {
+          if (kind === "avatar") st.aKey = data.key;
+          if (kind === "cover") st.cKey = data.key;
+          $("upn").textContent = `Tersimpan permanen di server media: ${data.key} (${Math.round((data.bytes || 0) / 1024)} KB).`;
+        }
+      } catch {}
+    };
+
+    $("fa").addEventListener("change", (e) => prepImage(e.target.files[0], 512, (d) => { st.a = d; st.aPos = { x: 50, y: 50 }; st.aZoom = 1; $("azoom").value = "1"; renderStudio(); uploadMediaReal("avatar", d); }));
+    $("fc").addEventListener("change", (e) => prepImage(e.target.files[0], 1200, (d) => { st.c = d; st.cPos = { x: 50, y: 50 }; st.cZoom = 1; $("czoom").value = "1"; renderStudio(); uploadMediaReal("cover", d); }));
     $("fb").addEventListener("change", (e) => prepImage(e.target.files[0], 1200, (d) => { st.bgImg = d; $("sbg").value = "none"; renderStudio(); }));
     $("azoom").addEventListener("input", () => { st.aZoom = Number($("azoom").value); renderStudio(); });
     $("czoom").addEventListener("input", () => { st.cZoom = Number($("czoom").value); renderStudio(); });
@@ -1582,44 +1603,66 @@
         }
       });
     }
-    const buildPageDocV1 = () => ({
-      version: 1,
-      niche: $("sk").value,
-      profile: {
-        displayName: $("sn").value.trim() || "Nama Kamu",
-        bio: $("sb").value.trim(),
-        avatarKey: null,
-        coverKey: null
-      },
-      theme: {
-        preset: `${$("sk").value}-default`,
-        accent: st.accent || "#ff2fa3",
-        bg: "#0b0816",
-        surface: "#17122b",
-        ink: "#f6f5ff",
-        radius: Number.parseInt($("sradius").value, 10) || 13,
-        mode: "dark"
-      },
-      seo: {
-        indexable: Boolean(st.seo.indexable),
-        description: st.seo.desc.trim() || $("sb").value.trim().slice(0, 155)
-      },
-      blocks: [
+    const buildPageDocV1 = () => {
+      const isXrv = st.plan === "xrv" || st.plan === "xlv";
+      const isXlv = st.plan === "xlv";
+      const cleanSocials = {};
+      Object.entries(st.socials || {}).forEach(([k, v]) => {
+        const u = String(v || "").trim();
+        if (u.startsWith("https://")) cleanSocials[k] = u;
+      });
+      const blocks = [
         {
           id: "links-main",
           type: "links",
-          visible: true,
-          data: {
-            items: st.s1Links.map((lk) => {
-              const item = { label: lk.label || "Tautan", url: /^https?:\/\//i.test(lk.url || "") ? lk.url : "https://swink.my.id" };
-              if (lk.from) item.showFrom = `${lk.from}T00:00:00Z`;
-              if (lk.until) item.showUntil = `${lk.until}T23:59:59Z`;
-              return item;
-            })
-          }
+          items: st.s1Links.map((lk, idx) => {
+            const item = {
+              label: (lk.label || "Tautan").slice(0, 40),
+              url: /^https:\/\//i.test(lk.url || "") ? lk.url : "https://swink.my.id",
+              featured: idx < 2
+            };
+            if (lk.from) item.showFrom = `${lk.from}T00:00:00Z`;
+            if (lk.until) item.showUntil = `${lk.until}T23:59:59Z`;
+            return item;
+          })
         }
-      ]
-    });
+      ];
+      if (isXrv) {
+        const maxCustom = PLAN_META[st.plan].customCount;
+        st.customs.slice(0, maxCustom).forEach((c, i) => {
+          const allowLp = (XRV_LP_PRESETS.has(c.preset) && isXrv) || (XLV_ONLY_LP_PRESETS.has(c.preset) && isXlv);
+          if (allowLp) {
+            blocks.push({
+              id: `lp-${i + 1}`,
+              type: "landing",
+              variant: c.preset,
+              title: c.title,
+              items: c.tiles.map((t) => ({ title: t.title, desc: t.desc }))
+            });
+          }
+        });
+      }
+      return {
+        version: 1,
+        niche: $("sk").value,
+        profile: {
+          name: ($("sn").value.trim() || "Nama Kamu").slice(0, 40),
+          bio: $("sb").value.trim().slice(0, 155),
+          ...(st.aKey ? { avatarAssetId: st.aKey } : {}),
+          ...(st.cKey && isXrv ? { coverAssetId: st.cKey } : {}),
+          ...(Object.keys(cleanSocials).length ? { socials: cleanSocials } : {})
+        },
+        theme: {
+          preset: `${$("sk").value}-default`,
+          accent: /^#[0-9a-fA-F]{6}$/.test(st.accent || "") ? st.accent : "#ff2fa3"
+        },
+        seo: {
+          indexable: Boolean(st.seo.indexable),
+          metaDescription: (st.seo.desc.trim() || $("sb").value.trim()).slice(0, 155)
+        },
+        blocks
+      };
+    };
 
     // Check active session silently & wire zero-touch auto-publish button
     const authStatus = $("authStatus");
@@ -1878,6 +1921,128 @@
       }
       out.style.color = "var(--aq)";
       out.textContent = `Laporan untuk "${slugVal}" dicatat lokal (endpoint moderasi server sedang disiapkan).`;
+    });
+  }
+
+  // Real-time Creator Dashboard (/dashboard)
+  const dashRoot = document.getElementById("dashboardRoot");
+  if (dashRoot) {
+    const loadDashboard = async () => {
+      const badge = document.getElementById("dashPlanBadge");
+      const userLine = document.getElementById("dashUserLine");
+      const loginBtn = document.getElementById("dashLoginBtn");
+      const studioBtn = document.getElementById("dashStudioBtn");
+      const logoutBtn = document.getElementById("dashLogoutBtn");
+      const panels = document.getElementById("dashPanels");
+      const billMode = document.getElementById("dashBillingMode");
+      const billBadge = document.getElementById("billBadge");
+      try {
+        const res = await fetch("/api/dashboard", { credentials: "include" });
+        if (res.status === 401) {
+          badge.textContent = "Belum Login";
+          userLine.textContent = "Masuk dengan akun Google untuk mengelola panggung terbit, statistik klik, fans CSV, domain, dan paket secara real-time.";
+          loginBtn.hidden = false;
+          return;
+        }
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "gagal memuat");
+        const plan = data.plan || "free";
+        const mode = (data.billing_mode || "sandbox").toUpperCase();
+        badge.textContent = `swink.${plan}`;
+        billMode.textContent = `Billing: ${mode}`;
+        if (billBadge) billBadge.textContent = `Mode ${mode}`;
+        userLine.innerHTML = `Masuk sebagai <b>${esc(data.user.email)}</b> · Paket aktif: <code>swink.${esc(plan)}</code>`;
+        studioBtn.hidden = false;
+        logoutBtn.hidden = false;
+        panels.hidden = false;
+
+        const list = document.getElementById("dashPagesList");
+        const pages = data.pages || [];
+        list.innerHTML = pages.length
+          ? pages
+              .map(
+                (p) => `<div class="metric-row" style="flex-wrap:wrap;gap:10px;padding:12px;border-radius:14px;border:1px solid var(--line)">
+                  <div><b><a href="https://swink.my.id/${esc(p.slug)}" target="_blank" rel="noopener" style="color:var(--cyan)">swink.my.id/${esc(p.slug)}</a></b><small style="display:block;color:var(--mut)">Niche: ${esc(p.niche)} · ${Number(p.clicks7d || 0)} klik (7 hari) · ${Number(p.fansCount || 0)} fans</small></div>
+                  <div class="act-bar" style="margin:0">
+                    <a class="act-btn" href="/api/fans/${esc(p.slug)}/export.csv">⬇ CSV Fans</a>
+                    <button type="button" class="act-btn btn-del" data-del-slug="${esc(p.slug)}">Hapus</button>
+                  </div>
+                </div>`
+              )
+              .join("")
+          : `<p class="note" style="margin:0">Belum ada panggung yang diterbitkan. Buka <a href="/studio" style="color:var(--cyan)">Studio Editor</a> lalu klik <b>Terbitkan ke swink.my.id</b>.</p>`;
+
+        const dList = document.getElementById("dashDomainsList");
+        const doms = data.domains || [];
+        dList.innerHTML = doms
+          .map((d) => `<div class="metric-row"><b>${esc(d.hostname)} → /${esc(d.slug)}</b><span class="st${d.status === "active" ? " ok" : ""}">${esc(d.status)}</span></div>`)
+          .join("");
+      } catch (err) {
+        badge.textContent = "Offline / Lokal";
+        userLine.textContent = "Dashboard real-time terhubung di https://swink.my.id/dashboard setelah Login Google.";
+        loginBtn.hidden = false;
+      }
+    };
+    loadDashboard();
+
+    document.getElementById("dashLogoutBtn")?.addEventListener("click", async () => {
+      await fetch("/auth/logout", { method: "POST", credentials: "include" });
+      location.reload();
+    });
+
+    document.getElementById("dashPagesList")?.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-del-slug]");
+      if (!btn) return;
+      const slug = btn.dataset.delSlug;
+      const res = await fetch(`/api/pages/${encodeURIComponent(slug)}`, { method: "DELETE", credentials: "include" });
+      if (res.ok) loadDashboard();
+    });
+
+    document.getElementById("verifyDomBtn")?.addEventListener("click", async () => {
+      const slug = (document.getElementById("domSlug")?.value || "").trim().toLowerCase();
+      const hostname = (document.getElementById("domHost")?.value || "").trim().toLowerCase();
+      const out = document.getElementById("domResult");
+      out.textContent = "Memeriksa DNS CNAME secara live...";
+      const res = await fetch("/api/domains/verify", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug, hostname })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        out.textContent = `Gagal (${res.status}): ${data.error || "periksa paket xrv/xlv dan nama domain"}`;
+        return;
+      }
+      out.textContent = data.status === "active"
+        ? `✅ Domain ${data.hostname} AKTIF (CNAME terverifikasi)!`
+        : `⏳ Status: pending_dns. CNAME terbaca: ${(data.observedCnames || []).join(", ") || "belum ada"}. Arahkan ke ${data.cnameTarget}.`;
+      loadDashboard();
+    });
+
+    dashRoot.addEventListener("click", async (e) => {
+      const up = e.target.closest("[data-upgrade]");
+      if (!up) return;
+      const plan = up.dataset.upgrade;
+      const out = document.getElementById("billResult");
+      out.textContent = `Memproses swink.${plan}...`;
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ plan })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.checkout_url) {
+        location.href = data.checkout_url;
+        return;
+      }
+      if (res.ok && data.ok) {
+        out.textContent = `✅ Berhasil (${data.mode}): paket aktif kini swink.${data.plan} (ref: ${data.ref || "-"}).`;
+        loadDashboard();
+      } else {
+        out.textContent = `Gagal: ${data.error || res.status}`;
+      }
     });
   }
 

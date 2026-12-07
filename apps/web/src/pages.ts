@@ -1036,6 +1036,61 @@ function guidePage(): PageMeta {
   };
 }
 
+function dashboardPage(): PageMeta {
+  return {
+    path: "/dashboard",
+    title: "Dashboard Kreator",
+    description: "Kelola panggung terbit, pantau statistik klik 7 hari, ekspor fans CSV, verifikasi domain CNAME, dan atur paket Swink secara real-time.",
+    activeNav: "/dashboard",
+    noindex: true,
+    body: `<section id="dashboardRoot">
+  <span class="eyebrow">📊 Dashboard Kreator Real-Time</span>
+  <h1>Kelola panggung &amp; <span class="grad-text">domainmu</span>.</h1>
+  <div class="bento-card" id="dashAuthCard" style="--c1:#22d3ee;--c2:#8b5cf6;margin-bottom:24px">
+    <div class="bento-head"><span class="bento-tag" id="dashPlanBadge">Memuat sesi...</span><span class="st" id="dashBillingMode">Mode Billing</span></div>
+    <p id="dashUserLine" style="margin:0">Memeriksa sesi login Google...</p>
+    <div class="act-bar" style="margin-top:8px">
+      <a class="btn" href="/auth/google" id="dashLoginBtn" hidden>${iconSvg("rocket")}<span>Login Google</span></a>
+      <a class="btn" href="/studio" id="dashStudioBtn" hidden>${iconSvg("sliders")}<span>Buka Studio</span></a>
+      <button type="button" class="act-btn btn-cancel" id="dashLogoutBtn" hidden>${iconSvg("close")}<span>Keluar</span></button>
+    </div>
+  </div>
+
+  <div class="bento-grid" id="dashPanels" hidden>
+    <article class="bento-card span-12" style="--c1:#ff3e8a;--c2:#8b5cf6">
+      <div class="bento-head"><span class="bento-tag">Panggung Terbit &amp; Analitik 7 Hari</span></div>
+      <div id="dashPagesList" style="display:grid;gap:10px"></div>
+    </article>
+
+    <article class="bento-card span-6" style="--c1:#10b981;--c2:#22d3ee">
+      <div class="bento-head"><span class="bento-tag">Verifikasi Custom Domain (xrv / xlv)</span></div>
+      <h3>Hubungkan domain pribadi via CNAME</h3>
+      <p style="margin:0">Tambahkan DNS record <code>CNAME namamu.com → cname.swink.my.id</code> lalu klik verifikasi DNS live di bawah.</p>
+      <div class="row2">
+        <input id="domSlug" type="text" placeholder="Slug panggung (mis. djnova)" maxlength="24">
+        <input id="domHost" type="text" placeholder="namamu.com" maxlength="120">
+      </div>
+      <button type="button" class="btn" id="verifyDomBtn" style="justify-content:center">Verifikasi DNS Live</button>
+      <div class="note" id="domResult" style="margin:0"></div>
+      <div id="dashDomainsList" style="display:grid;gap:8px;margin-top:6px"></div>
+    </article>
+
+    <article class="bento-card span-6" style="--c1:#f59e0b;--c2:#ec4899">
+      <div class="bento-head"><span class="bento-tag">Upgrade Paket &amp; Billing</span><span class="st ok" id="billBadge">Sandbox</span></div>
+      <h3>Aktifkan swink.xrv atau swink.xlv</h3>
+      <p id="billDesc" style="margin:0">Mode Sandbox aktif untuk uji coba alur upgrade real-time di database sebelum payment gateway live diaktifkan.</p>
+      <div class="act-bar">
+        <button type="button" class="btn" data-upgrade="xrv">Upgrade ke swink.xrv (2/5 Zero-Coding)</button>
+        <button type="button" class="btn o" data-upgrade="xlv">Upgrade ke swink.xlv (5/5 Penuh)</button>
+        <button type="button" class="act-btn btn-cancel" data-upgrade="free">Reset ke free</button>
+      </div>
+      <div class="note" id="billResult" style="margin:0"></div>
+    </article>
+  </div>
+</section>`
+  };
+}
+
 export function getAllPages(): PageMeta[] {
   return [
     homePage(),
@@ -1043,6 +1098,7 @@ export function getAllPages(): PageMeta[] {
     ...NICHES.map(nichePage),
     featuresPage(),
     studioPage(),
+    dashboardPage(),
     guidePage(),
     articlePage(),
     pricingPage(),

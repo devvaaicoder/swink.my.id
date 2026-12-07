@@ -7,6 +7,7 @@ export interface Profile {
   bio?: string;
   avatarAssetId?: string;
   coverAssetId?: string;
+  socials?: Record<string, string>;
 }
 
 export interface Theme {
@@ -124,6 +125,16 @@ export interface MediaKitBlock {
   pdfUrl?: string;
 }
 
+export type LandingVariant = "lp-hero" | "lp-faq" | "lp-pricing" | "lp-testi" | "lp-lead";
+
+export interface LandingBlock {
+  id: string;
+  type: "landing";
+  variant: LandingVariant;
+  title?: string;
+  items: Array<{ title: string; desc?: string }>;
+}
+
 export type Block =
   | LinksBlock
   | GigScheduleBlock
@@ -134,7 +145,8 @@ export type Block =
   | LiveScheduleBlock
   | DonateBlock
   | SignupBlock
-  | MediaKitBlock;
+  | MediaKitBlock
+  | LandingBlock;
 
 export interface PageDocument {
   version: 1;

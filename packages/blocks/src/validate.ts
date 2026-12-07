@@ -11,8 +11,10 @@ const BLOCK_TYPES = new Set<Block["type"]>([
   "live-schedule",
   "donate",
   "signup",
-  "media-kit"
+  "media-kit",
+  "landing"
 ]);
+const LANDING_VARIANTS = new Set(["lp-hero", "lp-faq", "lp-pricing", "lp-testi", "lp-lead"]);
 const ID_RE = /^[a-z0-9-]{1,32}$/;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const YT_RE = /^[A-Za-z0-9_-]{11}$/;
@@ -47,6 +49,12 @@ export function validatePageDoc(doc: unknown): doc is PageDocument {
     if (typeof b.type !== "string" || !BLOCK_TYPES.has(b.type as Block["type"])) return false;
     if (b.type === "video" && (typeof b.youtubeId !== "string" || !YT_RE.test(b.youtubeId))) return false;
     if (b.type === "media-kit" && !isHttpsUrl(b.contactUrl)) return false;
+    if (b.type === "landing") {
+      if (typeof b.variant !== "string" || !LANDING_VARIANTS.has(b.variant) || !Array.isArray(b.items)) return false;
+      for (const item of b.items) {
+        if (!isObj(item) || typeof item.title !== "string") return false;
+      }
+    }
     if (b.type === "links") {
       if (!Array.isArray(b.items)) return false;
       for (const item of b.items) {

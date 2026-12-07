@@ -1,8 +1,9 @@
 defmodule SwinkApi.Router do
   @moduledoc """
   HTTP API router for Swink (Elixir/BEAM + Bandit).
-  Handles Google OAuth, zero-touch Edge publishing, Gemini AI Guide (`swink-ai.my.id`),
-  Linktree importing, and domain validation.
+  Real-time endpoints: Google OAuth, R2 Media Upload, Zero-Touch Publish,
+  Creator Dashboard, Fans CSV Export, Live DoH Custom Domain Verification,
+  Explicit Sandbox/Live Billing, Gemini AI Guide, and Linktree Importer.
   """
   use Plug.Router
 
@@ -16,7 +17,7 @@ defmodule SwinkApi.Router do
     parsers: [:json],
     pass: ["application/json"],
     json_decoder: Jason,
-    length: 64_000
+    length: 1_800_000
   plug :dispatch
 
   @allowed_origins MapSet.new([
@@ -36,6 +37,7 @@ defmodule SwinkApi.Router do
       service: "swink-api",
       auth_ready: SwinkApi.GoogleAuth.configured?(),
       ai_key_ready: (System.get_env("GEMINI_API_KEY") || "") != "",
+      billing_mode: billing_mode(),
       domains: ["swink.my.id", "swink-ai.my.id", "swink-xrvlv.my.id"]
     })
   end
@@ -65,37 +67,35 @@ defmodule SwinkApi.Router do
     expected_state = Map.get(conn.req_cookies, "swink_oauth_state")
     secret = System.get_env("INTERNAL_SECRET") || ""
 
-    cond do
-      not is_binary(code) or state != expected_state or secret == "" ->
-        send_json(conn, 400, %{ok: false, error: "invalid_oauth_state"})
+    if not is_binary(code) or state != expected_state or secret == "" do
+      send_json(conn, 400, %{ok: false, error: "invalid_oauth_state"})
+    else
+      case SwinkApi.GoogleAuth.exchange_and_fetch_user(code) do
+        {:ok, claims} ->
+          token = SwinkApi.Session.sign(claims, secret)
+          origin = System.get_env("PUBLIC_ORIGIN") || "https://swink.my.id"
 
-      true ->
-        case SwinkApi.GoogleAuth.exchange_and_fetch_user(code) do
-          {:ok, claims} ->
-            token = SwinkApi.Session.sign(claims, secret)
-            origin = System.get_env("PUBLIC_ORIGIN") || "https://swink.my.id"
+          conn
+          |> delete_resp_cookie("swink_oauth_state")
+          |> put_resp_cookie(SwinkApi.Session.cookie_name(), token,
+            http_only: true,
+            secure: true,
+            same_site: "Lax",
+            max_age: 60 * 60 * 24 * 14
+          )
+          |> put_resp_header("location", "#{String.trim_trailing(origin, "/")}/dashboard?logged_in=1")
+          |> send_resp(302, "")
 
-            conn
-            |> delete_resp_cookie("swink_oauth_state")
-            |> put_resp_cookie(SwinkApi.Session.cookie_name(), token,
-              http_only: true,
-              secure: true,
-              same_site: "Lax",
-              max_age: 60 * 60 * 24 * 14
-            )
-            |> put_resp_header("location", "#{String.trim_trailing(origin, "/")}/studio?logged_in=1")
-            |> send_resp(302, "")
-
-          {:error, _} ->
-            send_json(conn, 401, %{ok: false, error: "oauth_exchange_failed"})
-        end
+        {:error, _} ->
+          send_json(conn, 401, %{ok: false, error: "oauth_exchange_failed"})
+      end
     end
   end
 
   get "/auth/me" do
     case current_user(conn) do
-      {:ok, user} -> send_json(conn, 200, %{authenticated: true, user: user})
-      :error -> send_json(conn, 200, %{authenticated: false})
+      {:ok, user} -> send_json(conn, 200, %{authenticated: true, user: user, billing_mode: billing_mode()})
+      :error -> send_json(conn, 200, %{authenticated: false, billing_mode: billing_mode()})
     end
   end
 
@@ -105,14 +105,26 @@ defmodule SwinkApi.Router do
     |> send_json(200, %{ok: true})
   end
 
-  # --- Zero-Touch Auto-Publish to Cloudflare Edge Worker ---
-  post "/api/pages/:slug/publish" do
-    secret = System.get_env("INTERNAL_SECRET") || ""
-    edge_origin = System.get_env("PUBLIC_ORIGIN") || "https://swink.my.id"
+  # --- Real-Time R2 Media Upload ---
+  post "/api/media/upload" do
+    with {:ok, _user} <- current_user(conn) do
+      payload =
+        Jason.encode!(%{
+          slug: Map.get(conn.body_params, "slug", "stage"),
+          kind: Map.get(conn.body_params, "kind", "avatar"),
+          dataUrl: Map.get(conn.body_params, "dataUrl", "")
+        })
 
+      edge_request(conn, :post, "/internal/media/upload", payload)
+    else
+      :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
+    end
+  end
+
+  # --- Zero-Touch Auto-Publish & Delete ---
+  post "/api/pages/:slug/publish" do
     with {:ok, user} <- current_user(conn),
          {:ok, clean_slug} <- SwinkApi.Domains.validate_slug(slug),
-         true <- secret != "",
          doc when is_map(doc) <- Map.get(conn.body_params, "doc") do
       plan = Map.get(user, "plan", "free")
       enforced = SwinkApi.Plans.enforce_on_doc(doc, plan)
@@ -125,23 +137,137 @@ defmodule SwinkApi.Router do
           doc: enforced
         })
 
-      url = SwinkApi.EdgeClient.publish_url(edge_origin, clean_slug)
-      headers = SwinkApi.EdgeClient.build_headers(secret, payload)
+      edge_request(conn, :post, "/internal/pages/#{URI.encode(clean_slug)}/publish", payload)
+    else
+      :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
+      {:error, reason} -> send_json(conn, 422, %{ok: false, error: reason})
+      _ -> send_json(conn, 400, %{ok: false, error: "invalid_publish_request"})
+    end
+  end
 
-      case Req.post(url, body: payload, headers: headers, receive_timeout: 12_000) do
-        {:ok, %Req.Response{status: status, body: resp_body}} when status in 200..299 ->
-          send_json(conn, 200, resp_body)
+  delete "/api/pages/:slug" do
+    with {:ok, user} <- current_user(conn),
+         {:ok, clean_slug} <- SwinkApi.Domains.validate_slug(slug) do
+      qs = "?email=#{URI.encode_www_form(user["email"])}"
+      edge_request(conn, :delete, "/internal/pages/#{URI.encode(clean_slug)}#{qs}", qs)
+    else
+      :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
+      {:error, reason} -> send_json(conn, 422, %{ok: false, error: reason})
+    end
+  end
 
-        {:ok, %Req.Response{status: status, body: resp_body}} ->
-          send_json(conn, status, %{ok: false, edge_error: resp_body})
+  # --- Real-Time Creator Dashboard & Fans CSV Export ---
+  get "/api/dashboard" do
+    with {:ok, user} <- current_user(conn) do
+      qs = "?email=#{URI.encode_www_form(user["email"])}"
 
-        {:error, _} ->
+      case call_edge(:get, "/internal/dashboard#{qs}", qs) do
+        {:ok, 200, body} when is_map(body) ->
+          send_json(conn, 200, Map.merge(body, %{"user" => user, "billing_mode" => billing_mode()}))
+
+        {:ok, status, body} ->
+          send_json(conn, status, body)
+
+        :error ->
+          send_json(conn, 502, %{ok: false, error: "edge_unreachable"})
+      end
+    else
+      :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
+    end
+  end
+
+  get "/api/fans/:slug/export.csv" do
+    with {:ok, user} <- current_user(conn),
+         {:ok, clean_slug} <- SwinkApi.Domains.validate_slug(slug) do
+      qs = "?email=#{URI.encode_www_form(user["email"])}"
+
+      case call_edge(:get, "/internal/fans/#{URI.encode(clean_slug)}#{qs}", qs) do
+        {:ok, 200, %{"fans" => fans}} when is_list(fans) ->
+          rows =
+            ["contact,created_at"] ++
+              Enum.map(fans, fn f ->
+                c = String.replace(to_string(f["contact"] || ""), "\"", "\"\"")
+                t = to_string(f["created_at"] || "")
+                "\"#{c}\",\"#{t}\""
+              end)
+
+          conn
+          |> put_resp_content_type("text/csv; charset=utf-8")
+          |> put_resp_header("content-disposition", "attachment; filename=\"swink-#{clean_slug}-fans.csv\"")
+          |> send_resp(200, Enum.join(rows, "\n"))
+
+        {:ok, status, body} ->
+          send_json(conn, status, body)
+
+        :error ->
           send_json(conn, 502, %{ok: false, error: "edge_unreachable"})
       end
     else
       :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
       {:error, reason} -> send_json(conn, 422, %{ok: false, error: reason})
-      _ -> send_json(conn, 400, %{ok: false, error: "invalid_publish_request"})
+    end
+  end
+
+  # --- Real-Time Custom Domain CNAME Verification (DoH) ---
+  post "/api/domains/verify" do
+    with {:ok, user} <- current_user(conn) do
+      payload =
+        Jason.encode!(%{
+          email: user["email"],
+          slug: Map.get(conn.body_params, "slug", ""),
+          hostname: Map.get(conn.body_params, "hostname", "")
+        })
+
+      edge_request(conn, :post, "/internal/domains/verify", payload)
+    else
+      :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
+    end
+  end
+
+  # --- Explicit Sandbox / Live Billing System ---
+  post "/api/billing/checkout" do
+    secret = System.get_env("INTERNAL_SECRET") || ""
+    plan = Map.get(conn.body_params, "plan", "xrv")
+
+    with {:ok, user} <- current_user(conn),
+         true <- plan in ["free", "xrv", "xlv"],
+         true <- secret != "" do
+      if billing_mode() == "live" do
+        gateway_url = System.get_env("PAYMENT_GATEWAY_URL") || ""
+
+        if gateway_url == "" do
+          send_json(conn, 503, %{ok: false, error: "payment_gateway_not_configured"})
+        else
+          send_json(conn, 200, %{ok: true, mode: "live", checkout_url: "#{gateway_url}?plan=#{plan}&email=#{URI.encode_www_form(user["email"])}"})
+        end
+      else
+        ref = "sbx-#{System.system_time(:second)}"
+        payload = Jason.encode!(%{email: user["email"], plan: plan, mode: "sandbox", ref: ref})
+
+        case call_edge(:post, "/internal/billing/upgrade", payload) do
+          {:ok, 200, body} ->
+            updated_user = Map.put(user, "plan", plan)
+            new_token = SwinkApi.Session.sign(updated_user, secret)
+
+            conn
+            |> put_resp_cookie(SwinkApi.Session.cookie_name(), new_token,
+              http_only: true,
+              secure: true,
+              same_site: "Lax",
+              max_age: 60 * 60 * 24 * 14
+            )
+            |> send_json(200, Map.merge(body, %{"ref" => ref, "mode" => "sandbox"}))
+
+          {:ok, status, body} ->
+            send_json(conn, status, body)
+
+          :error ->
+            send_json(conn, 502, %{ok: false, error: "edge_unreachable"})
+        end
+      end
+    else
+      :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
+      _ -> send_json(conn, 400, %{ok: false, error: "invalid_plan"})
     end
   end
 
@@ -178,6 +304,34 @@ defmodule SwinkApi.Router do
 
   match _ do
     send_json(conn, 404, %{error: "not_found"})
+  end
+
+  defp billing_mode do
+    if System.get_env("BILLING_MODE") == "live", do: "live", else: "sandbox"
+  end
+
+  defp call_edge(method, path, sign_body) do
+    secret = System.get_env("INTERNAL_SECRET") || ""
+    edge_origin = System.get_env("PUBLIC_ORIGIN") || "https://swink.my.id"
+    url = "#{String.trim_trailing(edge_origin, "/")}#{path}"
+    headers = SwinkApi.EdgeClient.build_headers(secret, sign_body)
+
+    opts =
+      if method in [:get, :delete],
+        do: [method: method, url: url, headers: headers, receive_timeout: 12_000],
+        else: [method: method, url: url, headers: headers, body: sign_body, receive_timeout: 12_000]
+
+    case Req.request(opts) do
+      {:ok, %Req.Response{status: status, body: resp_body}} -> {:ok, status, resp_body}
+      {:error, _} -> :error
+    end
+  end
+
+  defp edge_request(conn, method, path, sign_body) do
+    case call_edge(method, path, sign_body) do
+      {:ok, status, body} -> send_json(conn, status, body)
+      :error -> send_json(conn, 502, %{ok: false, error: "edge_unreachable"})
+    end
   end
 
   defp current_user(conn) do
@@ -222,7 +376,7 @@ defmodule SwinkApi.Router do
       conn
       |> put_resp_header("access-control-allow-origin", origin)
       |> put_resp_header("access-control-allow-credentials", "true")
-      |> put_resp_header("access-control-allow-methods", "GET, POST, OPTIONS")
+      |> put_resp_header("access-control-allow-methods", "GET, POST, DELETE, OPTIONS")
       |> put_resp_header("access-control-allow-headers", "content-type")
       |> put_resp_header("vary", "origin")
     else

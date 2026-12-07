@@ -47,7 +47,7 @@ function formatShortDate(iso: string): { day: string; month: string } {
   };
 }
 
-export function renderBlock(block: Block, nowMs: number = Date.now()): string {
+export function renderBlock(block: Block, nowMs: number = Date.now(), slug: string = "", origin: string = ""): string {
   const e = escapeHtml;
   switch (block.type) {
     case "links": {
@@ -117,7 +117,7 @@ export function renderBlock(block: Block, nowMs: number = Date.now()): string {
       }</section>`;
 
     case "signup":
-      return `<section class="blk"><div class="card"><i>${block.channel === "whatsapp" ? "💬" : "✉️"}</i><div><b>${e(block.label)}</b><small>Daftar via ${e(block.channel)}</small></div></div></section>`;
+      return `<section class="blk"><form class="lead" method="post" action="${e(origin)}/api/fans/${e(slug)}"><b>${e(block.label)}</b><input name="contact" required maxlength="120" placeholder="${block.channel === "whatsapp" ? "Nomor WhatsApp kamu" : "Email kamu"}"><button class="pb" type="submit" style="border:0;width:100%;cursor:pointer">Daftar</button></form></section>`;
 
     case "media-kit":
       return `<section class="blk"><a class="pb" href="${e(block.contactUrl)}" rel="ugc nofollow noopener">${e(block.contactLabel)}</a>${
@@ -125,6 +125,32 @@ export function renderBlock(block: Block, nowMs: number = Date.now()): string {
           ? `<a class="pb o" href="${e(block.pdfUrl)}" rel="ugc nofollow noopener">Unduh Media Kit (PDF)</a>`
           : ""
       }</section>`;
+
+    case "landing": {
+      const items = block.items || [];
+      const c1 = items[0] || { title: block.title || "Penawaran Utama", desc: "" };
+      const c2 = items[1] || { title: "Mulai Sekarang", desc: "" };
+      const c3 = items[2] || { title: "Pelajari", desc: "" };
+      if (block.variant === "lp-hero") {
+        return `<section class="blk lp"><h2>${e(block.title || c1.title)}</h2>${c1.desc ? `<p class="lpp">${e(c1.desc)}</p>` : ""}<div class="lprow"><a class="pb" href="#kontak">${e(c2.title)}</a><a class="pb o" href="#faq">${e(c3.title)}</a></div></section>`;
+      }
+      if (block.variant === "lp-faq") {
+        return `<section class="blk" id="faq"><h2>${e(block.title || "FAQ")}</h2>${items
+          .map((it, i) => `<details class="card faq"${i === 0 ? " open" : ""}><summary>${e(it.title)}</summary>${it.desc ? `<small>${e(it.desc)}</small>` : ""}</details>`)
+          .join("")}</section>`;
+      }
+      if (block.variant === "lp-pricing") {
+        return `<section class="blk"><h2>${e(block.title || "Paket & Harga")}</h2>${items
+          .map((it, i) => `<div class="card${i === 1 ? " pop" : ""}"><div><b>${e(it.title)}</b>${it.desc ? `<small>${e(it.desc)}</small>` : ""}</div></div>`)
+          .join("")}</section>`;
+      }
+      if (block.variant === "lp-testi") {
+        return `<section class="blk"><h2>${e(block.title || "Testimoni")}</h2>${items
+          .map((it) => `<div class="card"><div><small style="color:#ffd23f">★★★★★</small><small>“${e(it.desc || "")}”</small><b>— ${e(it.title)}</b></div></div>`)
+          .join("")}</section>`;
+      }
+      return `<section class="blk" id="kontak"><form class="lead" method="post" action="${e(origin)}/api/fans/${e(slug)}"><b>${e(block.title || c1.title)}</b>${c1.desc ? `<small>${e(c1.desc)}</small>` : ""}<input name="contact" required maxlength="120" placeholder="Email atau WhatsApp aktif"><button class="pb" type="submit" style="border:0;width:100%;cursor:pointer">${e(c2.title || "Kirim")}</button></form></section>`;
+    }
   }
 }
 
@@ -132,7 +158,17 @@ const PUBLIC_PAGE_CSS = `
 :root{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}
 body{margin:0;min-height:100svh;background:var(--tb);color:var(--ti);font-family:var(--tf,system-ui,-apple-system,sans-serif);line-height:1.5;display:flex;justify-content:center}
 main{width:100%;max-width:460px;padding:36px 18px 48px;text-align:center}
-.av{width:84px;height:84px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:36px;background:var(--ta);color:var(--tai)}
+.av{width:84px;height:84px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:36px;background:var(--ta);color:var(--tai);overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.cov{height:128px;margin:-36px -18px -42px;background-size:cover;background-position:center;border-radius:0 0 22px 22px}
+.srow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 18px}
+.srow a{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,var(--ti) 26%,transparent)}
+.lpp{margin:0 0 12px;font-size:14px;opacity:.85}
+.lprow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.faq{display:block}.faq summary{cursor:pointer;font-weight:700}.faq small{margin-top:6px}
+.pop{border-color:var(--ta)}
+.lead{display:grid;gap:8px;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ti) 24%,transparent);background:color-mix(in srgb,var(--ti) 7%,transparent)}
+.lead input{padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ti) 28%,transparent);background:transparent;color:inherit;font:inherit}
 h1{margin:0 0 6px;font-size:26px;letter-spacing:-.4px}
 .bio{margin:0 0 22px;font-size:15px;opacity:.85}
 .blk{margin:0 0 18px;text-align:left}
@@ -199,7 +235,17 @@ export function renderPublicPage(
     ]
   };
 
-  const blocksHtml = doc.blocks.map((b) => renderBlock(b, nowMs)).join("");
+  const blocksHtml = doc.blocks.map((b) => renderBlock(b, nowMs, slug, origin)).join("");
+  const coverHtml = doc.profile.coverAssetId
+    ? `<div class="cov" style="background-image:url('${e(origin)}/media/${e(doc.profile.coverAssetId)}')"></div>`
+    : "";
+  const avHtml = doc.profile.avatarAssetId
+    ? `<div class="av"><img src="${e(origin)}/media/${e(doc.profile.avatarAssetId)}" alt="${name}"></div>`
+    : `<div class="av" aria-hidden="true">${NICHE_EMOJI[doc.niche]}</div>`;
+  const socials = Object.entries(doc.profile.socials ?? {}).filter(([, u]) => typeof u === "string" && u.startsWith("https://"));
+  const socialHtml = socials.length
+    ? `<div class="srow">${socials.map(([k, u]) => `<a href="${e(u)}" rel="ugc nofollow noopener">${e(k.toUpperCase())}</a>`).join("")}</div>`
+    : "";
 
   return `<!doctype html>
 <html lang="id" style="${themeStyle}"${doc.theme.lite ? ' class="lite"' : ""}>
@@ -219,9 +265,11 @@ ${doc.seo?.indexable ? "" : '<meta name="robots" content="noindex">'}
 </head>
 <body>
 <main>
-  <div class="av" aria-hidden="true">${NICHE_EMOJI[doc.niche]}</div>
+  ${coverHtml}
+  ${avHtml}
   <h1>${name}</h1>
   ${bio ? `<p class="bio">${bio}</p>` : ""}
+  ${socialHtml}
   ${blocksHtml}
   <footer><a href="${e(origin)}">swink.my.id/${e(slug)}</a> · <a href="${e(origin)}/lapor?slug=${e(slug)}">Laporkan halaman</a></footer>
 </main>

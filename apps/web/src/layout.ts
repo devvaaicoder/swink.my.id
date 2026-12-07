@@ -27,6 +27,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: IconName; c1: string
   { href: "/", label: "Beranda", icon: "home", c1: "#ff3e8a", c2: "#8b5cf6" },
   { href: "/template", label: "Panggung Template", icon: "layers", c1: "#8b5cf6", c2: "#22d3ee" },
   { href: "/studio", label: "Studio Editor", icon: "sliders", c1: "#22d3ee", c2: "#10b981" },
+  { href: "/dashboard", label: "Dashboard Kreator", icon: "gem", c1: "#10b981", c2: "#22d3ee" },
   { href: "/fitur", label: "Fitur & Status", icon: "bolt", c1: "#f59e0b", c2: "#ff3e8a" },
   { href: "/artikel", label: "Cerita & Banding", icon: "book", c1: "#ec4899", c2: "#fb923c" },
   { href: "/harga", label: "Paket & Harga", icon: "gem", c1: "#6366f1", c2: "#ec4899" },

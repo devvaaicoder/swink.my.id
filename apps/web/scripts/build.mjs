@@ -50,7 +50,7 @@ const indexableUrls = pages
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${indexableUrls}</urlset>\n`;
 writeFileSync(join(distDir, "sitemap-marketing.xml"), sitemap, "utf8");
 
-const robots = `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /lapor\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
+const robots = `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /dashboard\nDisallow: /lapor\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
 writeFileSync(join(distDir, "robots.txt"), robots, "utf8");
 
 // Emit stage data for instant homepage stage switching (no duplicated templates in client.js)

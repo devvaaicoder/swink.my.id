@@ -14,10 +14,11 @@ export interface Env {
 const RESERVED = new Set([
   "admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar",
   "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "panduan",
-  "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname"
+  "dashboard", "media", "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname"
 ]);
 const SHARD_SIZE = 10000;
 const SLUG = /^[a-z0-9-]{3,24}$/;
+const HOST_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.[a-z0-9-]{1,63})+$/;
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -36,14 +37,24 @@ export default {
     // Support Domain 2: swink-xrvlv.my.id -> Pro (xrv/xlv) creator stage route
     if (host === proHost) {
       const proSlug = path.slice(1).toLowerCase();
-      if (SLUG.test(proSlug) && !RESERVED.has(proSlug)) return creatorPage(proSlug, req, env, ctx);
+      if (SLUG.test(proSlug) && !RESERVED.has(proSlug)) return withSecurityHeaders(await creatorPage(proSlug, req, env, ctx));
       return Response.redirect(`${env.PUBLIC_ORIGIN}/harga`, 302);
     }
 
-    // Internal zero-touch auto-publish endpoint called by Phoenix API (HMAC-SHA256 signed)
-    const pubMatch = path.match(/^\/internal\/pages\/([a-z0-9-]{3,24})\/publish$/);
-    if (req.method === "POST" && pubMatch) {
-      return handleInternalPublish(pubMatch[1]!, req, env, ctx);
+    // --- Internal HMAC-signed API endpoints (called by Elixir swink-api) ---
+    if (path.startsWith("/internal/")) {
+      return handleInternalRoute(path, url, req, env, ctx);
+    }
+
+    // Public R2 media serving: GET /media/{key}
+    if (req.method === "GET" && path.startsWith("/media/")) {
+      return handleMediaGet(path.slice("/media/".length), env);
+    }
+
+    // Public fan/lead capture: POST /api/fans/:slug
+    const fanMatch = path.match(/^\/api\/fans\/([a-z0-9-]{3,24})$/);
+    if (req.method === "POST" && fanMatch) {
+      return withSecurityHeaders(await handleFanCapture(fanMatch[1]!, req, env));
     }
 
     // Domain Path 1B: Hosted subdomain ({slug}.swink.my.id -> 301 canonical)
@@ -56,12 +67,12 @@ export default {
 
     // Domain Path 2: Custom domain (namamu.com -> active custom_domains lookup)
     if (host !== rootHost && !host.endsWith(`.${rootHost}`)) {
-      return customDomainPage(host, req, env, ctx);
+      return withSecurityHeaders(await customDomainPage(host, req, env, ctx));
     }
 
     if (path === "/robots.txt") {
       return text(
-        `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /lapor\n\nSitemap: ${env.PUBLIC_ORIGIN}/sitemap.xml\n`,
+        `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /dashboard\nDisallow: /lapor\n\nSitemap: ${env.PUBLIC_ORIGIN}/sitemap.xml\n`,
         "text/plain"
       );
     }
@@ -75,7 +86,7 @@ export default {
       return withSecurityHeaders(await handleTrackClick(clickMatch[1]!, clickMatch[2]!, env));
     }
 
-    // 7-day aggregate click analytics for Studio (free: total; xrv/xlv: per-block breakdown)
+    // 7-day aggregate click analytics for Studio
     const statsMatch = path.match(/^\/api\/stats\/([a-z0-9-]{3,24})$/);
     if (req.method === "GET" && statsMatch) {
       return withSecurityHeaders(await handlePageStats(statsMatch[1]!, env));
@@ -85,7 +96,7 @@ export default {
     const slug = path.slice(1).toLowerCase();
     if (SLUG.test(slug) && !RESERVED.has(slug)) return withSecurityHeaders(await creatorPage(slug, req, env, ctx));
 
-    // Serve static marketing, Studio, guide, and preview assets directly from Workers Static Assets
+    // Serve static marketing, Studio, Dashboard, guide, and preview assets from Workers Static Assets
     if (env.STATIC_ASSETS && !path.startsWith("/api/") && !path.startsWith("/auth/") && !path.startsWith("/ai")) {
       const staticRes = await env.STATIC_ASSETS.fetch(req);
       if (staticRes.status !== 404) return withSecurityHeaders(staticRes);
@@ -119,6 +130,247 @@ async function verifyHmac(secret: string, ts: string, body: string, sigHex: stri
   return diff === 0;
 }
 
+async function handleInternalRoute(path: string, url: URL, req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  if (!env.INTERNAL_SECRET) return Response.json({ error: "not_configured" }, { status: 503 });
+  const body = req.method === "GET" || req.method === "DELETE" ? url.search : await req.text();
+  const ts = req.headers.get("x-swink-ts") || "";
+  const sig = req.headers.get("x-swink-sig") || "";
+  if (!(await verifyHmac(env.INTERNAL_SECRET, ts, body, sig))) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const pubMatch = path.match(/^\/internal\/pages\/([a-z0-9-]{3,24})\/publish$/);
+  if (req.method === "POST" && pubMatch) return handleInternalPublish(pubMatch[1]!, body, env, ctx);
+
+  const delMatch = path.match(/^\/internal\/pages\/([a-z0-9-]{3,24})$/);
+  if (req.method === "DELETE" && delMatch) return handleInternalDelete(delMatch[1]!, url.searchParams.get("email") || "", env, ctx);
+
+  if (req.method === "POST" && path === "/internal/media/upload") return handleInternalMediaUpload(body, env);
+  if (req.method === "GET" && path === "/internal/dashboard") return handleInternalDashboard(url.searchParams.get("email") || "", env);
+
+  const fansMatch = path.match(/^\/internal\/fans\/([a-z0-9-]{3,24})$/);
+  if (req.method === "GET" && fansMatch) return handleInternalFans(fansMatch[1]!, url.searchParams.get("email") || "", env);
+
+  if (req.method === "POST" && path === "/internal/domains/verify") return handleInternalDomainVerify(body, env);
+  if (req.method === "POST" && path === "/internal/billing/upgrade") return handleInternalBillingUpgrade(body, env);
+
+  return Response.json({ error: "not_found" }, { status: 404 });
+}
+
+async function resolveUser(env: Env, email: string, googleSub?: string): Promise<{ id: number; plan: string } | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return null;
+  await env.DB.prepare("INSERT OR IGNORE INTO users (email, google_sub, plan) VALUES (?, ?, 'free')")
+    .bind(cleanEmail, googleSub || null)
+    .run();
+  return env.DB.prepare("SELECT id, plan FROM users WHERE email = ?").bind(cleanEmail).first<{ id: number; plan: string }>();
+}
+
+async function handleInternalPublish(slug: string, body: string, env: Env, ctx: ExecutionContext): Promise<Response> {
+  if (RESERVED.has(slug)) return Response.json({ error: "reserved_slug" }, { status: 400 });
+  let payload: { userId?: number; email?: string; googleSub?: string; plan?: string; doc?: unknown };
+  try {
+    payload = JSON.parse(body) as typeof payload;
+  } catch {
+    return Response.json({ error: "invalid_json" }, { status: 400 });
+  }
+  if (!validatePageDoc(payload.doc)) return Response.json({ error: "invalid_page_doc" }, { status: 422 });
+
+  const user = payload.email ? await resolveUser(env, payload.email, payload.googleSub) : null;
+  const resolvedUserId = user?.id ?? payload.userId;
+  if (!resolvedUserId) return Response.json({ error: "missing_user" }, { status: 401 });
+
+  const dbPlan = user?.plan ?? payload.plan ?? "free";
+  const plan: PlanId = dbPlan === "xrv" || dbPlan === "xlv" ? dbPlan : "free";
+  const planCheck = enforcePlanOnDoc(payload.doc, plan);
+  if (!planCheck.ok) return Response.json({ error: "plan_limit_exceeded", reasons: planCheck.reasons }, { status: 403 });
+
+  const doc = payload.doc;
+  const isIndexable = doc.seo?.indexable ? 1 : 0;
+  await env.DB.prepare(
+    `INSERT INTO pages (user_id, slug, niche, doc, status, is_indexable, updated_at)
+     VALUES (?, ?, ?, ?, 'published', ?, datetime('now'))
+     ON CONFLICT(slug) DO UPDATE SET
+       niche = excluded.niche, doc = excluded.doc, status = 'published',
+       is_indexable = excluded.is_indexable, updated_at = datetime('now')
+     WHERE pages.user_id = excluded.user_id`
+  )
+    .bind(resolvedUserId, slug, doc.niche, JSON.stringify(doc), isIndexable)
+    .run();
+
+  ctx.waitUntil(caches.default.delete(new Request(`${env.PUBLIC_ORIGIN}/${slug}`)));
+  return Response.json({ ok: true, slug, plan, url: `${env.PUBLIC_ORIGIN}/${slug}`, subdomain: `https://${slug}.${new URL(env.PUBLIC_ORIGIN).hostname}` });
+}
+
+async function handleInternalMediaUpload(body: string, env: Env): Promise<Response> {
+  let payload: { slug?: string; kind?: string; dataUrl?: string };
+  try {
+    payload = JSON.parse(body) as typeof payload;
+  } catch {
+    return Response.json({ error: "invalid_json" }, { status: 400 });
+  }
+  const slug = (payload.slug || "stage").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "stage";
+  const kind = payload.kind === "cover" || payload.kind === "tile" ? payload.kind : "avatar";
+  const match = (payload.dataUrl || "").match(/^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return Response.json({ error: "invalid_image_data" }, { status: 400 });
+
+  const contentType = match[1]!;
+  const binStr = atob(match[2]!);
+  if (binStr.length > 1_200_000) return Response.json({ error: "file_too_large" }, { status: 413 });
+  const bytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+
+  const ext = contentType === "image/png" ? "png" : contentType === "image/jpeg" ? "jpg" : "webp";
+  const key = `${slug}/${kind}-${Date.now()}.${ext}`;
+  await env.ASSETS.put(key, bytes, { httpMetadata: { contentType, cacheControl: "public, max-age=31536000, immutable" } });
+  return Response.json({ ok: true, key, url: `${env.PUBLIC_ORIGIN}/media/${key}`, bytes: bytes.length });
+}
+
+async function handleMediaGet(key: string, env: Env): Promise<Response> {
+  if (!/^[a-z0-9-]{1,24}\/[a-z0-9-]{1,40}\.(webp|png|jpg)$/.test(key)) {
+    return new Response("Not found", { status: 404 });
+  }
+  const obj = await env.ASSETS.get(key);
+  if (!obj) return new Response("Not found", { status: 404 });
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set("cache-control", "public, max-age=31536000, immutable");
+  headers.set("x-content-type-options", "nosniff");
+  return new Response(obj.body, { headers });
+}
+
+async function handleFanCapture(slug: string, req: Request, env: Env): Promise<Response> {
+  const page = await env.DB.prepare("SELECT id FROM pages WHERE slug = ? AND status = 'published'")
+    .bind(slug)
+    .first<{ id: number }>();
+  if (!page) return Response.json({ ok: false, error: "page_not_found" }, { status: 404 });
+
+  let contact = "";
+  const ct = req.headers.get("content-type") || "";
+  if (ct.includes("application/json")) {
+    const j = (await req.json().catch(() => ({}))) as { contact?: string };
+    contact = String(j.contact || "").trim().slice(0, 120);
+  } else {
+    const fd = await req.formData().catch(() => null);
+    contact = String(fd?.get("contact") || "").trim().slice(0, 120);
+  }
+  if (contact.length < 4) return Response.json({ ok: false, error: "invalid_contact" }, { status: 400 });
+
+  await env.DB.prepare("INSERT INTO fans (page_id, contact) VALUES (?, ?)").bind(page.id, contact).run();
+  if (!ct.includes("application/json")) {
+    return new Response(
+      `<!doctype html><html lang="id"><body style="font-family:system-ui;background:#0b0720;color:#fff;display:grid;place-items:center;min-height:100vh;text-align:center"><div><h2>Tercatat!</h2><p>Kontakmu tersimpan privat untuk pemilik panggung <b>swink.my.id/${slug}</b>.</p><a href="/${slug}" style="color:#22d3ee">← Kembali ke panggung</a></div></body></html>`,
+      { headers: { "content-type": "text/html; charset=utf-8" } }
+    );
+  }
+  return Response.json({ ok: true });
+}
+
+async function handleInternalDashboard(email: string, env: Env): Promise<Response> {
+  const user = await resolveUser(env, email);
+  if (!user) return Response.json({ ok: false, error: "missing_user" }, { status: 401 });
+
+  const { results: pages } = await env.DB.prepare(
+    `SELECT p.id, p.slug, p.niche, p.status, p.is_indexable, p.updated_at,
+            COALESCE((SELECT SUM(n) FROM link_clicks c WHERE c.page_id = p.id AND c.day >= date('now', '-6 days')), 0) AS clicks7d,
+            COALESCE((SELECT COUNT(*) FROM fans f WHERE f.page_id = p.id), 0) AS fansCount
+     FROM pages p WHERE p.user_id = ? AND p.status != 'deleted' ORDER BY p.updated_at DESC`
+  )
+    .bind(user.id)
+    .all();
+
+  const { results: domains } = await env.DB.prepare(
+    `SELECT d.hostname, d.cname_target, d.status, d.verified_at, p.slug
+     FROM custom_domains d JOIN pages p ON p.id = d.page_id WHERE p.user_id = ? ORDER BY d.created_at DESC`
+  )
+    .bind(user.id)
+    .all();
+
+  return Response.json({ ok: true, plan: user.plan, pages, domains });
+}
+
+async function handleInternalFans(slug: string, email: string, env: Env): Promise<Response> {
+  const user = await resolveUser(env, email);
+  if (!user) return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  const page = await env.DB.prepare("SELECT id FROM pages WHERE slug = ? AND user_id = ?").bind(slug, user.id).first<{ id: number }>();
+  if (!page) return Response.json({ ok: false, error: "not_found" }, { status: 404 });
+  const { results } = await env.DB.prepare("SELECT contact, created_at FROM fans WHERE page_id = ? ORDER BY id DESC LIMIT 2000").bind(page.id).all();
+  return Response.json({ ok: true, fans: results });
+}
+
+async function handleInternalDelete(slug: string, email: string, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const user = await resolveUser(env, email);
+  if (!user) return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  await env.DB.prepare("UPDATE pages SET status = 'deleted', updated_at = datetime('now') WHERE slug = ? AND user_id = ?").bind(slug, user.id).run();
+  ctx.waitUntil(caches.default.delete(new Request(`${env.PUBLIC_ORIGIN}/${slug}`)));
+  return Response.json({ ok: true, slug });
+}
+
+async function handleInternalDomainVerify(body: string, env: Env): Promise<Response> {
+  let payload: { email?: string; slug?: string; hostname?: string };
+  try {
+    payload = JSON.parse(body) as typeof payload;
+  } catch {
+    return Response.json({ error: "invalid_json" }, { status: 400 });
+  }
+  const user = payload.email ? await resolveUser(env, payload.email) : null;
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  if (user.plan !== "xrv" && user.plan !== "xlv") return Response.json({ error: "plan_required" }, { status: 403 });
+
+  const hostname = (payload.hostname || "").trim().toLowerCase();
+  if (!HOST_RE.test(hostname) || hostname.endsWith("swink.my.id")) {
+    return Response.json({ error: "invalid_hostname" }, { status: 422 });
+  }
+  const page = await env.DB.prepare("SELECT id FROM pages WHERE slug = ? AND user_id = ? AND status = 'published'")
+    .bind(payload.slug || "", user.id)
+    .first<{ id: number }>();
+  if (!page) return Response.json({ error: "page_not_found" }, { status: 404 });
+
+  // REAL live DNS-over-HTTPS CNAME verification
+  let matched = false;
+  let observed: string[] = [];
+  try {
+    const doh = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(hostname)}&type=CNAME`, {
+      headers: { accept: "application/dns-json" }
+    });
+    const ans = (await doh.json()) as { Answer?: Array<{ data?: string }> };
+    observed = (ans.Answer || []).map((a) => String(a.data || "").replace(/\.$/, "").toLowerCase());
+    matched = observed.some((d) => d === "cname.swink.my.id" || d === "swink.my.id");
+  } catch {
+    matched = false;
+  }
+
+  const status = matched ? "active" : "pending_dns";
+  await env.DB.prepare(
+    `INSERT INTO custom_domains (hostname, page_id, cname_target, status, verified_at)
+     VALUES (?, ?, 'cname.swink.my.id', ?, CASE WHEN ? = 'active' THEN datetime('now') ELSE NULL END)
+     ON CONFLICT(hostname) DO UPDATE SET page_id = excluded.page_id, status = excluded.status, verified_at = excluded.verified_at`
+  )
+    .bind(hostname, page.id, status, status)
+    .run();
+
+  return Response.json({ ok: true, hostname, status, cnameTarget: "cname.swink.my.id", observedCnames: observed });
+}
+
+async function handleInternalBillingUpgrade(body: string, env: Env): Promise<Response> {
+  let payload: { email?: string; plan?: string; mode?: string; ref?: string };
+  try {
+    payload = JSON.parse(body) as typeof payload;
+  } catch {
+    return Response.json({ error: "invalid_json" }, { status: 400 });
+  }
+  const user = payload.email ? await resolveUser(env, payload.email) : null;
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const nextPlan: PlanId = payload.plan === "xlv" ? "xlv" : payload.plan === "xrv" ? "xrv" : "free";
+  const mode = payload.mode === "live" ? "live" : "sandbox";
+
+  await env.DB.prepare("UPDATE users SET plan = ? WHERE id = ?").bind(nextPlan, user.id).run();
+  await env.DB.prepare("INSERT INTO plan_events (user_id, from_plan, to_plan, source, note) VALUES (?, ?, ?, ?, ?)")
+    .bind(user.id, user.plan, nextPlan, mode, payload.ref || `upgrade-${mode}`)
+    .run();
+  return Response.json({ ok: true, plan: nextPlan, mode });
+}
+
 async function handleTrackClick(slug: string, blockId: string, env: Env): Promise<Response> {
   const row = await env.DB.prepare("SELECT id FROM pages WHERE slug = ? AND status = 'published'")
     .bind(slug)
@@ -150,14 +402,7 @@ async function handlePageStats(slug: string, env: Env): Promise<Response> {
 
   const total7d = results.reduce((sum, r) => sum + Number(r.clicks || 0), 0);
   const isPaid = page.plan === "xrv" || page.plan === "xlv";
-  return Response.json({
-    ok: true,
-    slug,
-    plan: page.plan,
-    total7d,
-    byBlock: isPaid ? results : [],
-    breakdownLocked: !isPaid
-  });
+  return Response.json({ ok: true, slug, plan: page.plan, total7d, byBlock: isPaid ? results : [], breakdownLocked: !isPaid });
 }
 
 function withSecurityHeaders(res: Response): Response {
@@ -168,73 +413,6 @@ function withSecurityHeaders(res: Response): Response {
   headers.set("referrer-policy", "strict-origin-when-cross-origin");
   headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
-}
-
-async function handleInternalPublish(slug: string, req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  if (RESERVED.has(slug)) return Response.json({ error: "reserved_slug" }, { status: 400 });
-  if (!env.INTERNAL_SECRET) return Response.json({ error: "not_configured" }, { status: 503 });
-
-  const body = await req.text();
-  const ts = req.headers.get("x-swink-ts") || "";
-  const sig = req.headers.get("x-swink-sig") || "";
-  if (!(await verifyHmac(env.INTERNAL_SECRET, ts, body, sig))) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-
-  let payload: { userId?: number; email?: string; googleSub?: string; plan?: string; doc?: unknown };
-  try {
-    payload = JSON.parse(body) as { userId?: number; email?: string; googleSub?: string; plan?: string; doc?: unknown };
-  } catch {
-    return Response.json({ error: "invalid_json" }, { status: 400 });
-  }
-  if (!validatePageDoc(payload.doc)) {
-    return Response.json({ error: "invalid_page_doc" }, { status: 422 });
-  }
-
-  let resolvedUserId = payload.userId;
-  if (!resolvedUserId && payload.email) {
-    const cleanEmail = payload.email.trim().toLowerCase();
-    await env.DB.prepare(
-      "INSERT OR IGNORE INTO users (email, google_sub, plan) VALUES (?, ?, 'free')"
-    )
-      .bind(cleanEmail, payload.googleSub || null)
-      .run();
-    const u = await env.DB.prepare("SELECT id, plan FROM users WHERE email = ?")
-      .bind(cleanEmail)
-      .first<{ id: number; plan: string }>();
-    if (u) {
-      resolvedUserId = u.id;
-      if (!payload.plan) payload.plan = u.plan;
-    }
-  }
-  if (!resolvedUserId) {
-    return Response.json({ error: "missing_user" }, { status: 401 });
-  }
-
-  const plan: PlanId = payload.plan === "xrv" || payload.plan === "xlv" ? payload.plan : "free";
-  const planCheck = enforcePlanOnDoc(payload.doc, plan);
-  if (!planCheck.ok) {
-    return Response.json({ error: "plan_limit_exceeded", reasons: planCheck.reasons }, { status: 403 });
-  }
-  const doc = payload.doc;
-  const isIndexable = doc.seo?.indexable ? 1 : 0;
-
-  await env.DB.prepare(
-    `INSERT INTO pages (user_id, slug, niche, doc, status, is_indexable, updated_at)
-     VALUES (?, ?, ?, ?, 'published', ?, datetime('now'))
-     ON CONFLICT(slug) DO UPDATE SET
-       niche = excluded.niche,
-       doc = excluded.doc,
-       status = 'published',
-       is_indexable = excluded.is_indexable,
-       updated_at = datetime('now')
-     WHERE pages.user_id = excluded.user_id`
-  )
-    .bind(resolvedUserId, slug, doc.niche, JSON.stringify(doc), isIndexable)
-    .run();
-
-  ctx.waitUntil(caches.default.delete(new Request(`${env.PUBLIC_ORIGIN}/${slug}`)));
-  return Response.json({ ok: true, slug, url: `${env.PUBLIC_ORIGIN}/${slug}`, subdomain: `https://${slug}.${new URL(env.PUBLIC_ORIGIN).hostname}` });
 }
 
 async function customDomainPage(host: string, req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -267,9 +445,7 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
   } catch {
     return new Response("Dokumen halaman rusak", { status: 500 });
   }
-  if (!validatePageDoc(parsed)) {
-    return new Response("Dokumen halaman tidak valid", { status: 500 });
-  }
+  if (!validatePageDoc(parsed)) return new Response("Dokumen halaman tidak valid", { status: 500 });
 
   const plan: PlanId = row.plan === "xrv" || row.plan === "xlv" ? row.plan : "free";
   const html = renderPublicPage(parsed, slug, env.PUBLIC_ORIGIN, { plan });
@@ -277,7 +453,7 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=60, s-maxage=3600",
-      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https:; frame-ancestors 'none'",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https:; form-action 'self'; frame-ancestors 'none'",
       ...(row.is_indexable ? {} : { "x-robots-tag": "noindex" }),
     },
   });

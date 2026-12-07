@@ -18,6 +18,7 @@ const EXPECTED_ROUTES = [
   "/template/gaming",
   "/fitur",
   "/studio",
+  "/dashboard",
   "/panduan",
   "/artikel",
   "/harga",
@@ -44,7 +45,7 @@ test("R1.1 + R1.3: all routes exist with SSR content and SEO meta", () => {
     assert.match(html, /<meta property="og:image" content="https:\/\/swink\.my\.id\/og-image\.png">/, `${route} missing og:image`);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, `${route} missing twitter:card`);
     assert.match(html, /<link rel="icon" href="\/favicon\.svg"/, `${route} missing favicon.svg`);
-    if (route === "/daftar" || route === "/studio" || route === "/lapor") {
+    if (route === "/daftar" || route === "/studio" || route === "/dashboard" || route === "/lapor") {
       assert.match(html, /<meta name="robots" content="noindex">/, `${route} must be noindex`);
     } else {
       assert.doesNotMatch(html, /<meta name="robots" content="noindex">/, `${route} should be indexable`);
