@@ -156,6 +156,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
           <div class="ft-social">
             <a class="act-btn" href="https://instagram.com/swink.my.id" target="_blank" rel="noopener noreferrer">${iconSvg("instagram")}<span>@swink.my.id</span></a>
             <button type="button" class="act-btn" id="replayStoryBtn">Putar ulang scrollytelling</button>
+            <button type="button" class="act-btn" id="cookieSettingsBtn">Pengaturan Cookie</button>
           </div>
         </div>
         <nav class="ft-col" aria-label="Navigasi utama footer">
@@ -192,6 +193,16 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
     </footer>
   </div>
 </div>
+<aside class="ck-banner" id="cookieBanner" role="dialog" aria-label="Pemberitahuan cookie dan privasi" hidden>
+  <div class="ck-body">
+    <b>🔒 Privasi Jujur &amp; Penggunaan Cookie</b>
+    <p>Swink <b>tidak</b> memakai cookie iklan atau pelacak lintas situs. Kami hanya menggunakan cookie esensial (<code>swink_session</code> untuk sesi login Google) dan cookie fungsional ringan (<code>swink_seen_story</code> agar animasi perkenalan hanya tampil di kunjungan pertama). <a href="/privasi">Baca Kebijakan Privasi</a>.</p>
+  </div>
+  <div class="ck-actions">
+    <button type="button" class="act-btn btn-cancel" id="ckRejectBtn">Esensial Saja</button>
+    <button type="button" class="btn" id="ckAcceptBtn" style="padding:8px 15px;font-size:13px">Terima &amp; Lanjut</button>
+  </div>
+</aside>
 <script src="/client.js" defer></script>
 </body>
 </html>`;

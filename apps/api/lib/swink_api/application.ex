@@ -4,6 +4,7 @@ defmodule SwinkApi.Application do
 
   @impl true
   def start(_type, _args) do
+    SwinkApi.RateLimit.init_table()
     port = String.to_integer(System.get_env("PORT") || "4000")
 
     children = [

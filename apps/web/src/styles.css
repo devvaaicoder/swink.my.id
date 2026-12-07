@@ -1707,6 +1707,35 @@ html.story-seen [data-story-sec] {
 .home-article h3 { margin: 0 0 6px; font-size: 17px; color: var(--ink); }
 .home-article p { margin: 0 0 14px; font-size: 14px; color: var(--mut); line-height: 1.62; }
 
+/* Honest Cookie & Privacy Consent Popup */
+.ck-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  max-width: 780px;
+  margin: 0 auto;
+  z-index: 60;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: rgba(14, 10, 34, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.ck-banner[hidden] { display: none; }
+.ck-body { flex: 1 1 320px; }
+.ck-body b { display: block; font-size: 14px; color: #fff; margin-bottom: 4px; }
+.ck-body p { margin: 0; font-size: 12.5px; color: var(--mut); line-height: 1.5; }
+.ck-body a { color: var(--cyan); }
+.ck-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
 /* Lite Mode & Reduced Motion */
 .lite .aurora { display: none; }
 .lite .sidebar, .lite .top-bar, .lite .glass, .lite .bento-card, .lite .step-card, .lite .form, .lite .feat, .lite .card, .lite .toc, .lite .tldr, .lite .cta {

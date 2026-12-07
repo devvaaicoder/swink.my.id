@@ -6,11 +6,17 @@ defmodule SwinkApi.Router do
   """
   use Plug.Router
 
+  plug :security_headers
   plug :cors
+  plug :rate_limit
   plug :fetch_cookies
   plug :fetch_query_params
   plug :match
-  plug Plug.Parsers, parsers: [:json], pass: ["application/json"], json_decoder: Jason
+  plug Plug.Parsers,
+    parsers: [:json],
+    pass: ["application/json"],
+    json_decoder: Jason,
+    length: 64_000
   plug :dispatch
 
   @allowed_origins MapSet.new([
@@ -178,6 +184,35 @@ defmodule SwinkApi.Router do
     token = Map.get(conn.req_cookies, SwinkApi.Session.cookie_name())
     secret = System.get_env("INTERNAL_SECRET") || ""
     SwinkApi.Session.verify(token, secret)
+  end
+
+  defp security_headers(conn, _opts) do
+    conn
+    |> put_resp_header("x-content-type-options", "nosniff")
+    |> put_resp_header("x-frame-options", "DENY")
+    |> put_resp_header("referrer-policy", "strict-origin-when-cross-origin")
+  end
+
+  defp rate_limit(conn, _opts) do
+    if conn.request_path == "/health" do
+      conn
+    else
+      ip =
+        List.first(get_req_header(conn, "cf-connecting-ip")) ||
+          List.first(get_req_header(conn, "x-forwarded-for")) ||
+          to_string(:inet.ntoa(conn.remote_ip))
+
+      case SwinkApi.RateLimit.check(ip, "api") do
+        :ok ->
+          conn
+
+        :rate_limited ->
+          conn
+          |> put_resp_content_type("application/json")
+          |> send_resp(429, Jason.encode!(%{ok: false, error: "rate_limited"}))
+          |> halt()
+      end
+    end
   end
 
   defp cors(conn, _opts) do

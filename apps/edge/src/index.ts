@@ -69,14 +69,26 @@ export default {
     const shard = path.match(/^\/sitemap-kreator-(\d+)\.xml$/);
     if (shard) return sitemapShard(env, Number(shard[1]));
 
+    // Privacy-first aggregate click counter (zero IP/PII stored)
+    const clickMatch = path.match(/^\/r\/([a-z0-9-]{3,24})\/([a-z0-9_-]{1,32})$/);
+    if (req.method === "POST" && clickMatch) {
+      return withSecurityHeaders(await handleTrackClick(clickMatch[1]!, clickMatch[2]!, env));
+    }
+
+    // 7-day aggregate click analytics for Studio (free: total; xrv/xlv: per-block breakdown)
+    const statsMatch = path.match(/^\/api\/stats\/([a-z0-9-]{3,24})$/);
+    if (req.method === "GET" && statsMatch) {
+      return withSecurityHeaders(await handlePageStats(statsMatch[1]!, env));
+    }
+
     // Domain Path 1A: Hosted canonical path (swink.my.id/{slug})
     const slug = path.slice(1).toLowerCase();
-    if (SLUG.test(slug) && !RESERVED.has(slug)) return creatorPage(slug, req, env, ctx);
+    if (SLUG.test(slug) && !RESERVED.has(slug)) return withSecurityHeaders(await creatorPage(slug, req, env, ctx));
 
     // Serve static marketing, Studio, guide, and preview assets directly from Workers Static Assets
     if (env.STATIC_ASSETS && !path.startsWith("/api/") && !path.startsWith("/auth/") && !path.startsWith("/ai")) {
       const staticRes = await env.STATIC_ASSETS.fetch(req);
-      if (staticRes.status !== 404) return staticRes;
+      if (staticRes.status !== 404) return withSecurityHeaders(staticRes);
     }
 
     return proxyToApi(`${env.API_URL}${path}${url.search}`, req);
@@ -100,7 +112,62 @@ async function verifyHmac(secret: string, ts: string, body: string, sigHex: stri
   );
   const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ts}.${body}`));
   const expected = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return expected.length === sigHex.length && expected === sigHex.toLowerCase();
+  const given = sigHex.toLowerCase();
+  if (expected.length !== given.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ given.charCodeAt(i);
+  return diff === 0;
+}
+
+async function handleTrackClick(slug: string, blockId: string, env: Env): Promise<Response> {
+  const row = await env.DB.prepare("SELECT id FROM pages WHERE slug = ? AND status = 'published'")
+    .bind(slug)
+    .first<{ id: number }>();
+  if (!row) return Response.json({ ok: false }, { status: 404 });
+  const day = new Date().toISOString().slice(0, 10);
+  await env.DB.prepare(
+    `INSERT INTO link_clicks (page_id, block_id, day, n) VALUES (?, ?, ?, 1)
+     ON CONFLICT(page_id, block_id, day) DO UPDATE SET n = n + 1`
+  )
+    .bind(row.id, blockId, day)
+    .run();
+  return Response.json({ ok: true });
+}
+
+async function handlePageStats(slug: string, env: Env): Promise<Response> {
+  const page = await env.DB.prepare(
+    "SELECT p.id, u.plan FROM pages p JOIN users u ON u.id = p.user_id WHERE p.slug = ?"
+  )
+    .bind(slug)
+    .first<{ id: number; plan: string }>();
+  if (!page) return Response.json({ ok: false, total7d: 0, byBlock: [] }, { status: 404 });
+
+  const { results } = await env.DB.prepare(
+    "SELECT block_id, SUM(n) AS clicks FROM link_clicks WHERE page_id = ? AND day >= date('now', '-6 days') GROUP BY block_id ORDER BY clicks DESC"
+  )
+    .bind(page.id)
+    .all<{ block_id: string; clicks: number }>();
+
+  const total7d = results.reduce((sum, r) => sum + Number(r.clicks || 0), 0);
+  const isPaid = page.plan === "xrv" || page.plan === "xlv";
+  return Response.json({
+    ok: true,
+    slug,
+    plan: page.plan,
+    total7d,
+    byBlock: isPaid ? results : [],
+    breakdownLocked: !isPaid
+  });
+}
+
+function withSecurityHeaders(res: Response): Response {
+  const headers = new Headers(res.headers);
+  headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("x-frame-options", "DENY");
+  headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
 async function handleInternalPublish(slug: string, req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

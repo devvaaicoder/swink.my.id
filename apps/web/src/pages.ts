@@ -611,6 +611,18 @@ function studioPage(): PageMeta {
         </details>
 
         <details class="slot-card">
+          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Statistik Klik 7 Hari &amp; Upgrade Pro</b><span class="lock-tag open">analitik</span></summary>
+          <div style="margin-top:8px;display:grid;gap:8px">
+            <div class="metric-row"><b>Total klik 7 hari terakhir</b><span id="statsTotal">0 klik (belum terbit)</span></div>
+            <div class="note" id="statsNote" style="margin:0">Statistik dihitung agregat harian tanpa menyimpan IP atau pelacak iklan. Rincian klik per tautan, hapus watermark, &amp; domain sendiri terbuka di <b>swink.xrv / swink.xlv</b>.</div>
+            <div class="row2">
+              <button type="button" class="cp" id="refreshStatsBtn">Muat Statistik Live</button>
+              <a class="cp f" href="/harga" style="text-decoration:none;text-align:center">🚀 Upgrade swink.xrv / xlv</a>
+            </div>
+          </div>
+        </details>
+
+        <details class="slot-card">
           <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Ekspor / Impor JSON (page.schema.json v1)</b><span class="lock-tag open">portabel</span></summary>
           <div style="margin-top:8px;display:grid;gap:8px">
             <p class="note" style="margin:0">Data halamanmu milikmu sendiri. Unduh sebagai JSON standar v1 untuk backup, versi Git, atau muat ulang kapan saja.</p>

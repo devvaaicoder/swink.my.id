@@ -1575,6 +1575,28 @@
       });
     }
 
+    if ($("refreshStatsBtn")) {
+      $("refreshStatsBtn").addEventListener("click", async () => {
+        const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
+        if (slug.length < 3) { $("statsNote").textContent = "Isi alamat halaman (min 3 karakter) dulu."; return; }
+        $("statsTotal").textContent = "Memuat...";
+        try {
+          const res = await fetch(`/api/stats/${slug}`);
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            $("statsTotal").textContent = "0 klik (belum terbit)";
+            return;
+          }
+          $("statsTotal").textContent = `${data.total7d} klik`;
+          $("statsNote").textContent = data.breakdownLocked
+            ? "Paket swink.free menampilkan total klik 7 hari. Upgrade ke swink.xrv / swink.xlv untuk rincian per tautan & domain sendiri."
+            : `Rincian aktif (${(data.byBlock || []).length} blok tercatat 7 hari terakhir).`;
+        } catch {
+          $("statsTotal").textContent = "Tidak tersedia lokal";
+        }
+      });
+    }
+
     if ($("expJsonBtn")) {
       $("expJsonBtn").addEventListener("click", () => {
         const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "namakamu";
@@ -1770,9 +1792,33 @@
     });
   }
 
+  // Honest Cookie Consent Popup (UU PDP / GDPR-aligned)
+  const ckBanner = document.getElementById("cookieBanner");
+  const getConsent = () => {
+    const m = document.cookie.match(/(?:^|;\s*)swink_consent=(all|essential)(?:;|$)/);
+    return m ? m[1] : "";
+  };
+  const setConsent = (val) => {
+    document.cookie = `swink_consent=${val}; path=/; max-age=31536000; SameSite=Lax`;
+    if (val === "essential") {
+      document.cookie = "swink_seen_story=; path=/; max-age=0; SameSite=Lax";
+    }
+    if (ckBanner) ckBanner.hidden = true;
+  };
+  if (ckBanner && !getConsent()) {
+    ckBanner.hidden = false;
+  }
+  const ckAcceptBtn = document.getElementById("ckAcceptBtn");
+  const ckRejectBtn = document.getElementById("ckRejectBtn");
+  const ckSettingsBtn = document.getElementById("cookieSettingsBtn");
+  if (ckAcceptBtn) ckAcceptBtn.addEventListener("click", () => setConsent("all"));
+  if (ckRejectBtn) ckRejectBtn.addEventListener("click", () => setConsent("essential"));
+  if (ckSettingsBtn) ckSettingsBtn.addEventListener("click", () => { if (ckBanner) ckBanner.hidden = false; });
+
   // First-visit-only cookie Scrollytelling + Stop-Motion Motiongraph Engine (multi-device)
   const hasStoryCookie = () => /(?:^|;\s*)swink_seen_story=1(?:;|$)/.test(document.cookie);
   const setStoryCookie = () => {
+    if (getConsent() === "essential") return;
     document.cookie = "swink_seen_story=1; path=/; max-age=31536000; SameSite=Lax";
   };
   const storySecs = [...document.querySelectorAll("[data-story-sec]")];
