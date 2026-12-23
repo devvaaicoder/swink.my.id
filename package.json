@@ -1,7 +1,11 @@
 {
   "name": "tautin",
   "private": true,
-  "workspaces": ["apps/web", "apps/edge", "packages/*"],
+  "workspaces": [
+    "apps/web",
+    "apps/edge",
+    "packages/*"
+  ],
   "scripts": {
     "build:blocks": "tsc -p packages/blocks/tsconfig.json",
     "typecheck": "tsc -p packages/blocks/tsconfig.json --noEmit && tsc -p apps/edge/tsconfig.json && tsc -p apps/web/tsconfig.json --noEmit",
@@ -14,6 +18,7 @@
     "@cloudflare/workers-types": "^4.20260405.1",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "wrangler": "^4.177.0"
   }
 }
