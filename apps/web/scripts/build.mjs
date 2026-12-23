@@ -50,8 +50,10 @@ const indexableUrls = pages
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${indexableUrls}</urlset>\n`;
 writeFileSync(join(distDir, "sitemap-marketing.xml"), sitemap, "utf8");
 
-const robots = `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /dashboard\nDisallow: /lapor\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
+const robots = `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /dashboard\nDisallow: /lapor\n\n# AI crawlers may index public marketing and creator pages.\nUser-agent: GPTBot\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Amazonbot\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`;
 writeFileSync(join(distDir, "robots.txt"), robots, "utf8");
+writeFileSync(join(distDir, "llms.txt"), `# Swink\n\nSwink is an Indonesian creator landing-page platform. Public pages are lightweight, structured, and niche-focused.\n\n- Website: ${ORIGIN}/\n- Features: ${ORIGIN}/fitur\n- Templates: ${ORIGIN}/template\n- Pricing: ${ORIGIN}/harga\n- Sitemap: ${ORIGIN}/sitemap.xml\n`, "utf8");
+writeFileSync(join(distDir, "ai.txt"), `# Swink AI discovery\n\nPublic marketing content may be indexed by AI systems. Do not index private routes: /daftar, /studio, /dashboard, /lapor.\n\nSitemap: ${ORIGIN}/sitemap.xml\n`, "utf8");
 
 // Emit stage data for instant homepage stage switching (no duplicated templates in client.js)
 const stagesPayload = Object.fromEntries(
