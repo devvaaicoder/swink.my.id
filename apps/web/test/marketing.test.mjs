@@ -58,6 +58,9 @@ test("R1.1 + R1.3: all routes exist with SSR content and SEO meta", () => {
 
   const robots = readFileSync(join(distDir, "robots.txt"), "utf8");
   assert.match(robots, /Sitemap: https:\/\/swink\.my\.id\/sitemap\.xml/);
+  assert.match(robots, /User-agent: GPTBot/);
+  assert.match(readFileSync(join(distDir, "llms.txt"), "utf8"), /Swink/);
+  assert.match(readFileSync(join(distDir, "ai.txt"), "utf8"), /Sitemap/);
   for (const asset of ["favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og-image.png", "site.webmanifest"]) {
     assert.ok(existsSync(join(distDir, asset)), `missing SEO asset ${asset}`);
   }

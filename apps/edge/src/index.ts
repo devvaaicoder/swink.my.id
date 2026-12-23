@@ -72,7 +72,7 @@ export default {
 
     if (path === "/robots.txt") {
       return text(
-        `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /dashboard\nDisallow: /lapor\n\nSitemap: ${env.PUBLIC_ORIGIN}/sitemap.xml\n`,
+        `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /dashboard\nDisallow: /lapor\n\n# AI crawlers may index public marketing and creator pages.\nUser-agent: GPTBot\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Amazonbot\nAllow: /\n\nSitemap: ${env.PUBLIC_ORIGIN}/sitemap.xml\n`,
         "text/plain"
       );
     }
