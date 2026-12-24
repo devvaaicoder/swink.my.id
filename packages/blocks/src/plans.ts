@@ -64,6 +64,29 @@ export interface PlanCheckResult {
 }
 
 /**
+ * Normalises any inbound plan string to a known entitlement tier.
+ * Unknown/missing values fall back to `free` so a bad DB row can never grant
+ * paid entitlements.
+ */
+export function normalizePlan(raw: unknown): PlanId {
+  return raw === "xrv" || raw === "xlv" ? raw : "free";
+}
+
+/**
+ * A paid plan is only honoured while `expiresAt` is in the future.
+ * `null`/absent expiry keeps the plan (manual/lifetime grants), `free` never
+ * needs an expiry, and an unparseable timestamp is treated as expired.
+ */
+export function resolveEffectivePlan(raw: unknown, expiresAt: string | null | undefined, now: Date = new Date()): PlanId {
+  const plan = normalizePlan(raw);
+  if (plan === "free") return "free";
+  if (expiresAt === null || expiresAt === undefined || expiresAt === "") return plan;
+  const at = Date.parse(expiresAt);
+  if (Number.isNaN(at)) return "free";
+  return at > now.getTime() ? plan : "free";
+}
+
+/**
  * Server-side / edge-side plan enforcement against a validated PageDocument.
  */
 export function enforcePlanOnDoc(doc: PageDocument, plan: PlanId): PlanCheckResult {

@@ -1,4 +1,12 @@
-import { enforcePlanOnDoc, renderPublicPage, validatePageDoc, type PlanId } from "../../../packages/blocks/src/index.js";
+import { reapExpiredPlans } from "./plan-sweep.js";
+import {
+  enforcePlanOnDoc,
+  normalizePlan,
+  renderPublicPage,
+  resolveEffectivePlan,
+  validatePageDoc,
+  type PlanId
+} from "../../../packages/blocks/src/index.js";
 
 export interface Env {
   DB: D1Database;
@@ -108,6 +116,9 @@ export default {
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(fetch(`${env.API_URL}/health`).catch(() => undefined));
     ctx.waitUntil(sitemapIndex(env));
+    // D1 is the source of truth for plan state: downgrade anything past its
+    // expiry so dashboards, publishing and rendering all agree.
+    ctx.waitUntil(reapExpiredPlans(env).catch(() => undefined));
   },
 };
 
@@ -157,13 +168,22 @@ async function handleInternalRoute(path: string, url: URL, req: Request, env: En
   return Response.json({ error: "not_found" }, { status: 404 });
 }
 
-async function resolveUser(env: Env, email: string, googleSub?: string): Promise<{ id: number; plan: string } | null> {
+/**
+ * Resolves a user by email and returns the *effective* plan: a paid plan only
+ * counts while `plan_expires_at` is still in the future, so an expired row can
+ * never keep paid entitlements alive between sweeps.
+ */
+async function resolveUser(env: Env, email: string, googleSub?: string): Promise<{ id: number; plan: PlanId } | null> {
   const cleanEmail = email.trim().toLowerCase();
   if (!cleanEmail) return null;
   await env.DB.prepare("INSERT OR IGNORE INTO users (email, google_sub, plan) VALUES (?, ?, 'free')")
     .bind(cleanEmail, googleSub || null)
     .run();
-  return env.DB.prepare("SELECT id, plan FROM users WHERE email = ?").bind(cleanEmail).first<{ id: number; plan: string }>();
+  const row = await env.DB.prepare("SELECT id, plan, plan_expires_at FROM users WHERE email = ?")
+    .bind(cleanEmail)
+    .first<{ id: number; plan: string; plan_expires_at: string | null }>();
+  if (!row) return null;
+  return { id: row.id, plan: resolveEffectivePlan(row.plan, row.plan_expires_at) };
 }
 
 async function handleInternalPublish(slug: string, body: string, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -180,8 +200,7 @@ async function handleInternalPublish(slug: string, body: string, env: Env, ctx: 
   const resolvedUserId = user?.id ?? payload.userId;
   if (!resolvedUserId) return Response.json({ error: "missing_user" }, { status: 401 });
 
-  const dbPlan = user?.plan ?? payload.plan ?? "free";
-  const plan: PlanId = dbPlan === "xrv" || dbPlan === "xlv" ? dbPlan : "free";
+  const plan: PlanId = user?.plan ?? normalizePlan(payload.plan);
   const planCheck = enforcePlanOnDoc(payload.doc, plan);
   if (!planCheck.ok) return Response.json({ error: "plan_limit_exceeded", reasons: planCheck.reasons }, { status: 403 });
 
@@ -315,7 +334,7 @@ async function handleInternalDomainVerify(body: string, env: Env): Promise<Respo
   }
   const user = payload.email ? await resolveUser(env, payload.email) : null;
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  if (user.plan !== "xrv" && user.plan !== "xlv") return Response.json({ error: "plan_required" }, { status: 403 });
+  if (user.plan === "free") return Response.json({ error: "plan_required" }, { status: 403 });
 
   const hostname = (payload.hostname || "").trim().toLowerCase();
   if (!HOST_RE.test(hostname) || hostname.endsWith("swink.my.id")) {
@@ -361,10 +380,17 @@ async function handleInternalBillingUpgrade(body: string, env: Env): Promise<Res
   }
   const user = payload.email ? await resolveUser(env, payload.email) : null;
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const nextPlan: PlanId = payload.plan === "xlv" ? "xlv" : payload.plan === "xrv" ? "xrv" : "free";
+  const nextPlan: PlanId = normalizePlan(payload.plan);
   const mode = payload.mode === "live" ? "live" : "sandbox";
+  // Paid plans get a 30-day window; free (downgrade/cancel) clears the expiry.
+  const expiresAt =
+    nextPlan === "free"
+      ? null
+      : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  await env.DB.prepare("UPDATE users SET plan = ? WHERE id = ?").bind(nextPlan, user.id).run();
+  await env.DB.prepare("UPDATE users SET plan = ?, plan_expires_at = ? WHERE id = ?")
+    .bind(nextPlan, expiresAt, user.id)
+    .run();
   await env.DB.prepare("INSERT INTO plan_events (user_id, from_plan, to_plan, source, note) VALUES (?, ?, ?, ?, ?)")
     .bind(user.id, user.plan, nextPlan, mode, payload.ref || `upgrade-${mode}`)
     .run();
@@ -401,7 +427,7 @@ async function handlePageStats(slug: string, env: Env): Promise<Response> {
     .all<{ block_id: string; clicks: number }>();
 
   const total7d = results.reduce((sum, r) => sum + Number(r.clicks || 0), 0);
-  const isPaid = page.plan === "xrv" || page.plan === "xlv";
+  const isPaid = page.plan !== "free";
   return Response.json({ ok: true, slug, plan: page.plan, total7d, byBlock: isPaid ? results : [], breakdownLocked: !isPaid });
 }
 
@@ -429,8 +455,8 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
   if (hit) return hit;
 
   const row = await env.DB.prepare(
-    "SELECT p.id, p.doc, p.status, p.is_indexable, u.plan FROM pages p JOIN users u ON u.id = p.user_id WHERE p.slug = ?"
-  ).bind(slug).first<{ id: number; doc: string; status: string; is_indexable: number; plan: string }>();
+    "SELECT p.id, p.doc, p.status, p.is_indexable, u.plan, u.plan_expires_at FROM pages p JOIN users u ON u.id = p.user_id WHERE p.slug = ?"
+  ).bind(slug).first<{ id: number; doc: string; status: string; is_indexable: number; plan: string; plan_expires_at: string | null }>();
   if (!row) {
     const alias = await env.DB.prepare("SELECT p.slug FROM slug_aliases a JOIN pages p ON p.id = a.page_id WHERE a.old_slug = ?").bind(slug).first<{ slug: string }>();
     if (alias) return Response.redirect(`${env.PUBLIC_ORIGIN}/${alias.slug}`, 301);
@@ -447,7 +473,9 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
   }
   if (!validatePageDoc(parsed)) return new Response("Dokumen halaman tidak valid", { status: 500 });
 
-  const plan: PlanId = row.plan === "xrv" || row.plan === "xlv" ? row.plan : "free";
+  // An expired plan must lose its watermark-free render immediately, even if
+  // the scheduled sweep has not run yet.
+  const plan = resolveEffectivePlan(row.plan, row.plan_expires_at);
   const html = renderPublicPage(parsed, slug, env.PUBLIC_ORIGIN, { plan });
   const res = new Response(html, {
     headers: {

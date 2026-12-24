@@ -126,18 +126,26 @@ defmodule SwinkApi.Router do
     with {:ok, user} <- current_user(conn),
          {:ok, clean_slug} <- SwinkApi.Domains.validate_slug(slug),
          doc when is_map(doc) <- Map.get(conn.body_params, "doc") do
-      plan = Map.get(user, "plan", "free")
-      enforced = SwinkApi.Plans.enforce_on_doc(doc, plan)
+      plan = SwinkApi.Plans.effective_from_user(user)
 
-      payload =
-        Jason.encode!(%{
-          email: user["email"],
-          googleSub: user["sub"],
-          plan: plan,
-          doc: enforced
-        })
+      # A nested `with` whose clause fails does NOT fall through to the outer
+      # `else`: Plug.Router hands the raw `{:error, reasons}` tuple straight back
+      # and the client never gets a response. Failures are turned into a 422 here.
+      case SwinkApi.Plans.enforce_on_doc(doc, plan) do
+        {:ok, clean_doc} ->
+          payload =
+            Jason.encode!(%{
+              email: user["email"],
+              googleSub: user["sub"],
+              plan: plan,
+              doc: clean_doc
+            })
 
-      edge_request(conn, :post, "/internal/pages/#{URI.encode(clean_slug)}/publish", payload)
+          edge_request(conn, :post, "/internal/pages/#{URI.encode(clean_slug)}/publish", payload)
+
+        {:error, reasons} ->
+          send_json(conn, 422, %{ok: false, error: reasons})
+      end
     else
       :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
       {:error, reason} -> send_json(conn, 422, %{ok: false, error: reason})
@@ -284,15 +292,47 @@ defmodule SwinkApi.Router do
   post "/ai/suggest" do
     niche = Map.get(conn.body_params, "niche", "dj")
     goal = Map.get(conn.body_params, "goal", "susun panggung kreator")
-    {:ok, guide} = SwinkApi.AIGuide.suggest_live(niche, goal)
-    send_json(conn, 200, %{ok: true, niche: niche, guide: guide})
+
+    # The guide is public, but every call may hit a paid LLM provider, so it gets
+    # its own small bucket on top of the global per-IP limiter.
+    cond do
+      throttled?(conn, "ai", 10) ->
+        too_many_requests(conn)
+
+      not is_binary(niche) or not is_binary(goal) ->
+        send_json(conn, 400, %{ok: false, error: "invalid_ai_request"})
+
+      true ->
+        # `suggest_live/2` is total: the model chain always ends in the local
+        # rule-based guide, so it only ever answers `{:ok, guide}` and there is no
+        # error clause to write (an unreachable one made the compiler warn).
+        {:ok, guide} = SwinkApi.AIGuide.suggest_live(niche, goal)
+        send_json(conn, 200, %{ok: true, niche: niche, guide: guide})
+    end
   end
 
   # --- Linktree Importer & Domain Check ---
   post "/api/import/linktree" do
-    raw = Map.get(conn.body_params, "text", "")
-    block = SwinkApi.LinktreeImporter.parse_lines(raw)
-    send_json(conn, 200, %{ok: true, block: block})
+    # Import drafts are creator-only; without the login check this endpoint was an
+    # open CPU sink that anyone could hammer.
+    with {:ok, _user} <- current_user(conn) do
+      cond do
+        throttled?(conn, "import", 20) ->
+          too_many_requests(conn)
+
+        true ->
+          raw = Map.get(conn.body_params, "text", "")
+
+          if is_binary(raw) do
+            block = SwinkApi.LinktreeImporter.parse_lines(raw)
+            send_json(conn, 200, %{ok: true, block: block})
+          else
+            send_json(conn, 400, %{ok: false, error: "invalid_import_request"})
+          end
+      end
+    else
+      :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
+    end
   end
 
   get "/api/domains/check/:slug" do
@@ -351,22 +391,25 @@ defmodule SwinkApi.Router do
     if conn.request_path == "/health" do
       conn
     else
-      ip =
-        List.first(get_req_header(conn, "cf-connecting-ip")) ||
-          List.first(get_req_header(conn, "x-forwarded-for")) ||
-          to_string(:inet.ntoa(conn.remote_ip))
-
-      case SwinkApi.RateLimit.check(ip, "api") do
-        :ok ->
-          conn
-
-        :rate_limited ->
-          conn
-          |> put_resp_content_type("application/json")
-          |> send_resp(429, Jason.encode!(%{ok: false, error: "rate_limited"}))
-          |> halt()
+      case SwinkApi.RateLimit.check(client_ip(conn), "api") do
+        :ok -> conn
+        :rate_limited -> too_many_requests(conn) |> halt()
       end
     end
+  end
+
+  defp client_ip(conn) do
+    List.first(get_req_header(conn, "cf-connecting-ip")) ||
+      List.first(get_req_header(conn, "x-forwarded-for")) ||
+      to_string(:inet.ntoa(conn.remote_ip))
+  end
+
+  defp throttled?(conn, bucket, max_requests) do
+    SwinkApi.RateLimit.check(client_ip(conn), bucket, max_requests) == :rate_limited
+  end
+
+  defp too_many_requests(conn) do
+    send_json(conn, 429, %{ok: false, error: "rate_limited"})
   end
 
   defp cors(conn, _opts) do

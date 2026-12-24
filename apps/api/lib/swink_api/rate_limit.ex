@@ -15,7 +15,10 @@ defmodule SwinkApi.RateLimit do
   end
 
   @spec check(String.t(), String.t()) :: :ok | :rate_limited
-  def check(ip, bucket \\ "default") do
+  def check(ip, bucket \\ "default"), do: check(ip, bucket, @max_requests)
+
+  @spec check(String.t(), String.t(), pos_integer()) :: :ok | :rate_limited
+  def check(ip, bucket, max_requests) when is_binary(ip) and is_integer(max_requests) do
     now_min = div(System.system_time(:second), @window_sec)
     key = {bucket, ip, now_min}
 
@@ -28,6 +31,6 @@ defmodule SwinkApi.RateLimit do
           :ets.update_counter(@table, key, {2, 1}, {key, 0})
       end
 
-    if count <= @max_requests, do: :ok, else: :rate_limited
+    if count <= max_requests, do: :ok, else: :rate_limited
   end
 end
