@@ -1,4 +1,6 @@
 import { reapExpiredPlans } from "./plan-sweep.js";
+import { handleDev } from "./dev-console.js";
+import { cacheKeyUrl, purgePageCache, renderVersion } from "./page-cache.js";
 import {
   enforcePlanOnDoc,
   normalizePlan,
@@ -17,6 +19,8 @@ export interface Env {
   AI_ORIGIN?: string;
   PRO_ORIGIN?: string;
   INTERNAL_SECRET?: string;
+  DEV_ACCESS_KEY?: string;
+  DEV_ALLOW_IPS?: string;
 }
 
 const RESERVED = new Set([
@@ -47,6 +51,12 @@ export default {
       const proSlug = path.slice(1).toLowerCase();
       if (SLUG.test(proSlug) && !RESERVED.has(proSlug)) return withSecurityHeaders(await creatorPage(proSlug, req, env, ctx));
       return Response.redirect(`${env.PUBLIC_ORIGIN}/harga`, 302);
+    }
+
+    // --- Developer console (/dev): network allowlist + role + operator key ---
+    if (path === "/dev" || path.startsWith("/dev/")) {
+      const devRes = await handleDev(path, url, req, env);
+      if (devRes) return devRes;
     }
 
     // --- Internal HMAC-signed API endpoints (called by Elixir swink-api) ---
@@ -451,8 +461,6 @@ async function customDomainPage(host: string, req: Request, env: Env, ctx: Execu
 
 async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const cache = caches.default;
-  const hit = await cache.match(req);
-  if (hit) return hit;
 
   const row = await env.DB.prepare(
     "SELECT p.id, p.doc, p.status, p.is_indexable, u.plan, u.plan_expires_at FROM pages p JOIN users u ON u.id = p.user_id WHERE p.slug = ?"
@@ -476,16 +484,24 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
   // An expired plan must lose its watermark-free render immediately, even if
   // the scheduled sweep has not run yet.
   const plan = resolveEffectivePlan(row.plan, row.plan_expires_at);
+
+  // Cache key includes a hash of doc+plan+indexable so a content change always
+  // yields a new key: every colo re-renders instead of serving stale HTML.
+  const version = renderVersion(row.doc, plan, row.is_indexable);
+  const cacheKey = new Request(cacheKeyUrl(slug, version, req));
+  const hit = await cache.match(cacheKey);
+  if (hit) return hit;
+
   const html = renderPublicPage(parsed, slug, env.PUBLIC_ORIGIN, { plan });
   const res = new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, max-age=60, s-maxage=3600",
+      "cache-control": "public, max-age=60, s-maxage=60",
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https:; form-action 'self'; frame-ancestors 'none'",
       ...(row.is_indexable ? {} : { "x-robots-tag": "noindex" }),
     },
   });
-  ctx.waitUntil(cache.put(req, res.clone()));
+  ctx.waitUntil(cache.put(cacheKey, res.clone()));
   return res;
 }
 

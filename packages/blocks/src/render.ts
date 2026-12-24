@@ -132,7 +132,13 @@ export function renderBlock(block: Block, nowMs: number = Date.now(), slug: stri
       const c2 = items[1] || { title: "Mulai Sekarang", desc: "" };
       const c3 = items[2] || { title: "Pelajari", desc: "" };
       if (block.variant === "lp-hero") {
-        return `<section class="blk lp"><h2>${e(block.title || c1.title)}</h2>${c1.desc ? `<p class="lpp">${e(c1.desc)}</p>` : ""}<div class="lprow"><a class="pb" href="#kontak">${e(c2.title)}</a><a class="pb o" href="#faq">${e(c3.title)}</a></div></section>`;
+        const extra = items.slice(3).filter((it) => it && it.title);
+        const grid = extra.length
+          ? `<div class="lpgrid">${extra
+              .map((it) => `<div class="card lpcard"><b>${e(it.title)}</b>${it.desc ? `<small>${e(it.desc)}</small>` : ""}</div>`)
+              .join("")}</div>`
+          : "";
+        return `<section class="blk lp"><h2>${e(block.title || c1.title)}</h2>${c1.desc ? `<p class="lpp">${e(c1.desc)}</p>` : ""}<div class="lprow"><a class="pb" href="#kontak">${e(c2.title)}</a><a class="pb o" href="#faq">${e(c3.title)}</a></div>${grid}</section>`;
       }
       if (block.variant === "lp-faq") {
         return `<section class="blk" id="faq"><h2>${e(block.title || "FAQ")}</h2>${items
@@ -165,6 +171,9 @@ main{width:100%;max-width:460px;padding:36px 18px 48px;text-align:center}
 .srow a{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,var(--ti) 26%,transparent)}
 .lpp{margin:0 0 12px;font-size:14px;opacity:.85}
 .lprow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lpgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;text-align:left}
+.lpcard{display:flex;flex-direction:column;gap:2px;padding:10px 12px}
+.lpcard small{opacity:.75;font-size:12px}
 .faq{display:block}.faq summary{cursor:pointer;font-weight:700}.faq small{margin-top:6px}
 .pop{border-color:var(--ta)}
 .lead{display:grid;gap:8px;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ti) 24%,transparent);background:color-mix(in srgb,var(--ti) 7%,transparent)}

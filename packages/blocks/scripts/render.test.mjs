@@ -84,3 +84,45 @@ test("shared renderer filters scheduled links by showFrom/showUntil and includes
   assert.doesNotMatch(html, /Upcoming/);
   assert.match(html, /\/lapor\?slug=djnova/);
 });
+
+test("shared renderer renders hero landing items beyond the first three", () => {
+  const doc = {
+    version: 1,
+    niche: "dev",
+    profile: { name: "Hero Test" },
+    theme: { preset: "dark" },
+    blocks: [
+      {
+        id: "land-1",
+        type: "landing",
+        variant: "lp-hero",
+        items: [
+          { title: "Satu", desc: "utama" },
+          { title: "Dua" },
+          { title: "Tiga" },
+          { title: "Empat", desc: "keempat" },
+          { title: "Lima" }
+        ]
+      }
+    ]
+  };
+  assert.equal(validatePageDoc(doc), true);
+  const html = renderPublicPage(doc, "hero", "https://swink.my.id");
+  for (const label of ["Satu", "Dua", "Tiga", "Empat", "Lima"]) {
+    assert.match(html, new RegExp(label), `${label} missing from hero output`);
+  }
+  assert.match(html, /class="lpgrid"/);
+  assert.match(html, /keempat/);
+});
+
+test("shared renderer omits hero grid when there are only three items", () => {
+  const doc = {
+    version: 1,
+    niche: "dev",
+    profile: { name: "Hero Three" },
+    theme: { preset: "dark" },
+    blocks: [{ id: "land-2", type: "landing", variant: "lp-hero", items: [{ title: "A" }, { title: "B" }, { title: "C" }] }]
+  };
+  const html = renderPublicPage(doc, "hero3", "https://swink.my.id");
+  assert.doesNotMatch(html, /class="lpgrid"/);
+});
