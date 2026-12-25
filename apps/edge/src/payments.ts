@@ -1,0 +1,100 @@
+import { PLAN_PRICES } from "../../../packages/blocks/src/index.js";
+
+const MAX_PROOF_BYTES = 5 * 1024 * 1024;
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+
+const PLAN_AMOUNTS: Record<string, number> = PLAN_PRICES;
+
+export interface PaymentEnv { DB: D1Database; ASSETS: R2Bucket }
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+}
+async function hash(value: string): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function id(prefix: string): string {
+  return `${prefix}_${crypto.randomUUID().replaceAll("-", "").slice(0, 20)}`;
+}
+function clean(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+export async function createPayment(req: Request, env: PaymentEnv): Promise<Response> {
+  const length = Number(req.headers.get("content-length") || 0);
+  if (length > MAX_PROOF_BYTES + 100_000) return json({ ok: false, error: "proof_too_large" }, 413);
+  const form = await req.formData().catch(() => null);
+  if (!form) return json({ ok: false, error: "invalid_form" }, 400);
+  const email = clean(form.get("email"), 160).toLowerCase();
+  const customerName = clean(form.get("customer_name"), 100);
+  const plan = clean(form.get("plan"), 3);
+  const amount = Number(clean(form.get("amount"), 10));
+  const proof = form.get("proof") as any;
+  if (!/^\S+@\S+\.\S+$/.test(email) || !customerName || !PLAN_AMOUNTS[plan] || amount !== PLAN_AMOUNTS[plan] || !proof || typeof proof.arrayBuffer !== "function") {
+    return json({ ok: false, error: "data_pembayaran_tidak_valid" }, 400);
+  }
+  if (!ALLOWED_TYPES.has(proof.type) || proof.size < 1 || proof.size > MAX_PROOF_BYTES) return json({ ok: false, error: "format_bukti_tidak_valid" }, 415);
+  const paymentId = id("pay");
+  const accessToken = id("access");
+  const proofKey = `payments/${paymentId}/proof`;
+  await env.ASSETS.put(proofKey, await proof.arrayBuffer(), { httpMetadata: { contentType: proof.type } });
+  try {
+    await env.DB.prepare(`INSERT INTO payment_orders (id, access_token_hash, email, customer_name, plan, amount, proof_key, proof_content_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(paymentId, await hash(accessToken), email, customerName, plan, amount, proofKey, proof.type).run();
+  } catch (error) {
+    await env.ASSETS.delete(proofKey).catch(() => undefined);
+    throw error;
+  }
+  return json({ ok: true, payment_id: paymentId, access_token: accessToken, status: "pending", message: "Bukti diterima. Aktivasi dan struk menunggu konfirmasi manual." }, 201);
+}
+
+export async function paymentStatus(req: Request, idValue: string, env: PaymentEnv): Promise<Response> {
+  const token = new URL(req.url).searchParams.get("token") || "";
+  const row = await env.DB.prepare("SELECT id, email, customer_name, plan, amount, status, submitted_at, reviewed_at, rejection_reason, receipt_number FROM payment_orders WHERE id = ? AND access_token_hash = ?")
+    .bind(idValue, await hash(token)).first();
+  if (!row) return json({ ok: false, error: "payment_not_found" }, 404);
+  return json({ ok: true, payment: row });
+}
+
+export async function listPayments(env: PaymentEnv): Promise<Response> {
+  const rows = await env.DB.prepare("SELECT id, email, customer_name, plan, amount, status, submitted_at, reviewed_at, rejection_reason, receipt_number FROM payment_orders ORDER BY submitted_at DESC LIMIT 200").all();
+  return json({ ok: true, payments: rows.results });
+}
+
+export async function paymentProof(env: PaymentEnv, idValue: string): Promise<Response> {
+  const row = await env.DB.prepare("SELECT proof_key, proof_content_type FROM payment_orders WHERE id = ?").bind(idValue).first<{ proof_key: string; proof_content_type: string }>();
+  if (!row || !row.proof_key.startsWith(`payments/${idValue}/`)) return new Response("Bukti tidak ditemukan", { status: 404 });
+  const object = await env.ASSETS.get(row.proof_key);
+  if (!object) return new Response("Bukti tidak ditemukan", { status: 404 });
+  return new Response(object.body, { headers: { "content-type": row.proof_content_type, "cache-control": "private, no-store", "content-disposition": "inline" } });
+}
+
+export async function reviewPayment(req: Request, env: PaymentEnv, reviewer: string): Promise<Response> {
+  const body = await req.json().catch(() => null) as { id?: string; decision?: string; reason?: string } | null;
+  if (!body?.id || !["confirmed", "rejected"].includes(body.decision || "")) return json({ ok: false, error: "review_tidak_valid" }, 400);
+  const payment = await env.DB.prepare("SELECT email, plan FROM payment_orders WHERE id = ? AND status = 'pending'").bind(body.id).first<{ email: string; plan: string }>();
+  if (!payment) return json({ ok: false, error: "payment_sudah_direview_atau_tidak_ditemukan" }, 409);
+  const receipt = body.decision === "confirmed" ? `SW-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${body.id.slice(-8).toUpperCase()}` : null;
+  const review = env.DB.prepare(`UPDATE payment_orders SET status = ?, reviewed_at = datetime('now'), reviewed_by = ?, rejection_reason = ?, receipt_number = ? WHERE id = ? AND status = 'pending'`)
+    .bind(body.decision, reviewer, body.decision === "rejected" ? (body.reason || "Bukti pembayaran belum dapat diverifikasi.").slice(0, 300) : null, receipt, body.id);
+  const activation = body.decision === "confirmed"
+    ? env.DB.prepare("INSERT INTO users (email, google_sub, plan, plan_expires_at) VALUES (?, NULL, ?, datetime('now', '+30 days')) ON CONFLICT(email) DO UPDATE SET plan = excluded.plan, plan_expires_at = CASE WHEN users.plan = excluded.plan AND users.plan_expires_at > datetime('now') THEN datetime(users.plan_expires_at, '+30 days') ELSE excluded.plan_expires_at END")
+      .bind(payment.email, payment.plan)
+    : null;
+  const audit = env.DB.prepare("INSERT INTO dev_audit (actor, action, target, detail, ok) VALUES (?, ?, ?, ?, 1)")
+    .bind(reviewer, `payment.${body.decision}`, body.id, JSON.stringify({ email: payment.email, plan: payment.plan, receipt_number: receipt }));
+  const results = await env.DB.batch(activation ? [review, activation, audit] : [review, audit]);
+  if (!results[0]?.meta.changes) return json({ ok: false, error: "payment_sudah_direview_atau_tidak_ditemukan" }, 409);
+  return json({ ok: true, status: body.decision, receipt_number: receipt, activated: body.decision === "confirmed" });
+}
+
+export async function receipt(req: Request, idValue: string, env: PaymentEnv): Promise<Response> {
+  const token = new URL(req.url).searchParams.get("token") || "";
+  const p = await env.DB.prepare("SELECT id, email, customer_name, plan, amount, status, submitted_at, reviewed_at, receipt_number FROM payment_orders WHERE id = ? AND access_token_hash = ?")
+    .bind(idValue, await hash(token)).first<{ id: string; email: string; customer_name: string; plan: string; amount: number; status: string; submitted_at: string; reviewed_at: string | null; receipt_number: string | null }>();
+  if (!p) return new Response("Transaksi tidak ditemukan", { status: 404 });
+  if (p.status !== "confirmed") return new Response("Struk tersedia setelah pembayaran dikonfirmasi.", { status: 409 });
+  const esc = (s: string) => s.replace(/[&<>\"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '\"': "&quot;" }[c] || c));
+  return new Response(`<!doctype html><meta charset="utf-8"><title>Struk ${esc(p.receipt_number || p.id)}</title><style>body{font:16px system-ui;max-width:520px;margin:40px auto;padding:20px;border:1px solid #ddd}h1{font-size:22px}dt{color:#666;margin-top:12px}dd{margin:2px 0}</style><h1>Struk Transaksi Swink</h1><dl><dt>Nomor struk</dt><dd>${esc(p.receipt_number || "-")}</dd><dt>Pelanggan</dt><dd>${esc(p.customer_name)}</dd><dt>Email</dt><dd>${esc(p.email)}</dd><dt>Paket</dt><dd>${esc(p.plan)}</dd><dt>Total</dt><dd>Rp${p.amount.toLocaleString("id-ID")}</dd><dt>Status</dt><dd>Dikonfirmasi</dd><dt>Waktu konfirmasi</dt><dd>${esc(p.reviewed_at || "-")}</dd></dl><p>Pembayaran QRIS statis diverifikasi manual.</p>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+}

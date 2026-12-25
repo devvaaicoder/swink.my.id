@@ -46,6 +46,10 @@ test("shared renderer escapes XSS in user profile and rejects invalid docs", () 
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
 
   assert.equal(validatePageDoc({ version: 2 }), false);
+  assert.equal(validatePageDoc({
+    ...malicious,
+    blocks: [{ id: "same", type: "links", items: [] }, { id: "same", type: "links", items: [] }]
+  }), false);
   assert.equal(
     validatePageDoc({
       version: 1,

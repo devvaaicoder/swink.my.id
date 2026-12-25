@@ -6,7 +6,8 @@ export const NICHE_THEMES: Record<Niche, string> = {
   dev: "--tb:#0d1117;--ti:#e6edf3;--ta:#3ddc97;--tai:#0d1117;--tr:6px;--tf:ui-monospace,monospace",
   yt: "--tb:#fff;--ti:#1a1a1a;--ta:#e62117;--tai:#fff;--tr:12px",
   sm: "--tb:linear-gradient(170deg,#ffd1e8,#c9d8ff);--ti:#2a1d4f;--ta:#2a1d4f;--tai:#fff;--tr:999px",
-  gm: "--tb:linear-gradient(180deg,#14072e 0%,#3a0f66 45%,#a3195b 100%);--ti:#fff7fb;--ta:#2be6ff;--tai:#08131f;--tr:10px"
+  gm: "--tb:linear-gradient(180deg,#14072e 0%,#3a0f66 45%,#a3195b 100%);--ti:#fff7fb;--ta:#2be6ff;--tai:#08131f;--tr:10px",
+  apartment: "--tb:linear-gradient(145deg,#071b2c,#0e5268 48%,#d9a441);--ti:#f7fbff;--ta:#f3b63f;--tai:#102338;--tr:16px"
 };
 
 export const NICHE_EMOJI: Record<Niche, string> = {
@@ -14,7 +15,8 @@ export const NICHE_EMOJI: Record<Niche, string> = {
   dev: "⌨️",
   yt: "🎥",
   sm: "✨",
-  gm: "🎮"
+  gm: "🎮",
+  apartment: "🏙️"
 };
 
 export function escapeHtml(value: string): string {
@@ -125,6 +127,12 @@ export function renderBlock(block: Block, nowMs: number = Date.now(), slug: stri
           ? `<a class="pb o" href="${e(block.pdfUrl)}" rel="ugc nofollow noopener">Unduh Media Kit (PDF)</a>`
           : ""
       }</section>`;
+
+    case "apartment-catalog": {
+      const banners = (block.banners ?? []).slice(0, 8).map((banner) => `<article class="aptbanner"${banner.imageUrl ? ` style="background-image:linear-gradient(90deg,rgba(5,20,34,.9),rgba(5,20,34,.2)),url('${e(banner.imageUrl)}')"` : ""}><b>${e(banner.title)}</b>${banner.desc ? `<small>${e(banner.desc)}</small>` : ""}${banner.ctaUrl ? `<a href="${e(banner.ctaUrl)}" rel="ugc nofollow noopener">${e(banner.ctaLabel || "Lihat promo")}</a>` : ""}</article>`).join("");
+      const units = block.units.map((unit) => `<article class="aptunit"><div class="aptunithead"><div><b>${e(unit.name)}</b>${unit.location ? `<small>📍 ${e(unit.location)}</small>` : ""}${unit.capacity ? `<small>👥 ${e(unit.capacity)}</small>` : ""}</div><span class="apttype">${unit.stayType === "transit" ? "TRANSIT" : "STAY"}</span></div>${unit.amenities?.length ? `<small class="aptamenities">${unit.amenities.slice(0, 6).map(e).join(" · ")}</small>` : ""}<div class="aptprices">${unit.durations.map((d) => `<div><small>${e(d.duration)}</small><strong>Rp${d.price.toLocaleString("id-ID")}</strong>${d.originalPrice ? `<del>Rp${d.originalPrice.toLocaleString("id-ID")}</del>` : ""}${d.promo ? `<em>${e(d.promo)}</em>` : ""}</div>`).join("")}</div>${unit.bookingUrl ? `<a class="pb" href="${e(unit.bookingUrl)}" rel="ugc nofollow noopener">Pilih unit</a>` : ""}</article>`).join("");
+      return `<section class="blk apt"><h2>${e(block.title || "Pilih unit apartment")}</h2>${block.subtitle ? `<p class="lpp">${e(block.subtitle)}</p>` : ""}${banners ? `<div class="aptbanners">${banners}</div>` : ""}<div class="aptunits">${units}</div></section>`;
+    }
 
     case "landing": {
       const items = block.items || [];

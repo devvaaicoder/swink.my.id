@@ -1,4 +1,5 @@
 import { reapExpiredPlans } from "./plan-sweep.js";
+import { createPayment, paymentStatus, receipt } from "./payments.js";
 import { handleDev } from "./dev-console.js";
 import { cacheKeyUrl, purgePageCache, renderVersion } from "./page-cache.js";
 import {
@@ -63,6 +64,13 @@ export default {
     if (path.startsWith("/internal/")) {
       return handleInternalRoute(path, url, req, env, ctx);
     }
+
+    // Static-QRIS payment workflow: proof is mandatory; activation waits for review.
+    if (req.method === "POST" && path === "/api/payments") return withSecurityHeaders(await createPayment(req, env));
+    const paymentMatch = path.match(/^\/api\/payments\/([A-Za-z0-9_]+)$/);
+    if (req.method === "GET" && paymentMatch) return withSecurityHeaders(await paymentStatus(req, paymentMatch[1]!, env));
+    const receiptMatch = path.match(/^\/api\/payments\/([A-Za-z0-9_]+)\/receipt$/);
+    if (req.method === "GET" && receiptMatch) return withSecurityHeaders(await receipt(req, receiptMatch[1]!, env));
 
     // Public R2 media serving: GET /media/{key}
     if (req.method === "GET" && path.startsWith("/media/")) {

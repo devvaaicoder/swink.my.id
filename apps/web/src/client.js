@@ -36,6 +36,9 @@
   }
   if (sbClose) sbClose.addEventListener("click", () => setDrawer(false));
   if (sbBg) sbBg.addEventListener("click", () => setDrawer(false));
+  document.querySelectorAll(".sidebar a").forEach((link) => link.addEventListener("click", () => {
+    if (!isDesktop()) setDrawer(false);
+  }));
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !isDesktop()) setDrawer(false); });
   addEventListener("popstate", () => {
     if (!isDesktop() && document.body.classList.contains("sb-open")) {
@@ -2342,6 +2345,27 @@
   });
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") closePayModal();
+  });
+  document.querySelectorAll("[data-payment-form]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const result = form.querySelector("[data-payment-result]");
+      const submit = form.querySelector("button[type=submit]");
+      if (result) result.textContent = "Mengunggah bukti...";
+      if (submit) submit.disabled = true;
+      try {
+        const file = form.querySelector('input[name="proof"]')?.files?.[0];
+        if (!file || file.size > 5 * 1024 * 1024) throw new Error("Bukti wajib JPG, PNG, WEBP, atau PDF maksimal 5 MB.");
+        const res = await fetch("/api/payments", { method: "POST", body: new FormData(form) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Pengiriman gagal.");
+        localStorage.setItem("swink_payment", JSON.stringify({ id: data.payment_id, token: data.access_token }));
+        if (result) result.innerHTML = `Bukti diterima. Status: menunggu konfirmasi manual.<br>ID transaksi: <code>${esc(data.payment_id)}</code>`;
+        form.reset();
+      } catch (err) {
+        if (result) result.textContent = err instanceof Error ? err.message : "Pengiriman gagal.";
+      } finally { if (submit) submit.disabled = false; }
+    });
   });
   if (/^\/bayar\/?$/.test(location.pathname)) {
     if (/^#(xrv|xlv)$/.test(location.hash)) setPayPlan(location.hash.slice(1));

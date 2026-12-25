@@ -1,6 +1,6 @@
 // Derived from packages/blocks/page.schema.json (single source of truth).
 
-export type Niche = "dj" | "dev" | "yt" | "sm" | "gm";
+export type Niche = "dj" | "dev" | "yt" | "sm" | "gm" | "apartment";
 
 export interface Profile {
   name: string;
@@ -125,6 +125,25 @@ export interface MediaKitBlock {
   pdfUrl?: string;
 }
 
+export type ApartmentDuration = "3 jam" | "6 jam" | "9 jam" | "12 jam" | "24 jam" | "harian";
+
+export interface ApartmentCatalogBlock {
+  id: string;
+  type: "apartment-catalog";
+  title?: string;
+  subtitle?: string;
+  banners?: Array<{ title: string; desc?: string; imageUrl?: string; ctaLabel?: string; ctaUrl?: string }>;
+  units: Array<{
+    name: string;
+    location?: string;
+    stayType: "stay" | "transit";
+    capacity?: string;
+    amenities?: string[];
+    durations: Array<{ duration: ApartmentDuration; price: number; originalPrice?: number; promo?: string }>;
+    bookingUrl?: string;
+  }>;
+}
+
 export type LandingVariant = "lp-hero" | "lp-faq" | "lp-pricing" | "lp-testi" | "lp-lead";
 
 export interface LandingBlock {
@@ -146,6 +165,7 @@ export type Block =
   | DonateBlock
   | SignupBlock
   | MediaKitBlock
+  | ApartmentCatalogBlock
   | LandingBlock;
 
 export interface PageDocument {

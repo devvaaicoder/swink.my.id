@@ -2,7 +2,7 @@ export const ORIGIN = "https://swink.my.id";
 export const AI_ORIGIN = "https://swink-ai.my.id";
 export const PRO_ORIGIN = "https://swink-xrvlv.my.id";
 
-export type NicheKey = "dj" | "dev" | "yt" | "sm" | "gm";
+export type NicheKey = "dj" | "dev" | "yt" | "sm" | "gm" | "apartment";
 
 export interface NicheInfo {
   slug: string;
@@ -113,6 +113,25 @@ export const NICHES: NicheInfo[] = [
       "Donasi: pilih nominal dan lihat pratinjau alert di layar",
       "Gear dengan kode diskon, Discord, dan klip terbaik"
     ]
+  },
+  {
+    slug: "apartment",
+    key: "apartment",
+    name: "Apartment / Property",
+    shortName: "Apartment",
+    emoji: "🏙️",
+    c1: "#f3b63f",
+    c2: "#0e5268",
+    stageRole: "Katalog Unit & Booking",
+    description: "Showcase unit bergaya marketplace: banner promo, fasilitas, tipe stay, dan pilihan durasi sewa.",
+    contextNote: "Pengunjung melihat unit, fasilitas, promo, serta tarif 3/6/9/12/24 jam atau harian. Transit dipisahkan sebagai tipe unit tersendiri.",
+    highlights: [
+      "Banner slider promo musiman dan last-minute",
+      "Katalog unit dengan galeri, fasilitas, kapasitas, dan lokasi",
+      "Tarif fleksibel: 3, 6, 9, 12, 24 jam, dan harian",
+      "Tipe Stay dan Transit terpisah",
+      "CTA booking, WhatsApp, kalender ketersediaan, dan custom branding"
+    ]
   }
 ];
 
@@ -162,13 +181,12 @@ export function effectivePrice(plan: PlanInfo, now: Date = new Date()): number {
 }
 
 export interface QrisPaymentConfig {
-  /** false = blok QRIS tampil sebagai placeholder, tombol bayar dinonaktifkan. */
   enabled: boolean;
   merchantName: string;
   nmid: string;
-  /** Path gambar QRIS statis, mis. "/assets/qris-resmi.svg". */
   imageUrl: string;
-  /** Nominal unik per paket supaya transfer mudah dicocokkan. */
+  payload: string;
+  displayLocation: string;
   note: string;
 }
 
@@ -177,11 +195,13 @@ export interface QrisPaymentConfig {
  * isi tiga field di bawah lalu set `enabled: true` untuk mengaktifkan.
  */
 export const QRIS_PAYMENT: QrisPaymentConfig = {
-  enabled: false,
-  merchantName: "PLACEHOLDER — nama merchant QRIS belum diisi",
-  nmid: "PLACEHOLDER-NMID",
-  imageUrl: "",
-  note: "Nomor QRIS dan nominal resmi dipasang sebelum penagihan dibuka."
+  enabled: true,
+  merchantName: "TOKO TEMPE GAMBIRAN",
+  nmid: "ID1024326574349",
+  imageUrl: "/assets/qris-dana-statis.png",
+  payload: "00020101021126570011ID.DANA.WWW011893600915367930631502096793063150303UMI51440014ID.CO.QRIS.WWW0215ID10243265743490303UMI5204549953033605802ID5919TOKO TEMPE GAMBIRAN6014Kota Tangerang61051511963043D67",
+  displayLocation: "Indonesia",
+  note: "QRIS statis. Pembayaran diverifikasi manual setelah bukti transfer diunggah."
 };
 
 export const PLANS: PlanInfo[] = [

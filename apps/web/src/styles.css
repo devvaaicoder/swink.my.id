@@ -315,9 +315,36 @@ a { color: inherit; }
   transition: opacity 0.2s;
 }
 @media (max-width: 979px) {
-  .sidebar { transform: translateX(calc(-100% - 28px)); width: min(280px, 84vw); }
+  .sidebar {
+    inset: max(10px, env(safe-area-inset-top)) auto max(10px, env(safe-area-inset-bottom)) 10px;
+    width: min(300px, calc(100vw - 20px));
+    max-height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    transform: translateX(calc(-100% - 28px));
+  }
+  .sidebar > * { flex: 0 0 auto; }
+  .sb-foot { margin-top: 0; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
   .sb-open .sidebar { transform: translateX(0); }
   .sb-open .sb-backdrop { opacity: 1; pointer-events: auto; }
+  body.sb-open { overflow: hidden; }
+}
+@media (max-width: 600px) {
+  body { font-size: 15px; }
+  .top-bar { margin-inline: 10px; }
+  .content { padding: 20px 14px 48px; }
+  section { margin-bottom: 56px; }
+  .actions > .btn, .actions > a, .actions > button { flex: 1 1 100%; justify-content: center; }
+  .kpi-row { grid-template-columns: 1fr; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; padding-bottom: 4px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a, .tabs button { flex: 0 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blob { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
 @media (min-width: 980px) {
   .top-bar { display: none; }
@@ -764,6 +791,24 @@ h2 { font-size: clamp(24px, 3.8vw, 38px); letter-spacing: -0.028em; margin: 0 0 
 .gig { display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ti) 22%, transparent); background: color-mix(in srgb, var(--ti) 8%, transparent); margin-bottom: 9px; font-size: 14px; }
 .gig i { font-style: normal; font-weight: 800; font-size: 22px; color: var(--ta); min-width: 44px; text-align: center; line-height: 1; }
 .gig small { display: block; opacity: 0.7; }
+.aptbanners, .aptunits { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 84%); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-inline: contain; padding: 3px 2px 12px; scrollbar-width: thin; }
+.aptbanner, .aptunit { scroll-snap-align: start; border: 1px solid color-mix(in srgb, var(--ti) 22%, transparent); background: color-mix(in srgb, var(--ti) 10%, transparent); border-radius: calc(var(--tr) + 4px); padding: 16px; box-shadow: 0 16px 40px -26px #000; backdrop-filter: blur(14px); }
+.aptbanner { min-height: 124px; display: flex; flex-direction: column; justify-content: end; gap: 6px; background-size: cover; background-position: center; }
+.aptbanner b { font-size: 20px; }
+.aptbanner small, .aptunit small { opacity: .76; }
+.aptbanner a { color: var(--ta); font-weight: 800; text-decoration: none; }
+.aptunithead { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.aptunithead b, .aptunithead small { display: block; }
+.apttype { font: 800 10px/1 ui-monospace, monospace; color: var(--ta); border: 1px solid color-mix(in srgb, var(--ta) 50%, transparent); padding: 6px 7px; border-radius: 999px; }
+.aptamenities { display: block; margin: 12px 0; }
+.aptprices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.aptprices > div { display: grid; gap: 2px; padding: 9px; border-radius: 10px; background: color-mix(in srgb, var(--ti) 7%, transparent); }
+.aptprices strong { font-size: 14px; }
+.aptprices del { font-size: 11px; opacity: .55; }
+.aptprices em { color: var(--ta); font-size: 11px; font-style: normal; }
+.apt .pb { margin-top: 8px; }
+@media (min-width: 760px) { .aptbanners { grid-auto-columns: minmax(320px, 48%); } .aptunits { grid-auto-columns: minmax(320px, 46%); } }
+@media (prefers-reduced-motion: reduce) { .aptbanners, .aptunits { scroll-behavior: auto; } }
 .code { text-align: left; font: 12px/1.5 ui-monospace, monospace; background: rgba(13, 17, 23, 0.78); color: #c9d1d9; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 10px; padding: 12px; margin-bottom: 10px; white-space: pre-wrap; }
 .vid { aspect-ratio: 16/9; border-radius: 12px; background: linear-gradient(135deg, #ff4f4f, #7a2cff); display: grid; place-items: center; font-size: 34px; margin-bottom: 6px; }
 .live { display: inline-block; background: #ff3b3b; color: #fff; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 6px; margin-bottom: 10px; }

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "niche": "apartment",
+  "profile": { "name": "Nusa Residence", "bio": "Showcase unit apartment dengan booking fleksibel dan promo langsung." },
+  "theme": { "preset": "borealis", "accent": "#f3b63f" },
+  "seo": { "indexable": true },
+  "blocks": [
+    {
+      "id": "catalog",
+      "type": "apartment-catalog",
+      "title": "Pilih unit apartment",
+      "subtitle": "Stay fleksibel; transit dikelola sebagai tipe terpisah.",
+      "banners": [
+        { "title": "Promo weekday", "desc": "Diskon hingga 20% Senin–Kamis.", "ctaLabel": "Lihat promo", "ctaUrl": "https://example.com/promo" },
+        { "title": "Move-in ready", "desc": "Furnished, Wi-Fi, smart lock.", "ctaLabel": "Eksplor unit", "ctaUrl": "https://example.com/unit" }
+      ],
+      "units": [
+        {
+          "name": "Studio City View",
+          "location": "Jakarta Selatan",
+          "stayType": "stay",
+          "capacity": "2 tamu",
+          "amenities": ["Smart lock", "Wi-Fi", "Kitchenette", "Kolam"],
+          "durations": [
+            { "duration": "3 jam", "price": 180000 },
+            { "duration": "6 jam", "price": 280000, "promo": "Best value" },
+            { "duration": "9 jam", "price": 360000 },
+            { "duration": "12 jam", "price": 430000 },
+            { "duration": "24 jam", "price": 650000, "promo": "Promo" },
+            { "duration": "harian", "price": 700000 }
+          ],
+          "bookingUrl": "https://example.com/book"
+        },
+        {
+          "name": "Transit Studio",
+          "location": "Jakarta Selatan",
+          "stayType": "transit",
+          "capacity": "2 tamu",
+          "amenities": ["Near station", "Wi-Fi"],
+          "durations": [{ "duration": "3 jam", "price": 150000 }],
+          "bookingUrl": "https://example.com/transit"
+        }
+      ]
+    }
+  ]
+}

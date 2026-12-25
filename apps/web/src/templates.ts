@@ -5,7 +5,8 @@ export const NICHE_THEMES: Record<NicheKey, string> = {
   dev: "--tb:#070b10;--ti:#e6edf3;--ta:#3ddc97;--tai:#07120e;--tr:8px;--cr:6px;--tf:ui-monospace,SFMono-Regular,Menlo,monospace",
   yt: "--tb:#160d10;--ti:#fff7f5;--ta:#ff4b3e;--tai:#fff;--tr:12px;--cr:13px",
   sm: "--tb:#190e26;--ti:#faf5ff;--ta:#ff7aa5;--tai:#1c0f2b;--tr:999px;--cr:22px",
-  gm: "--tb:#09061a;--ti:#f7f9ff;--ta:#2be6ff;--tai:#06121d;--tr:10px;--cr:13px"
+  gm: "--tb:#09061a;--ti:#f7f9ff;--ta:#2be6ff;--tai:#06121d;--tr:10px;--cr:13px",
+  apartment: "--tb:#071b2c;--ti:#f7fbff;--ta:#f3b63f;--tai:#102338;--tr:16px;--cr:16px"
 };
 
 /**
@@ -21,7 +22,8 @@ const NICHE_CLASS: Record<NicheKey, string> = {
   dev: "scr scr-flow bg-borealis gl-none",
   yt: "scr scr-flow bg-sunset gl-solid",
   sm: "scr scr-snap bg-silk gl-solid",
-  gm: "scr scr-snap bg-prism gl-solid"
+  gm: "scr scr-snap bg-prism gl-solid",
+  apartment: "scr scr-flow bg-borealis gl-neon"
 };
 
 const permanentSection1 = (
@@ -253,6 +255,49 @@ export function renderNicheInner(key: NicheKey): string {
     <a class="pb o" href="#daftar" data-noop style="margin:0">Unduh Media Kit PDF</a>
   </div>
   <div class="foot-brand-subtle">powered quietly by swink · dindaid</div>
+</section>`;
+
+    case "apartment":
+      return `${permanentSection1(
+        "🏙️",
+        "Nusa Residence",
+        "nusaresidence",
+        "Unit apartment siap huni · lokasi strategis · booking fleksibel.",
+        ["WA", "IG", "MAP"],
+        ["Lihat unit tersedia", "Cek promo hari ini", "Hubungi pengelola"],
+        "linear-gradient(125deg,#0e5268,#071b2c 58%,#d9a441)",
+        "Katalog unit · Banner promo · Stay & Transit terpisah"
+      )}
+<section class="slide" data-slide="1">
+  <span class="slide-tag">Layar 2 · Banner Promo & Unit</span>
+  <h3>Temukan unit yang cocok</h3>
+  <div class="aptbanners">
+    <div class="aptbanner"><b>Promo weekday</b><small>Diskon hingga 20% untuk booking Senin–Kamis.</small><a href="#daftar" data-noop>Lihat promo →</a></div>
+    <div class="aptbanner"><b>Move-in ready</b><small>Unit furnished dengan Wi-Fi, smart lock, dan housekeeping.</small><a href="#daftar" data-noop>Eksplor unit →</a></div>
+  </div>
+  <div class="hint" style="margin-top:auto;text-align:center">Layar 2/5 · geser ↓</div>
+</section>
+<section class="slide" data-slide="2">
+  <span class="slide-tag">Layar 3 · Katalog Stay</span>
+  <h3>Unit & durasi fleksibel</h3>
+  <div class="aptunits">
+    <div class="aptunit"><div class="aptunithead"><div><b>Studio City View</b><small>📍 Jakarta Selatan · 👥 2 tamu</small></div><span class="apttype">STAY</span></div><small class="aptamenities">Smart lock · Wi-Fi · Kitchenette · Kolam</small><div class="aptprices"><div><small>3 jam</small><strong>Rp180.000</strong></div><div><small>6 jam</small><strong>Rp280.000</strong><em>Best value</em></div><div><small>9 jam</small><strong>Rp360.000</strong></div><div><small>12 jam</small><strong>Rp430.000</strong></div><div><small>24 jam</small><strong>Rp650.000</strong><em>Promo</em></div><div><small>harian</small><strong>Rp700.000</strong></div></div><a class="pb" href="#daftar" data-noop>Pilih unit</a></div>
+    <div class="aptunit"><div class="aptunithead"><div><b>1BR Executive</b><small>📍 Jakarta Selatan · 👥 3 tamu</small></div><span class="apttype">STAY</span></div><small class="aptamenities">Balcony · Bathtub · Work desk · Parking</small><div class="aptprices"><div><small>3 jam</small><strong>Rp260.000</strong></div><div><small>6 jam</small><strong>Rp420.000</strong></div><div><small>9 jam</small><strong>Rp520.000</strong></div><div><small>12 jam</small><strong>Rp620.000</strong></div><div><small>24 jam</small><strong>Rp900.000</strong></div><div><small>harian</small><strong>Rp980.000</strong></div></div><a class="pb" href="#daftar" data-noop>Pilih unit</a></div>
+  </div>
+  <div class="hint" style="margin-top:6px;text-align:center">geser ↓</div>
+</section>
+<section class="slide" data-slide="3">
+  <span class="slide-tag">Layar 4 · Transit terpisah</span>
+  <h3>Transit bukan stay harian</h3>
+  <div class="m-card m-accent"><b>Transit Studio</b><small>Untuk jeda singkat dekat bandara/stasiun. Form, aturan check-in, tarif, dan ketersediaan dikelola terpisah dari katalog Stay.</small></div>
+  <div class="m-card"><b>Kontrol developer</b><small>Atur tema, logo, font, banner, fasilitas, durasi, promo, CTA booking, WhatsApp, kalender, SEO, dan custom CSS melalui Studio.</small></div>
+  <div class="hint" style="margin-top:auto;text-align:center">Layar 4/5 · geser ↓</div>
+</section>
+<section class="slide" data-slide="4">
+  <span class="slide-tag">Layar 5 · Booking & Operasional</span>
+  <h3>Siap dikonversi</h3>
+  <div class="m-foot-grid"><a class="pb" href="#daftar" data-noop>Cek ketersediaan</a><a class="pb o" href="#daftar" data-noop>Booking via WhatsApp</a><div class="m-card m-accent"><b>Teknologi property-ready</b><small>Smart lock, kalender okupansi, QRIS, promo rules, channel manager, analytics, dan integrasi PMS dapat ditambahkan bertahap.</small></div></div>
+  <div class="foot-brand-subtle">powered quietly by swink · nusaresidence</div>
 </section>`;
 
     case "gm":

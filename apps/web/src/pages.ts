@@ -862,7 +862,7 @@ function payPage(): PageMeta {
     .join("");
   const visual = live
     ? `<img class="qris-img" src="${QRIS_PAYMENT.imageUrl}" alt="QRIS ${escapeHtml(QRIS_PAYMENT.merchantName)}" loading="lazy" decoding="async">
-       <p class="meta">Merchant: ${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)}</p>`
+       <p class="meta">Merchant: ${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)} · ${escapeHtml(QRIS_PAYMENT.displayLocation)}</p>`
     : `<div class="qris-ph" role="img" aria-label="Slot gambar QRIS, belum diisi"><b>QR</b><small>slot gambar QRIS</small></div>
        <p class="meta">${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)}</p>`;
   const details = paid
@@ -880,8 +880,14 @@ function payPage(): PageMeta {
             <li>Scan kode QRIS, pastikan nominal <b>${formatIdr(amount)}</b>.</li>
             <li>Simpan bukti bayar, kirim ke email yang tertera di struk pendaftaran.</li>
           </ol>
-          <p class="note">${escapeHtml(QRIS_PAYMENT.note)}</p>
-          <a class="btn${live ? "" : " o"}" href="/daftar" style="width:100%;justify-content:center">${live ? "📲 Konfirmasi pembayaran" : "📲 QRIS menyusul — daftar akses awal"}</a>
+          <p class="note">${escapeHtml(QRIS_PAYMENT.note)} Semua pembayaran wajib dikonfirmasi manual.</p>
+          ${live ? `<form class="payment-form" data-payment-form>
+            <input name="customer_name" required maxlength="100" placeholder="Nama lengkap" aria-label="Nama lengkap">
+            <input name="email" type="email" required maxlength="160" placeholder="Email untuk status dan struk" aria-label="Email">
+            <input type="hidden" name="plan" value="${p.id}"><input type="hidden" name="amount" value="${amount}">
+            <label>Bukti pembayaran (JPG, PNG, WEBP, PDF; maksimal 5 MB)<input name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
+            <button class="btn" type="submit" style="width:100%;justify-content:center">📤 Kirim bukti pembayaran</button><div class="note" data-payment-result role="status"></div>
+          </form>` : `<a class="btn o" href="/daftar" style="width:100%;justify-content:center">📲 QRIS menyusul — daftar akses awal</a>`}
         </div>
       </div>
     </div>

@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "version": { "const": 1 },
-    "niche": { "enum": ["dj", "dev", "yt", "sm", "gm"] },
+    "niche": { "enum": ["dj", "dev", "yt", "sm", "gm", "apartment"] },
     "profile": {
       "type": "object",
       "required": ["name"],
@@ -51,7 +51,8 @@
           { "$ref": "#/$defs/liveSchedule" },
           { "$ref": "#/$defs/donate" },
           { "$ref": "#/$defs/signup" },
-          { "$ref": "#/$defs/mediaKit" }
+          { "$ref": "#/$defs/mediaKit" },
+          { "$ref": "#/$defs/apartmentCatalog" }
         ]
       }
     }
@@ -133,6 +134,17 @@
       "type": "object", "required": ["id", "type", "contactLabel", "contactUrl"], "additionalProperties": false,
       "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "const": "media-kit" },
         "contactLabel": { "$ref": "#/$defs/label" }, "contactUrl": { "$ref": "#/$defs/url" }, "pdfUrl": { "$ref": "#/$defs/url" } }
+    },
+    "apartmentCatalog": {
+      "type": "object", "required": ["id", "type", "units"], "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "type": { "const": "apartment-catalog" }, "title": { "$ref": "#/$defs/label" }, "subtitle": { "type": "string", "maxLength": 155 },
+        "banners": { "type": "array", "maxItems": 8, "items": { "type": "object", "required": ["title"], "additionalProperties": false, "properties": { "title": { "$ref": "#/$defs/label" }, "desc": { "type": "string", "maxLength": 240 }, "imageUrl": { "$ref": "#/$defs/url" }, "ctaLabel": { "$ref": "#/$defs/label" }, "ctaUrl": { "$ref": "#/$defs/url" } } } },
+        "units": { "type": "array", "maxItems": 30, "items": { "type": "object", "required": ["name", "stayType", "durations"], "additionalProperties": false, "properties": {
+          "name": { "$ref": "#/$defs/label" }, "location": { "type": "string", "maxLength": 120 }, "stayType": { "enum": ["stay", "transit"] }, "capacity": { "type": "string", "maxLength": 60 }, "amenities": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 80 } }, "bookingUrl": { "$ref": "#/$defs/url" },
+          "durations": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "required": ["duration", "price"], "additionalProperties": false, "properties": { "duration": { "enum": ["3 jam", "6 jam", "9 jam", "12 jam", "24 jam", "harian"] }, "price": { "type": "integer", "minimum": 0 }, "originalPrice": { "type": "integer", "minimum": 0 }, "promo": { "type": "string", "maxLength": 80 } } } }
+        } } }
+      }
     }
   }
 }

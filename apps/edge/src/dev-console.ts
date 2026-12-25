@@ -17,9 +17,11 @@
 
 import { normalizePlan, validatePageDoc, type PlanId } from "../../../packages/blocks/src/index.js";
 import { purgePageCache } from "./page-cache.js";
+import { listPayments, paymentProof, reviewPayment } from "./payments.js";
 
 export interface DevEnv {
   DB: D1Database;
+  ASSETS: R2Bucket;
   PUBLIC_ORIGIN: string;
   API_URL: string;
   DEV_ACCESS_KEY?: string;
@@ -856,10 +858,15 @@ export async function handleDev(path: string, url: URL, req: Request, env: DevEn
     if (await rateLimited(env, `dev:${session.sessionId}`, 240, 60)) return json({ ok: false, error: "rate_limited" }, 429);
 
     if (path === "/dev/api/state") return json(await statePayload(env, session, req));
+    if (path === "/dev/api/payments" && req.method === "GET") return listPayments(env);
+    const proofMatch = path.match(/^\/dev\/api\/payments\/([A-Za-z0-9_]+)\/proof$/);
+    if (req.method === "GET" && proofMatch) return paymentProof(env, proofMatch[1]!);
 
     // Every mutating call must carry the per-session CSRF header.
     const csrf = req.headers.get("x-dev-csrf") || "";
     if (req.method !== "GET" && !safeEqual(csrf, session.csrf)) return json({ ok: false, error: "csrf_mismatch" }, 403);
+
+    if (path === "/dev/api/payments/review" && req.method === "POST") return reviewPayment(req, env, session.email);
 
     if (path === "/dev/api/preview" && req.method === "POST") {
       const body = (await req.json().catch(() => null)) as { action?: string; payload?: Record<string, unknown> } | null;
@@ -1006,7 +1013,7 @@ const $ = (s) => document.querySelector(s);
 let STATE = null;
 
 const TABS = [
-  ['akun','Akun'],['halaman','Halaman'],['domain','Domain'],
+  ['akun','Akun'],['pembayaran','Pembayaran'],['halaman','Halaman'],['domain','Domain'],
   ['config','Config'],['akses','Akses'],['sql','SQL'],['diag','Diagnostik'],['audit','Audit']
 ];
 const ACTION_BY_TAB = {
@@ -1120,18 +1127,33 @@ function formDiag(){
   return '<div class="card"><h1>Probe endpoint</h1><div class="row"><button data-act="diag.probe" data-f="">Jalankan</button></div></div>';
 }
 function listAkun(){ return '<div class="card"><h1>User</h1>' + table(['id','email','role','plan','exp','status'], (STATE.users||[]).map(u=>[u.id,u.email,u.role,u.plan,u.plan_expires_at,u.status])) + '</div>'; }
+async function loadPayments(){ return (await api('/dev/api/payments')).payments || []; }
+function formPembayaran(){ return '<div class="card"><h1>Pembayaran QRIS</h1><p class="mono">Periksa bukti transfer dan nominal di aplikasi DANA sebelum konfirmasi. Konfirmasi mengaktifkan paket.</p><div id="payments">memuat...</div></div>'; }
+function renderPayments(rows){ const el=$('#payments'); if(!el) return; if(!rows.length){el.innerHTML='<p class="mono">kosong</p>';return;} el.innerHTML='<table><thead><tr>'+['waktu','pelanggan','email','paket','nominal','status','aksi'].map(esc).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(p=>'<tr><td>'+esc(p.submitted_at)+'</td><td>'+esc(p.customer_name)+'</td><td>'+esc(p.email)+'</td><td>'+esc(p.plan)+'</td><td>Rp'+Number(p.amount).toLocaleString('id-ID')+'</td><td>'+esc(p.status)+'</td><td>'+(p.status==='pending'?'<button data-payment="'+esc(p.id)+'" data-decision="confirmed">Konfirmasi</button> <button class="danger" data-payment="'+esc(p.id)+'" data-decision="rejected">Tolak</button> <a target="_blank" href="/dev/api/payments/'+esc(p.id)+'/proof">Bukti</a>':esc(p.receipt_number||'-'))+'</td></tr>').join('')+'</tbody></table>'; }
 function listHalaman(){ return '<div class="card"><h1>Halaman</h1>' + table(['slug','owner','status','idx','updated'], (STATE.pages||[]).map(p=>[p.slug,p.email,p.status,p.is_indexable,p.updated_at])) + '</div>'; }
 function listDomain(){ return '<div class="card"><h1>Domain</h1>' + table(['hostname','slug','status','verified'], (STATE.domains||[]).map(d=>[d.hostname,d.slug,d.status,d.verified_at])) + '</div>'; }
 function listAudit(){ return '<div class="card"><h1>Audit</h1>' + table(['waktu','aktor','aksi','target','ok'], (STATE.audit||[]).map(a=>[a.created_at,a.actor,a.action,a.target,a.ok?'ya':'TIDAK'])) + '</div>'; }
 
 function render(){
   renderTabs();
-  const prefix = {akun:formAkun, halaman:formHalaman, domain:formDomain, config:formConfig, akses:formAkses, sql:formSql, diag:formDiag}[tab] || (()=> '');
-  const listing = {akun:listAkun, halaman:listHalaman, domain:listDomain, config:()=>'', akses:()=>'', sql:()=>'', diag:()=>'', audit:listAudit}[tab] || (()=> '');
-  $('#panel').innerHTML = prefix() + listing() + '<div id="out"></div>';
+  const prefix = {akun:formAkun, pembayaran:formPembayaran, halaman:formHalaman, domain:formDomain, config:formConfig, akses:formAkses, sql:formSql, diag:formDiag}[tab] || (()=> '');
+  const listing = {akun:listAkun, pembayaran:formPembayaran, halaman:listHalaman, domain:listDomain, config:()=>'', akses:formAkses, sql:formSql, diag:formDiag, audit:listAudit}[tab] || (()=> '');
+  $('#panel').innerHTML = prefix() + (tab === 'pembayaran' ? '' : listing()) + '<div id="out"></div>';
+  if (tab === 'pembayaran') loadPayments().then(renderPayments);
 }
 
 document.addEventListener('click', async (e) => {
+  const pay = e.target.closest('[data-payment]');
+  if (pay) {
+    const decision = pay.dataset.decision;
+    const reason = decision === 'rejected' ? prompt('Alasan penolakan:') : '';
+    if (decision === 'rejected' && !reason) return;
+    pay.disabled = true;
+    const done = await post('/dev/api/payments/review', {id: pay.dataset.payment, decision, reason});
+    if (!done.ok) { alert(done.error || 'gagal'); pay.disabled = false; return; }
+    render();
+    return;
+  }
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const ids = (btn.dataset.f || '').split(',').filter(Boolean);
