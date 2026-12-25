@@ -13,7 +13,7 @@ export interface Env {
 
 const RESERVED = new Set([
   "admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar",
-  "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "panduan",
+  "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "bayar", "panduan",
   "dashboard", "media", "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname"
 ]);
 const SHARD_SIZE = 10000;

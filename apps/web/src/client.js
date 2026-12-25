@@ -454,7 +454,7 @@
         ]
       }
     };
-    const RES = new Set(["admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar", "masuk", "pengaturan", "template", "fitur", "artikel", "harga"]);
+    const RES = new Set(["admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar", "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "bayar"]);
     const PLAN_META = {
       free: { max: 3, customCount: 0, label: "3 layar", hint: "swink.free: 3 layar (Profil+Links, Body Bento permanen, Niche/Projects + Footer Basic) + floating watermark." },
       xrv: { max: 7, customCount: 3, label: "6+1 layar", hint: "swink.xrv: 6+1 layar penuh (3 Custom Section + 1 Footer khusus dari 7 template), sampul modern, BG kustom, bebas watermark." },
@@ -2292,5 +2292,61 @@
       { rootMargin: "-20% 0px -70% 0px" }
     );
     document.querySelectorAll(".prose h3").forEach((h) => tio.observe(h));
+  }
+
+  // Payment modal ("Pilih paket" on /harga) and QRIS plan chooser (/bayar)
+  const payModal = document.getElementById("payModal");
+  const setPayPlan = (plan) => {
+    document.querySelectorAll("[data-pay-plan]").forEach((btn) =>
+      btn.setAttribute("aria-pressed", String(btn.dataset.payPlan === plan))
+    );
+    document.querySelectorAll("[data-pay-detail]").forEach((el) => {
+      el.hidden = el.dataset.payDetail !== plan;
+    });
+  };
+  const closePayModal = () => {
+    if (!payModal || payModal.hidden) return;
+    payModal.hidden = true;
+    document.body.style.overflow = "";
+  };
+  const openPayModal = () => {
+    if (!payModal) return;
+    payModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    const focusable = payModal.querySelector("[data-pay-goto]") || payModal.querySelector("button");
+    if (focusable) focusable.focus();
+  };
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    const openBtn = t.closest("[data-pay-open]");
+    if (openBtn) {
+      if (payModal) openPayModal();
+      else location.href = "/bayar";
+      return;
+    }
+    if (t.closest("[data-pay-close]") || (payModal && t === payModal)) {
+      closePayModal();
+      return;
+    }
+    const gotoBtn = t.closest("[data-pay-goto]");
+    if (gotoBtn) {
+      const plan = gotoBtn.dataset.payGoto || "xrv";
+      closePayModal();
+      setPayPlan(plan);
+      location.href = `/bayar#${encodeURIComponent(plan)}`;
+      return;
+    }
+    const planBtn = t.closest("[data-pay-plan]");
+    if (planBtn) setPayPlan(planBtn.dataset.payPlan);
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closePayModal();
+  });
+  if (/^\/bayar\/?$/.test(location.pathname)) {
+    if (/^#(xrv|xlv)$/.test(location.hash)) setPayPlan(location.hash.slice(1));
+    addEventListener("hashchange", () => {
+      if (/^#(xrv|xlv)$/.test(location.hash)) setPayPlan(location.hash.slice(1));
+    });
   }
 })();
