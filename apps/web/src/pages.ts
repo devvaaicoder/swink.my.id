@@ -1,4 +1,14 @@
-import { FEATURES, NICHES, NicheInfo, PLANS } from "./data.js";
+import {
+  FEATURES,
+  NICHES,
+  NicheInfo,
+  PLANS,
+  PlanInfo,
+  QRIS_PAYMENT,
+  effectivePrice,
+  formatIdr,
+  promoActive
+} from "./data.js";
 import { iconSvg } from "./icons.js";
 import { escapeHtml, PageMeta } from "./layout.js";
 import { renderPhoneMockup } from "./templates.js";
@@ -234,6 +244,7 @@ function homePage(): PageMeta {
         <span class="st${p.id === "free" ? " ok" : ""}">${escapeHtml(p.badge)}</span>
       </div>
       <h3>${escapeHtml(p.name)}</h3>
+      ${priceBlock(p, new Date())}
       <div class="cap-bar" aria-hidden="true"><i style="width:${Math.round((p.maxSections / 10) * 100)}%"></i></div>
       <p>${escapeHtml(p.tagline)}</p>
       <ul class="plan-list">${p.benefits.slice(0, 4).map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
@@ -759,7 +770,147 @@ function articlePage(): PageMeta {
   };
 }
 
+function priceBlock(p: PlanInfo, now: Date): string {
+  const promo = promoActive(p, now);
+  const now_ = formatIdr(effectivePrice(p, now));
+  const cut = promo && p.originalPrice !== undefined ? `<s class="price-cut">${formatIdr(p.originalPrice)}</s>` : "";
+  const promoTag = promo ? `<span class="price-promo">${escapeHtml(p.promoLabel ?? "")}</span>` : "";
+  return `<div class="price-row">
+        <span class="price-now">${now_}</span>
+        <span class="price-per">/bulan</span>
+        ${cut}${promoTag}
+      </div>`;
+}
+
+/** Kalimat subjudul /harga; hanya pakai paket berbayar yang benar-benar ada. */
+function subPriceSentence(now: Date): string {
+  const paid = PLANS.filter((p) => p.price > 0);
+  if (!paid.length) return "Daftar paket Swink.";
+  const names = paid.map((p) => escapeHtml(p.name)).join(" dan ");
+  const promos = paid.filter((p) => promoActive(p, now));
+  const prices = paid.map((p) => formatIdr(effectivePrice(p, now))).join(" dan ");
+  const cut = promos.length
+    ? `, turun dari harga normal ${promos.map((p) => formatIdr(p.originalPrice ?? p.price)).join(" dan ")}`
+    : "";
+  return `Harga perkenalan grand opening: ${names} ${prices} per bulan${cut}. Pembayaran lewat QRIS.`;
+}
+
+function qrisBlock(now: Date): string {
+  const paid = PLANS.filter((p) => p.price > 0);
+  const priceList = paid
+    .map((p) => `<li>${escapeHtml(p.name)} — <b>${formatIdr(effectivePrice(p, now))}</b>/bulan</li>`)
+    .join("");
+  const live = QRIS_PAYMENT.enabled && QRIS_PAYMENT.imageUrl !== "";
+  const body = live
+    ? `<img class="qris-img" src="${QRIS_PAYMENT.imageUrl}" alt="QRIS ${escapeHtml(QRIS_PAYMENT.merchantName)}" loading="lazy" decoding="async">
+       <p class="meta">Merchant: ${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)}</p>`
+    : `<div class="qris-ph" role="img" aria-label="Slot gambar QRIS, belum diisi">
+         <b>QR</b><small>slot gambar QRIS</small>
+       </div>
+       <p class="meta">${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)}</p>`;
+
+  return `<section id="bayar-qris" class="bento-card qris-card">
+  <div class="bento-head">
+    <span class="bento-tag">📱 Pembayaran QRIS</span>
+    <span class="st${live ? " ok" : ""}">${live ? "Aktif" : "Placeholder"}</span>
+  </div>
+  <h2 style="font-size:24px;margin:4px 0 6px">Bayar langganan lewat <span class="grad-text">QRIS</span>.</h2>
+  <p>Scan sekali dari m-banking atau e-wallet apa pun. Pilih nominal sesuai paket, lalu kirim bukti bayar ke email yang tertera di struk pendaftaran.</p>
+  <div class="qris-grid">
+    <div class="qris-visual">${body}</div>
+    <div class="qris-info">
+      <ul class="plan-list">${priceList}</ul>
+      <p class="note">${escapeHtml(QRIS_PAYMENT.note)}</p>
+      <a class="btn${live ? "" : " o"}" href="/daftar" style="width:100%;justify-content:center">${live ? "📲 Bayar via QRIS" : "📲 QRIS menyusul — daftar akses awal"}</a>
+    </div>
+  </div>
+</section>`;
+}
+
+function payModal(now: Date): string {
+  const terms = PLANS.filter((p) => p.price > 0)
+    .map(
+      (p) => `<button class="pm-term" type="button" data-pay-goto="${p.id}">
+      <span><span class="pt-l">${escapeHtml(p.name)}</span><span class="pt-s">${escapeHtml(p.screenLabel)} · maks ${p.maxSections} section</span></span>
+      <span class="pt-r"><b>${formatIdr(effectivePrice(p, now))}</b><small>/bulan</small></span>
+    </button>`
+    )
+    .join("");
+  return `<div class="pay-modal" id="payModal" hidden>
+  <div class="pay-modal-box" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
+    <button class="pm-close" type="button" data-pay-close aria-label="Tutup">✕</button>
+    <span class="bento-tag">📱 QRIS</span>
+    <h2 id="payModalTitle">Pilih paket</h2>
+    <p class="pm-sub">Harga perkenalan grand opening. Setelah paket dipilih, nominal QRIS tampil di halaman bayar.</p>
+    ${terms}
+    <p class="pm-foot">Belum punya akun? <a href="/daftar">Daftar akses awal</a> dulu.</p>
+  </div>
+</div>`;
+}
+
+function payPage(): PageMeta {
+  const now = new Date();
+  const paid = PLANS.filter((p) => p.price > 0);
+  const live = QRIS_PAYMENT.enabled && QRIS_PAYMENT.imageUrl !== "";
+  const opts = paid
+    .map(
+      (p) => `<button class="pay-opt" type="button" data-pay-plan="${p.id}" aria-pressed="${p.id === (paid[0]?.id ?? "")}">
+      <span><span class="po-name">${escapeHtml(p.name)}</span><span class="po-meta">${escapeHtml(p.screenLabel)} · maks ${p.maxSections} section</span></span>
+      <span class="po-price">${formatIdr(effectivePrice(p, now))}</span>
+    </button>`
+    )
+    .join("");
+  const visual = live
+    ? `<img class="qris-img" src="${QRIS_PAYMENT.imageUrl}" alt="QRIS ${escapeHtml(QRIS_PAYMENT.merchantName)}" loading="lazy" decoding="async">
+       <p class="meta">Merchant: ${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)}</p>`
+    : `<div class="qris-ph" role="img" aria-label="Slot gambar QRIS, belum diisi"><b>QR</b><small>slot gambar QRIS</small></div>
+       <p class="meta">${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)}</p>`;
+  const details = paid
+    .map((p) => {
+      const amount = effectivePrice(p, now);
+      return `<div class="pay-detail" data-pay-detail="${p.id}"${p.id === (paid[0]?.id ?? "") ? "" : " hidden"}>
+    <div class="bento-card qris-card">
+      <div class="bento-head"><span class="bento-tag">${escapeHtml(p.name)}</span><span class="st${live ? " ok" : ""}">${live ? "QRIS aktif" : "Placeholder"}</span></div>
+      <h2 style="font-size:26px;margin:4px 0 6px">${formatIdr(amount)}<span style="font-size:14px;color:var(--mut);font-weight:500"> /bulan</span></h2>
+      <div class="qris-grid">
+        <div class="qris-visual">${visual}</div>
+        <div class="qris-info">
+          <ol class="plan-list">
+            <li>Buka m-banking atau e-wallet, pilih menu <b>QRIS</b>.</li>
+            <li>Scan kode QRIS, pastikan nominal <b>${formatIdr(amount)}</b>.</li>
+            <li>Simpan bukti bayar, kirim ke email yang tertera di struk pendaftaran.</li>
+          </ol>
+          <p class="note">${escapeHtml(QRIS_PAYMENT.note)}</p>
+          <a class="btn${live ? "" : " o"}" href="/daftar" style="width:100%;justify-content:center">${live ? "📲 Konfirmasi pembayaran" : "📲 QRIS menyusul — daftar akses awal"}</a>
+        </div>
+      </div>
+    </div>
+  </div>`;
+    })
+    .join("");
+  return {
+    path: "/bayar",
+    title: "Bayar Langganan via QRIS",
+    description: "Halaman pembayaran Swink: pilih paket xrv atau xlv, bayar bulanan lewat QRIS, lalu kirim bukti transfer.",
+    activeNav: "/harga",
+    noindex: true,
+    body: `<section id="bayar">
+  <span class="eyebrow">📱 Pembayaran QRIS</span>
+  <h1>Pilih paket, bayar sekali <span class="grad-text">lewat QRIS</span>.</h1>
+  <p class="sub">Harga perkenalan grand opening. Pilih paket di bawah untuk melihat nominal dan langkah pembayarannya.</p>
+  <div class="pay-choose">${opts}</div>
+  ${details}
+  <div class="actions" style="margin-top:26px">
+    <a class="btn o" href="/harga">💎 Lihat semua paket</a>
+    <a class="btn o" href="/daftar">🚀 Daftar akses awal</a>
+  </div>
+</section>
+${payModal(now)}`
+  };
+}
+
 function pricingPage(): PageMeta {
+  const now = new Date();
   const planCards = PLANS.map(
     (p) => `<article class="bento-card plan-card${p.featured ? " featured" : ""}" style="--c1:${p.c1};--c2:${p.c2}">
       <div class="bento-head">
@@ -767,10 +918,12 @@ function pricingPage(): PageMeta {
         <span class="st ok">${escapeHtml(p.screenLabel)}</span>
       </div>
       <h2 style="font-size:28px;margin:4px 0 0">${escapeHtml(p.name)}</h2>
+      ${priceBlock(p, now)}
       <p>${escapeHtml(p.tagline)}</p>
       <ul class="plan-list">${p.benefits.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
       <div class="actions" style="margin-top:auto;padding-top:12px">
         <a class="btn${p.featured ? "" : " o"}" href="/studio?plan=${p.id}" style="width:100%;justify-content:center">🎛️ Coba ${escapeHtml(p.name)} di Studio</a>
+        ${p.price > 0 ? `<button class="btn o" type="button" data-pay-open style="width:100%;justify-content:center">💳 Pilih paket</button>` : ""}
       </div>
     </article>`
   ).join("");
@@ -783,8 +936,9 @@ function pricingPage(): PageMeta {
     body: `<section>
   <span class="eyebrow">💎 Daftar Paket Swink</span>
   <h1>Pilih panggung: <span class="grad-text">free, xrv, atau xlv</span>.</h1>
-  <p class="sub">Nominal harga final ditetapkan menjelang peluncuran (penagihan belum dibuka). Kamu sudah bisa mencoba batas fitur tiap paket langsung di Studio.</p>
+  <p class="sub">${subPriceSentence(now)}</p>
   <div class="plans-grid">${planCards}</div>
+  ${qrisBlock(now)}
   <div class="actions" style="margin-top:26px">
     <a class="btn" href="/daftar">🚀 Daftar akses awal</a>
     <a class="btn o" href="/fitur">⚡ Cek status fitur</a>
@@ -1194,6 +1348,7 @@ export function getAllPages(): PageMeta[] {
     guidePage(),
     articlePage(),
     pricingPage(),
+    payPage(),
     signupPage(),
     privacyPage(),
     termsPage(),

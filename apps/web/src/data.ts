@@ -127,7 +127,62 @@ export interface PlanInfo {
   c2: string;
   featured?: boolean;
   benefits: string[];
+  /** Harga bulanan yang ditagih sekarang (IDR). 0 = gratis. */
+  price: number;
+  /** Harga normal sebagai jangkar harga coret saat promo aktif. */
+  originalPrice?: number;
+  /** Label promo, mis. "Grand Opening". Kosongkan untuk mengakhiri promo. */
+  promoLabel?: string;
+  /** Batas waktu promo. Setelah lewat, kartu kembali memakai originalPrice. */
+  promoUntil?: string;
 }
+
+/**
+ * Harga dibentuk sekali di sini supaya pemisah ribuan tidak melenceng
+ * antar kartu ("Rp49.000", bukan "Rp49,000").
+ */
+export function formatIdr(value: number): string {
+  return `Rp${value.toLocaleString("id-ID")}`;
+}
+
+/**
+ * Promo grand opening masih dihitung aktif bila `promoUntil` belum lewat.
+ * Tanpa tanggal, promo dianggap aktif (dinyalakan manual oleh pemilik produk).
+ */
+export function promoActive(plan: PlanInfo, now: Date = new Date()): boolean {
+  if (!plan.promoLabel || plan.originalPrice === undefined) return false;
+  if (!plan.promoUntil) return true;
+  const until = Date.parse(plan.promoUntil);
+  return !Number.isNaN(until) && until > now.getTime();
+}
+
+/** Harga efektif: promo selama aktif, selain itu harga normal. */
+export function effectivePrice(plan: PlanInfo, now: Date = new Date()): number {
+  return promoActive(plan, now) ? plan.price : plan.originalPrice ?? plan.price;
+}
+
+export interface QrisPaymentConfig {
+  /** false = blok QRIS tampil sebagai placeholder, tombol bayar dinonaktifkan. */
+  enabled: boolean;
+  merchantName: string;
+  nmid: string;
+  /** Path gambar QRIS statis, mis. "/assets/qris-resmi.svg". */
+  imageUrl: string;
+  /** Nominal unik per paket supaya transfer mudah dicocokkan. */
+  note: string;
+}
+
+/**
+ * PLACEHOLDER QRIS. Nomor merchant, NMID, dan gambar QR resmi belum ada —
+ * isi tiga field di bawah lalu set `enabled: true` untuk mengaktifkan.
+ */
+export const QRIS_PAYMENT: QrisPaymentConfig = {
+  enabled: false,
+  merchantName: "PLACEHOLDER — nama merchant QRIS belum diisi",
+  nmid: "PLACEHOLDER-NMID",
+  imageUrl: "",
+  note: "Nomor QRIS dan nominal resmi dipasang sebelum penagihan dibuka."
+};
 
 export const PLANS: PlanInfo[] = [
   {
@@ -137,6 +192,7 @@ export const PLANS: PlanInfo[] = [
     screenLabel: "3 layar",
     tagline: "Mulai bangun panggung kreator 3 layar penuh tanpa biaya langganan.",
     maxSections: 3,
+    price: 0,
     c1: "#22d3ee",
     c2: "#10b981",
     benefits: [
@@ -154,6 +210,9 @@ export const PLANS: PlanInfo[] = [
     screenLabel: "6+1 layar",
     tagline: "Panggung & landing page zero-coding pemula (akses setengah elemen: 2/5 blok landing page), kanvas drag 6×3, bebas watermark, dan domain sendiri.",
     maxSections: 7,
+    price: 29000,
+    originalPrice: 49000,
+    promoLabel: "Grand Opening",
     c1: "#ff3e8a",
     c2: "#8b5cf6",
     featured: true,
@@ -172,6 +231,9 @@ export const PLANS: PlanInfo[] = [
     screenLabel: "9+1 layar",
     tagline: "Pembuat website landing page tanpa coding penuh: 9 section + 1 Footer dengan seluruh 5/5 elemen konversi & kustomisasi visual lengkap.",
     maxSections: 10,
+    price: 59000,
+    originalPrice: 99000,
+    promoLabel: "Grand Opening",
     c1: "#f59e0b",
     c2: "#ec4899",
     benefits: [
