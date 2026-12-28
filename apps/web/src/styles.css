@@ -1994,3 +1994,9 @@ html.story-seen [data-story-sec] {
 @keyframes swink-disc-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.studio-disc{animation:none}}
 .niche-file-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.niche-file-row span{overflow-wrap:anywhere;min-width:0}
+
+/* Gate and assistant keep the established Swink palette. */
+.studio-auth-gate{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:16px 0 22px;background:var(--card,transparent)}
+.studio-auth-gate .note{margin:6px 0}
+.ai-bio-options{display:grid;gap:6px;margin:8px 0}
+.ai-bio-options button{text-align:left;white-space:normal;line-height:1.5}

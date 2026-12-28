@@ -217,3 +217,16 @@ test("QRIS is fail-closed until verified merchant configuration is enabled",asyn
  const res=await edge.fetch(new Request(origin+"/api/payments",{method:"POST"}),f.env,f.ctx);
  assert.equal(res.status,503);assert.equal((await res.json()).error,"payment_not_available");
 });
+
+test("AI provider budget is paid-only, persistent, atomic and globally capped",async()=>{
+  const f=fixture();
+  const free={email:"ai-free@example.invalid",googleSub:"ai-free"};
+  f.addUser(free.email,free.googleSub,"free");
+  assert.equal((await f.call("/internal/ai/reserve",free)).status,403);
+  const creators=Array.from({length:11},(_,i)=>({email:`ai-${i}@example.invalid`,googleSub:`ai-${i}`}));
+  for(const u of creators)f.addUser(u.email,u.googleSub,"xrv");
+  const all=await Promise.all(creators.map(async u=>Promise.all(Array.from({length:4},async()=>{const r=await f.call("/internal/ai/reserve",u);assert.equal(r.status,200);return (await r.json()).allowed;}))));
+  assert.equal(all.flat().filter(Boolean).length,30);
+  assert.ok(all.every(a=>a.filter(Boolean).length<=3));
+  assert.equal(f.db.prepare("SELECT SUM(calls) total FROM ai_request_budget").get().total,30);
+});

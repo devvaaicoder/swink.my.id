@@ -119,6 +119,24 @@ defmodule SwinkApi.RouterTest do
       assert is_list(body["guide"]["steps"])
     end
 
+    test "unverified visitors never use a configured provider" do
+      prev_enabled = System.get_env("AI_PROVIDER_ENABLED")
+      prev_key = System.get_env("GEMINI_API_KEY")
+      System.put_env("AI_PROVIDER_ENABLED", "true")
+      System.put_env("GEMINI_API_KEY", "local-test-not-a-real-key")
+      on_exit(fn ->
+        if prev_enabled, do: System.put_env("AI_PROVIDER_ENABLED", prev_enabled), else: System.delete_env("AI_PROVIDER_ENABLED")
+        if prev_key, do: System.put_env("GEMINI_API_KEY", prev_key), else: System.delete_env("GEMINI_API_KEY")
+      end)
+      conn = conn(:post, "/ai/suggest", Jason.encode!(%{niche: "apartment", goal: "layout"}))
+        |> put_req_header("content-type", "application/json")
+        |> with_ip("10.20.0.1")
+        |> SwinkApi.Router.call(SwinkApi.Router.init([]))
+      assert conn.status == 200
+      assert Jason.decode!(conn.resp_body)["guide"]["source"] == "rule-based-fallback"
+      assert Jason.decode!(conn.resp_body)["guide"]["title"] =~ "Apartment"
+    end
+
     test "never returns a 5xx for an unknown niche" do
       conn =
         conn(:post, "/ai/suggest", Jason.encode!(%{niche: "tidak-ada", goal: "apa saja"}))

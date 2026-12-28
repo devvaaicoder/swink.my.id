@@ -129,3 +129,12 @@ test("all 83 immutable renderer demos are noindex, schema-built and have no edit
   assert.match(studio,/id="demoFullLink"/);
   assert.doesNotMatch(readFileSync(join(distDir,"sitemap-marketing.xml"),"utf8"),/\/demo\//);
 });
+
+test("Login gate replaces fake local registration and AI requires explicit action",()=>{
+  const studio=readFileSync(htmlPath("/studio"),"utf8"),reg=readFileSync(htmlPath("/daftar"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
+  assert.match(studio,/class="studio-auth-gate"/);
+  assert.match(reg,/id="googleBtn"/);assert.doesNotMatch(reg,/id="go"|Google <span class="st">Rencana/);
+  assert.match(studio,/id="aiAskBtn"/);assert.match(studio,/id="aiBioOptions"/);
+  assert.match(js,/fetch\("\/ai\/suggest"/);assert.match(js,/if \(!requireEditor\(\)\) return/);
+  assert.match(js,/tidak dikirim ke model/);
+});
