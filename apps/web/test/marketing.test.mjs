@@ -45,6 +45,7 @@ test("R1.1 + R1.3: all routes exist with SSR content and SEO meta", () => {
     assert.match(html, /<meta property="og:image" content="https:\/\/swink\.my\.id\/og-image\.png">/, `${route} missing og:image`);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image">/, `${route} missing twitter:card`);
     assert.match(html, /<link rel="icon" href="\/favicon\.svg"/, `${route} missing favicon.svg`);
+    assert.equal((html.match(/src="\/brand-mark\.svg"/g)||[]).length, 3, `${route} missing shared logo in header/sidebar/footer`);
     if (route === "/daftar" || route === "/studio" || route === "/dashboard" || route === "/lapor") {
       assert.match(html, /<meta name="robots" content="noindex">/, `${route} must be noindex`);
     } else {
@@ -61,7 +62,7 @@ test("R1.1 + R1.3: all routes exist with SSR content and SEO meta", () => {
   assert.match(robots, /User-agent: GPTBot/);
   assert.match(readFileSync(join(distDir, "llms.txt"), "utf8"), /Swink/);
   assert.match(readFileSync(join(distDir, "ai.txt"), "utf8"), /Sitemap/);
-  for (const asset of ["favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og-image.png", "site.webmanifest"]) {
+  for (const asset of ["brand-mark.svg", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "og-image.png", "site.webmanifest"]) {
     assert.ok(existsSync(join(distDir, asset)), `missing SEO asset ${asset}`);
   }
 });

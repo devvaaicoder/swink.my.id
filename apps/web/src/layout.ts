@@ -51,6 +51,7 @@ export function renderLayout(page: PageMeta): string {
   ).join("");
 
   const ogImage = `${ORIGIN}/og-image.png`;
+  const brandLogo = `<a class="logo" href="/" aria-label="Swink - Beranda"><img class="brand-mark" src="/brand-mark.svg" alt="" width="22" height="36"><span class="brand-wordmark">swink</span></a>`;
   const jsonLd =
     page.path === "/"
       ? `\n<script type="application/ld+json">${JSON.stringify({
@@ -118,13 +119,13 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
     <button class="sb-btn" id="sbToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebar">${iconSvg("menu")}<span>Menu</span></button>
     ${page.path !== "/" ? `<button class="act-btn btn-back" id="webBackBtn" data-web-back type="button" aria-label="Kembali ke halaman sebelumnya">${iconSvg("back")}<span>Kembali</span></button>` : ""}
   </div>
-  <a class="logo" href="/">swink<b>.</b></a>
+  ${brandLogo}
   <a class="sb-pill" href="/studio" aria-label="Studio Editor" style="text-decoration:none">${iconSvg("sliders")}<span>Studio</span></a>
 </header>
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
     <div class="sb-brand">
-      <a class="logo" href="/">swink<b>.</b></a>
+      ${brandLogo}
       <button class="sb-close" id="sbClose" type="button" aria-label="Tutup sidebar">${iconSvg("close")}</button>
     </div>
     <nav class="sb-group" aria-label="Menu halaman">
@@ -155,7 +156,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
     <footer class="site-footer ft-rise" data-story-sec aria-label="Footer situs">
       <div class="ft-grid">
         <div class="ft-brand">
-          <a class="logo" href="/">swink<b>.</b></a>
+          ${brandLogo}
           <p>Panggung digital berbasis blok untuk kreator Indonesia. Ringan dibuka dari bio IG &amp; TikTok, bebas pelacak iklan, data JSON portabel.</p>
           <div class="ft-social">
             <a class="act-btn" href="https://instagram.com/swink.my.id" target="_blank" rel="noopener noreferrer">${iconSvg("instagram")}<span>@swink.my.id</span></a>
