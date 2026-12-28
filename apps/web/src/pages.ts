@@ -1369,7 +1369,7 @@ function dashboardPage(): PageMeta {
       <p class="note" id="dashDraftsStatus" role="status"></p>
     </article>
 
-    <article class="bento-card span-6" style="--c1:#10b981;--c2:#22d3ee">
+    <article class="bento-card span-6" id="dashDomainPanel" hidden style="--c1:#10b981;--c2:#22d3ee">
       <div class="bento-head"><span class="bento-tag">Verifikasi Custom Domain (xrv / xlv)</span></div>
       <h3>Hubungkan domain pribadi via CNAME</h3>
       <p style="margin:0">Tambahkan DNS record <code>CNAME namamu.com → cname.swink.my.id</code> lalu klik verifikasi DNS live di bawah.</p>
