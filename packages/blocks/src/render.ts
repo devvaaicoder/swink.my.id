@@ -461,6 +461,9 @@ body{min-height:100svh;display:block}
 .blk :is(img,video,iframe,audio,pre,form,input,button,svg){max-width:100%}
 .blk :is(.card,.section-item,.media-item,.aptunit,.aptbanner,.lead,.lpcard){min-width:0;max-width:100%;overflow-wrap:anywhere}
 .blk :is(.card,.aptunithead)>*{min-width:0}
+.lead{grid-template-columns:minmax(0,1fr);width:100%;min-width:0}
+.lead>*{min-width:0;max-width:100%}.lead input{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.link-grid>.pb:last-child:nth-child(odd){grid-column:1/-1}
 .blk .pb{min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.35;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .blk .section-item b,.blk .section-item small,.blk .card b{overflow-wrap:anywhere}
 .video-frame,.yt-player,.tt-player,.local-video{min-width:0;max-width:100%;min-height:0;height:auto}
@@ -643,6 +646,7 @@ export function renderPublicPage(
 ${options.preview?'<meta name="referrer" content="no-referrer">':""}
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${name} | Swink</title>
+<link rel="icon" href="${e(origin)}/swink-cat-icon.svg" type="image/svg+xml">
 <meta name="description" content="${metaDesc}">
 <link rel="canonical" href="${canonical}">
 ${!options.preview&&doc.seo?.indexable ? "" : '<meta name="robots" content="noindex">'}

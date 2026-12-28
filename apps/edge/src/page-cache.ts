@@ -17,7 +17,7 @@ export interface PageCacheEnv {
 /** FNV-1a hash of the render inputs (doc + plan + indexable flag). */
 export function renderVersion(doc: string, plan: string, indexable: number): string {
   let h = 0x811c9dc5;
-  const input = `studio-responsive-v3|${plan}|${indexable}|${doc}`;
+  const input = `studio-responsive-v4|${plan}|${indexable}|${doc}`;
   for (let i = 0; i < input.length; i++) {
     h ^= input.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
