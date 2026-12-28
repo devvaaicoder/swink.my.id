@@ -1,4 +1,5 @@
 import type { NicheKey } from "./data.js";
+import { iconSvg, type IconName } from "./icons.js";
 
 export const NICHE_THEMES: Record<NicheKey, string> = {
   dj: "--tb:#0a0618;--ti:#fff;--ta:#ff2fa3;--tai:#fff;--tr:999px;--cr:20px",
@@ -27,7 +28,7 @@ const NICHE_CLASS: Record<NicheKey, string> = {
 };
 
 const permanentSection1 = (
-  emoji: string,
+  nicheIcon: IconName,
   name: string,
   handle: string,
   bio: string,
@@ -37,7 +38,7 @@ const permanentSection1 = (
   modeNote: string
 ) => `<section class="slide slide-1" data-slide="0">
   <div class="cover-modern" style="background:${coverGrad}"></div>
-  <div class="av">${emoji}</div>
+  <div class="av" aria-hidden="true">${iconSvg(nicheIcon)}</div>
   <h3>${name}</h3>
   <div class="handle-pill">@${handle}</div>
   <p class="s-sub">${bio}</p>
@@ -54,7 +55,7 @@ export function renderNicheInner(key: NicheKey): string {
   switch (key) {
     case "dj":
       return `${permanentSection1(
-        "🎧",
+        "headphones",
         "DJ Nova",
         "djnova",
         "Techno & house · Jakarta. Jadwal gig, mixtape, dan booking panggung.",
@@ -89,8 +90,8 @@ export function renderNicheInner(key: NicheKey): string {
   </div>
   <div class="bf-horiz" style="grid-template-rows:1fr 0.75fr">
     <div class="h-scroll">
-      <div class="m-card m-accent"><b>🎧 Neon Warehouse · 12 DES</b><small>Jakarta · 22.00 · Tiket Early Bird</small></div>
-      <div class="m-card"><b>🎵 Rooftop Sessions · 19 DES</b><small>Bandung · 21.00 · Guest List</small></div>
+      <div class="m-card m-accent"><b>${iconSvg("headphones")} Neon Warehouse · 12 DES</b><small>Jakarta · 22.00 · Tiket Early Bird</small></div>
+      <div class="m-card"><b>${iconSvg("headphones")} Rooftop Sessions · 19 DES</b><small>Bandung · 21.00 · Guest List</small></div>
     </div>
     <div class="m-card" style="justify-content:center"><div class="arch-flow"><span class="arch-node">Lineup</span>→<span class="arch-node">Mixtape</span>→<span class="arch-node">Tiket</span>→<span class="arch-node">QRIS</span></div></div>
   </div>
@@ -121,7 +122,7 @@ export function renderNicheInner(key: NicheKey): string {
 
     case "dev":
       return `${permanentSection1(
-        "⌨️",
+        "code",
         "rizky.dev",
         "rizkydev",
         "Rust, TypeScript, Go · Membangun developer tools cepat & open source.",
@@ -163,7 +164,7 @@ export function renderNicheInner(key: NicheKey): string {
 
     case "yt":
       return `${permanentSection1(
-        "🎥",
+        "video",
         "Sasa Vlog",
         "sasavlog",
         "Jalan-jalan & kuliner seru tiap Kamis 19.00 WIB.",
@@ -175,10 +176,10 @@ export function renderNicheInner(key: NicheKey): string {
 <section class="slide" data-slide="1">
   <span class="slide-tag">Ringkas · Pembungkus Solid Matte</span>
   <h3>Episode Terbaru</h3>
-  <div class="m-card m-accent"><div class="m-md"><b>▶ 24 Jam Keliling Bandung · 12:40</b><small>Street food, hidden gem kopi, dan rute jalan kaki seharian · <strong>48 rb tayangan</strong>.</small></div></div>
+  <div class="m-card m-accent"><div class="m-md"><b>${iconSvg("video")} 24 Jam Keliling Bandung · 12:40</b><small>Street food, hidden gem kopi, dan rute jalan kaki seharian · <strong>48 rb tayangan</strong>.</small></div></div>
   <div class="h-scroll" style="height:auto">
-    <div class="m-card"><b>▶ Review Kamera Murah</b><small>09:15 · 31 rb tayangan</small></div>
-    <div class="m-card"><b>▶ Edit Video di HP</b><small>11:02 · 62 rb tayangan</small></div>
+    <div class="m-card"><b>${iconSvg("video")} Review Kamera Murah</b><small>09:15 · 31 rb tayangan</small></div>
+    <div class="m-card"><b>${iconSvg("video")} Edit Video di HP</b><small>11:02 · 62 rb tayangan</small></div>
   </div>
 </section>
 <section class="slide" data-slide="2">
@@ -200,7 +201,7 @@ export function renderNicheInner(key: NicheKey): string {
 
     case "sm":
       return `${permanentSection1(
-        "✨",
+        "spark",
         "dinda.id",
         "dindaid",
         "Kuliner, OOTD, dan rekomendasi produk lokal tiap hari.",
@@ -225,7 +226,7 @@ export function renderNicheInner(key: NicheKey): string {
   <span class="slide-tag">Layar 3 · Horizontal Lookbook</span>
   <h3>Katalog Pilihan</h3>
   <div class="bf-horiz">
-    <div class="m-card m-accent"><span class="slide-tag" style="margin:0">Afiliasi · Sponsored</span><div class="m-md"><b>🎧 Earphone Nirkabel · Rp389 rb</b><small>Dipakai harian saat edit Reels · potongan 10% kode <code>DINDA10</code>.</small></div></div>
+    <div class="m-card m-accent"><span class="slide-tag" style="margin:0">Afiliasi · Sponsored</span><div class="m-md"><b>${iconSvg("headphones")} Earphone Nirkabel · Rp389 rb</b><small>Dipakai harian saat edit Reels · potongan 10% kode <code>DINDA10</code>.</small></div></div>
     <div class="h-scroll">
       <div class="m-card"><b>📷 Tripod Mini · Rp129 rb</b><small>Ringan masuk tas kecil.</small></div>
       <div class="m-card"><b>🧴 Serum Lokal · Rp99 rb</b><small>Review jujur 30 hari pemakaian.</small></div>
@@ -259,7 +260,7 @@ export function renderNicheInner(key: NicheKey): string {
 
     case "apartment":
       return `${permanentSection1(
-        "🏙️",
+        "building",
         "Nusa Residence",
         "nusaresidence",
         "Unit apartment siap huni · lokasi strategis · booking fleksibel.",
@@ -302,7 +303,7 @@ export function renderNicheInner(key: NicheKey): string {
 
     case "gm":
       return `${permanentSection1(
-        "🎮",
+        "gamepad",
         "KAIZENPLAY",
         "kaizenplay",
         "Open world, balapan, dan co-op. Live tiap malam pukul 20.00.",
@@ -330,9 +331,9 @@ export function renderNicheInner(key: NicheKey): string {
   <span class="slide-tag">Layar 3 · Horizontal Clip &amp; Arena</span>
   <h3>Jadwal Live &amp; Game</h3>
   <div class="bf-horiz">
-    <div class="m-card m-accent"><span class="slide-tag" style="margin:0">Minggu Ini</span><div class="m-md"><b>🎮 Open World Seri Utama</b><small><strong>Kam 20.00</strong> eksplorasi bebas + <strong>Jum 21.00</strong> Co-op bareng Discord.</small></div></div>
+    <div class="m-card m-accent"><span class="slide-tag" style="margin:0">Minggu Ini</span><div class="m-md"><b>${iconSvg("gamepad")} Open World Seri Utama</b><small><strong>Kam 20.00</strong> eksplorasi bebas + <strong>Jum 21.00</strong> Co-op bareng Discord.</small></div></div>
     <div class="h-scroll">
-      <div class="m-card"><b>🏎️ Balapan Lawan Chat</b><small>Rab 19.30 · Pemenang dapat shoutout.</small></div>
+      <div class="m-card"><b>${iconSvg("gamepad")} Balapan Lawan Chat</b><small>Rab 19.30 · Pemenang dapat shoutout.</small></div>
       <div class="m-card"><b>🏆 Turnamen Komunitas</b><small>Sab 18.00 · Slot gratis di Discord.</small></div>
     </div>
     <div class="m-card" style="justify-content:center"><div class="arch-flow"><span class="arch-node">Countdown</span>→<span class="arch-node">Live</span>→<span class="arch-node">QRIS</span>→<span class="arch-node">Discord</span></div></div>
@@ -343,7 +344,7 @@ export function renderNicheInner(key: NicheKey): string {
   <span class="slide-tag">Layar 4 · Bento Gear &amp; Kode (xrv+)</span>
   <h3>Setup &amp; Gear Stream</h3>
   <div class="bento-full bf-collage">
-    <div class="m-card t1"><b>🎧 Headset</b><small>Rp549 rb · <code>KAIZEN10</code></small></div>
+    <div class="m-card t1"><b>${iconSvg("headphones")} Headset</b><small>Rp549 rb · <code>KAIZEN10</code></small></div>
     <div class="m-card m-accent t2"><div class="m-num">10%</div><div class="m-md"><b>Kode <code>KAIZEN10</code></b><small>Berlaku untuk seluruh <em>gear setup</em> di etalase partner.</small></div></div>
     <div class="m-card t3"><div class="m-num">⌨️</div><div class="m-md"><b>Keyboard Mekanik</b><small>Rp799 rb · tactile switch untuk live malam.</small></div></div>
     <div class="m-card t4"><b>🖱️ Mouse</b><small>Rp329 rb · ultralight</small></div>

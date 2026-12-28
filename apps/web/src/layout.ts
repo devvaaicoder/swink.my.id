@@ -23,6 +23,8 @@ export function escapeHtml(value: string): string {
   });
 }
 
+const NICHE_ICONS: Record<string, IconName> = {dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"};
+
 const NAV_ITEMS: Array<{ href: string; label: string; icon: IconName; c1: string; c2: string }> = [
   { href: "/", label: "Beranda", icon: "home", c1: "#ff3e8a", c2: "#8b5cf6" },
   { href: "/template", label: "Panggung Template", icon: "layers", c1: "#8b5cf6", c2: "#22d3ee" },
@@ -40,12 +42,12 @@ export function renderLayout(page: PageMeta): string {
 
   const navHtml = NAV_ITEMS.map(
     (item) =>
-      `<a class="sb-link${page.activeNav === item.href ? " on" : ""}" style="--c1:${item.c1};--c2:${item.c2}" href="${item.href}"><span class="ic" aria-hidden="true">${iconSvg(item.icon)}</span><span>${escapeHtml(item.label)}</span></a>`
+      `<a class="sb-link${page.activeNav === item.href ? " on" : ""}" style="--c1:${item.c1};--c2:${item.c2}" href="${item.href}"${page.activeNav === item.href ? ' aria-current="page"' : ""}><span class="ic" aria-hidden="true">${iconSvg(item.icon)}</span><span>${escapeHtml(item.label)}</span></a>`
   ).join("");
 
   const nicheChips = NICHES.map(
     (n) =>
-      `<a class="sb-chip${page.activeNicheSlug === n.slug ? " on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" href="/template/${n.slug}">${n.emoji} ${escapeHtml(n.shortName)}</a>`
+      `<a class="sb-chip${page.activeNicheSlug === n.slug ? " on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" href="/template/${n.slug}"${page.activeNicheSlug === n.slug ? ' aria-current="page"' : ""}>${iconSvg(NICHE_ICONS[n.key] || "layers")} <span>${escapeHtml(n.shortName)}</span></a>`
   ).join("");
 
   const ogImage = `${ORIGIN}/og-image.png`;
@@ -95,12 +97,12 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
 <meta property="og:image" content="${ogImage}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Swink — Satu alamat bio. Lima panggung kreator.">
+<meta property="og:image:alt" content="Swink — Satu alamat bio. Enam panggung kreator.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(fullTitle)}">
 <meta name="twitter:description" content="${escapeHtml(page.description)}">
 <meta name="twitter:image" content="${ogImage}">
-<meta name="twitter:image:alt" content="Swink — Satu alamat bio. Lima panggung kreator.">
+<meta name="twitter:image:alt" content="Swink — Satu alamat bio. Enam panggung kreator.">
 <link rel="stylesheet" href="/styles.css">${jsonLd}
 </head>
 <body>
@@ -113,11 +115,11 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
 <div class="sb-backdrop" id="sbBg" aria-hidden="true"></div>
 <header class="top-bar" aria-label="Kontrol navigasi">
   <div class="top-left">
-    <button class="sb-btn" id="sbToggle" type="button" aria-expanded="false" aria-controls="sidebar">${iconSvg("menu")}<span>Menu</span></button>
+    <button class="sb-btn" id="sbToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebar">${iconSvg("menu")}<span>Menu</span></button>
     ${page.path !== "/" ? `<button class="act-btn btn-back" id="webBackBtn" data-web-back type="button" aria-label="Kembali ke halaman sebelumnya">${iconSvg("back")}<span>Kembali</span></button>` : ""}
   </div>
   <a class="logo" href="/">swink<b>.</b></a>
-  <a class="sb-pill" href="/studio" style="text-decoration:none">${iconSvg("sliders")}<span>Studio</span></a>
+  <a class="sb-pill" href="/studio" aria-label="Studio Editor" style="text-decoration:none">${iconSvg("sliders")}<span>Studio</span></a>
 </header>
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
@@ -144,8 +146,8 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
       <div class="sb-niches">${nicheChips}</div>
     </div>
     <div class="sb-foot">
-      <button class="sb-ctl" id="themeBtn" type="button">🌗 Tema: Otomatis</button>
-      <button class="sb-ctl" id="lt" type="button">⚡ Mode hemat</button>
+      <button class="sb-ctl" id="themeBtn" type="button">${iconSvg("moon")}<span>Tema: Otomatis</span></button>
+      <button class="sb-ctl" id="lt" type="button">${iconSvg("bolt")}<span>Mode hemat</span></button>
     </div>
   </aside>
   <div class="content">
@@ -157,8 +159,8 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
           <p>Panggung digital berbasis blok untuk kreator Indonesia. Ringan dibuka dari bio IG &amp; TikTok, bebas pelacak iklan, data JSON portabel.</p>
           <div class="ft-social">
             <a class="act-btn" href="https://instagram.com/swink.my.id" target="_blank" rel="noopener noreferrer">${iconSvg("instagram")}<span>@swink.my.id</span></a>
-            <button type="button" class="act-btn" id="replayStoryBtn">Putar ulang scrollytelling</button>
-            <button type="button" class="act-btn" id="cookieSettingsBtn">Pengaturan Cookie</button>
+            <button type="button" class="act-btn" id="replayStoryBtn">${iconSvg("cancel")} Putar ulang scrollytelling</button>
+            <button type="button" class="act-btn" id="cookieSettingsBtn">${iconSvg("sliders")} Pengaturan Cookie</button>
           </div>
         </div>
         <nav class="ft-col" aria-label="Navigasi utama footer">
@@ -172,13 +174,9 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
           <a href="/harga">Paket &amp; Harga</a>
           <a href="/daftar">Masuk / Daftar</a>
         </nav>
-        <nav class="ft-col" aria-label="Navigasi 5 panggung niche">
-          <b>5 Panggung Niche</b>
-          <a href="/template/dj">DJ / Nightlife</a>
-          <a href="/template/developer">Developer</a>
-          <a href="/template/youtube">YouTube</a>
-          <a href="/template/tiktok-instagram">TikTok / Instagram</a>
-          <a href="/template/gaming">Gaming / Streamer</a>
+        <nav class="ft-col" aria-label="Navigasi 6 panggung niche">
+          <b>6 Panggung Niche</b>
+          ${NICHES.map(n=>`<a href="/template/${n.slug}">${iconSvg(NICHE_ICONS[n.key] || "layers")}<span>${escapeHtml(n.shortName)}</span></a>`).join("")}
         </nav>
         <div class="ft-col">
           <b>Hukum &amp; Legalisasi</b>
@@ -197,7 +195,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
 </div>
 <aside class="ck-banner" id="cookieBanner" role="dialog" aria-label="Pemberitahuan cookie dan privasi" hidden>
   <div class="ck-body">
-    <b>🔒 Privasi Jujur &amp; Penggunaan Cookie</b>
+    <b>${iconSvg("lock")} Privasi Jujur &amp; Penggunaan Cookie</b>
     <p>Swink <b>tidak</b> memakai cookie iklan atau pelacak lintas situs. Kami hanya menggunakan cookie esensial (<code>swink_session</code> untuk sesi login Google) dan cookie fungsional ringan (<code>swink_seen_story</code> agar animasi perkenalan hanya tampil di kunjungan pertama). <a href="/privasi">Baca Kebijakan Privasi</a>.</p>
   </div>
   <div class="ck-actions">

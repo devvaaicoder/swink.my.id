@@ -138,3 +138,45 @@ test("Login gate replaces fake local registration and AI requires explicit actio
   assert.match(js,/fetch\("\/ai\/suggest"/);assert.match(js,/if \(!requireEditor\(\)\) return/);
   assert.match(js,/tidak dikirim ke model/);
 });
+
+test("dashboard keeps operator and payment controls guarded until real server status",()=>{
+  const html=readFileSync(htmlPath("/dashboard"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
+  assert.match(html,/id="dashDevBtn" hidden/);
+  assert.match(html,/data-upgrade="xrv" disabled/);
+  assert.match(html,/data-upgrade="xlv" disabled/);
+  assert.doesNotMatch(html,/Mode Sandbox aktif/);
+  assert.match(js,/data\.role === "developer"/);
+  assert.match(js,/\/api\/billing\/capabilities/);
+});
+
+test("Responsive sidebar has six niches, current route semantics, SVG controls and focus-contained mobile drawer",()=>{
+ const html=readFileSync(htmlPath("/template/apartment"),"utf8");
+ const js=readFileSync(join(distDir,"client.js"),"utf8");
+ const css=readFileSync(join(distDir,"styles.css"),"utf8");
+ const sidebar=html.slice(html.indexOf('<aside class="sidebar"'),html.indexOf('<div class="content">'));
+ assert.equal((sidebar.match(/class="sb-chip(?: on)?"/g)||[]).length,6);
+ assert.match(sidebar,/href="\/template\/apartment" aria-current="page"><svg/);
+ assert.match(html,/aria-label="Navigasi 6 panggung niche"/);
+ assert.match(html,/class="pm-close"[^>]*><svg|id="sbClose"[^>]*><svg/);
+ assert.match(sidebar,/id="themeBtn"[^>]*><svg/);
+ assert.match(sidebar,/id="lt"[^>]*><svg/);
+ assert.match(js,/aria-modal/);assert.match(js,/e.key==="Escape"&&drawerOpen\(\)/);
+ assert.match(js,/document.activeElement===last/);
+ assert.match(js,/location.replace\(link.href\)/);
+ assert.match(css,/\.sidebar\{overflow-y:auto/);
+ assert.match(css,/@media\(max-width:460px\)/);
+});
+
+test("private draft controls are inside paid Studio and Dashboard and do not publish",()=>{
+  const studio=readFileSync(htmlPath("/studio"),"utf8");
+  const dashboard=readFileSync(htmlPath("/dashboard"),"utf8");
+  const client=readFileSync(join(distDir,"client.js"),"utf8");
+  assert.match(studio,/<div class="tpl" id="studioEditor" hidden inert>/);
+  assert.match(studio,/<section class="slot-card" id="draftPanel" hidden/);
+  for(const id of ["draftSaveBtn","draftLoadBtn","draftDeleteBtn","slugCheckBtn"])assert.match(studio,new RegExp('id="'+id+'"'));
+  assert.match(dashboard,/id="dashDraftsPanel" hidden/);
+  assert.match(client,/\/api\/drafts\/_capabilities/);
+  assert.match(client,/stableJSON\(buildPageDocV1\(\)\)!==stableJSON\(doc\)/);
+  assert.match(client,/revision:draftRevisions\.get\(slug\)\|\|null/);
+  assert.match(client,/Tidak ada halaman diterbitkan/);
+});

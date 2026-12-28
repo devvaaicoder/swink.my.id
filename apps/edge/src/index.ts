@@ -1,4 +1,5 @@
 import { checkedBody, extendedNiche, globalBudget, parseRange, streamFormat, STREAM_IMAGE_MAX_BYTES, STREAM_KEY, STREAM_MAX_BYTES, validNiche } from "./stream-media.js";
+import { handleCreatorDraft, handleDraftImage } from "./drafts.js";
 import { reapExpiredPlans } from "./plan-sweep.js";
 import { createPayment, paymentStatus, receipt } from "./payments.js";
 import { handleDev } from "./dev-console.js";
@@ -31,6 +32,7 @@ export interface Env {
   MEDIA_STREAM_ENABLED?: string;
   MEDIA_GLOBAL_BYTES?: string;
   QRIS_PAYMENT_ENABLED?: string;
+  DRAFTS_ENABLED?: string;
 }
 
 const RESERVED = new Set([
@@ -74,6 +76,10 @@ export default {
       return handleInternalRoute(path, url, req, env, ctx);
     }
 
+    if (host === rootHost && req.method === "GET" && path === "/api/billing/capabilities") {
+      return Response.json({ paymentEnabled: env.QRIS_PAYMENT_ENABLED === "true" }, { headers: { "cache-control": "no-store" } });
+    }
+
     // Static-QRIS payment workflow: proof is mandatory; activation waits for review.
     if (req.method === "POST" && path === "/api/payments") {
       if (host !== rootHost || env.QRIS_PAYMENT_ENABLED !== "true") return withSecurityHeaders(Response.json({ok:false,error:"payment_not_available"},{status:503}));
@@ -82,6 +88,7 @@ export default {
       const identity = await sessionIdentity(req, env);
       const user = identity ? await resolveUser(env, identity.email, identity.googleSub, true) : null;
       if (!user) return withSecurityHeaders(Response.json({ ok: false, error: "login_required" }, { status: 401 }));
+      if (user.role === "developer") return withSecurityHeaders(Response.json({ok:false,error:"developer_lifetime_plan"},{status:409}));
       return withSecurityHeaders(await createPayment(req, env, user));
     }
     const paymentMatch = path.match(/^\/api\/payments\/([A-Za-z0-9_]+)$/);
@@ -96,6 +103,23 @@ export default {
       if (req.headers.get("origin") && req.headers.get("origin") !== new URL(env.PUBLIC_ORIGIN).origin)
         return Response.json({error:"cross_origin_upload"},{status:403});
       return withSecurityHeaders(await handleStreamUpload(req,url,env));
+    }
+    if(host === rootHost && path === "/api/drafts/_capabilities" && req.method==="GET")
+      return Response.json({enabled:env.DRAFTS_ENABLED==="true"},{headers:{"cache-control":"no-store"}});
+    if(host===rootHost && path==="/api/drafts/_image" && req.method==="GET"){
+      const identity=await sessionIdentity(req,env);
+      const user=identity?await resolveUser(env,identity.email,identity.googleSub):null;
+      return withSecurityHeaders(await handleDraftImage(url,env,user));
+    }
+    const draftMatch = path.match(/^\/api\/drafts\/([a-z0-9-]{3,24})$/);
+    const availabilityMatch = path.match(/^\/api\/slugs\/([a-z0-9-]{3,24})\/availability$/);
+    if(host===rootHost && (path==="/api/drafts" || path.startsWith("/api/drafts/") || path.startsWith("/api/slugs/"))){
+      if(path!=="/api/drafts" && !draftMatch && !availabilityMatch)return Response.json({error:"invalid_slug_or_route"},{status:400,headers:{"cache-control":"no-store"}});
+      const foreign=req.headers.get("origin");
+      if(foreign && foreign!==new URL(env.PUBLIC_ORIGIN).origin)return Response.json({error:"cross_origin_request"},{status:403,headers:{"cache-control":"no-store"}});
+      const identity=await sessionIdentity(req,env);
+      const user=identity?await resolveUser(env,identity.email,identity.googleSub):null;
+      return withSecurityHeaders(await handleCreatorDraft(req,url,env,user,draftMatch?.[1]||availabilityMatch?.[1]||null,s=>RESERVED.has(s)));
     }
     // Public R2 media serving: GET /media/{key}
     if (["GET","HEAD"].includes(req.method) && path.startsWith("/media/")) {
@@ -238,7 +262,7 @@ async function reserveAiCall(body: string, env: Env): Promise<Response> {
   return Response.json({allowed:op.meta.changes===1});
 }
 
-interface Creator { id: number; email: string; googleSub: string; plan: PlanId; planExpiresAt: string | null }
+interface Creator { id: number; email: string; googleSub: string; plan: PlanId; planExpiresAt: string | null; role: string }
 const ACTIVE_SUBSCRIPTION = "(plan_expires_at IS NULL OR plan_expires_at = '' OR julianday(plan_expires_at) > julianday('now'))";
 const MEDIA_KEY = /^[a-z0-9-]{3,24}\/(?:avatar|cover|tile|background)-[a-z0-9]{1,32}\.(?:webp|png|jpg)$/;
 const LEGACY_MEDIA_KEY = /^[a-z0-9-]{1,24}\/[a-z0-9-]{1,40}\.(?:webp|png|jpg)$/;
@@ -275,8 +299,8 @@ async function resolveUser(env: Env, email: unknown, googleSub: unknown, registe
   if (typeof email !== "string" || typeof googleSub !== "string") return null;
   const cleanEmail = email.trim().toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(cleanEmail) || cleanEmail.length > 160 || !/^[A-Za-z0-9_-]{1,128}$/.test(googleSub)) return null;
-  type Row = { id: number; email: string; plan: string; plan_expires_at: string | null; google_sub: string; status: string };
-  const lookup = () => env.DB.prepare("SELECT id,email,plan,plan_expires_at,google_sub,status FROM users WHERE email=? AND google_sub=?").bind(cleanEmail,googleSub).first<Row>();
+  type Row = { id: number; email: string; plan: string; plan_expires_at: string | null; google_sub: string; status: string; role: string };
+  const lookup = () => env.DB.prepare("SELECT id,email,plan,plan_expires_at,google_sub,status,role FROM users WHERE email=? AND google_sub=?").bind(cleanEmail,googleSub).first<Row>();
   let row = await lookup();
   if (!row && register) {
     await env.DB.prepare("INSERT OR IGNORE INTO users (email, google_sub, plan) VALUES (?, ?, 'free')").bind(cleanEmail, googleSub).run();
@@ -285,7 +309,7 @@ async function resolveUser(env: Env, email: unknown, googleSub: unknown, registe
     row = await lookup();
   }
   if (!row || row.status !== "active") return null;
-  return { id: row.id, email: row.email, googleSub, plan: resolveEffectivePlan(row.plan, row.plan_expires_at), planExpiresAt: row.plan_expires_at };
+  return { id: row.id, email: row.email, googleSub, plan: resolveEffectivePlan(row.plan, row.plan_expires_at), planExpiresAt: row.plan_expires_at, role: row.role };
 }
 function paidRequired() { return Response.json({ ok: false, error: "plan_required" }, { status: 403 }); }
 async function handleInternalAccount(body: string, env: Env): Promise<Response> {
@@ -294,7 +318,7 @@ async function handleInternalAccount(body: string, env: Env): Promise<Response> 
   if (!p || typeof p !== "object") return Response.json({ error: "invalid_json" }, { status: 400 });
   const user = await resolveUser(env, p.email, p.googleSub, true);
   if (!user) return Response.json({ ok: false, error: "account_not_verified" }, { status: 403 });
-  return Response.json({ ok: true, user: { email: user.email, sub: user.googleSub, plan: user.plan, plan_expires_at: user.planExpiresAt } });
+  return Response.json({ ok: true, user: { email: user.email, sub: user.googleSub, plan: user.plan, plan_expires_at: user.planExpiresAt, role: user.role } });
 }
 
 /** Legacy uploads have no trustworthy owner ledger. Only preserve an old
@@ -351,13 +375,15 @@ async function handleInternalPublish(slug: string, body: string, env: Env, ctx: 
      SELECT ?,?,?,?,'published',?,datetime('now'),?
      WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND google_sub=? AND status='active' AND plan=? AND ${ACTIVE_SUBSCRIPTION})
      AND (EXISTS(SELECT 1 FROM pages WHERE user_id=? AND slug=? AND status!='deleted')
+       OR EXISTS(SELECT 1 FROM users WHERE id=? AND role='developer' AND status='active')
        OR (SELECT COUNT(*) FROM pages WHERE user_id=? AND status!='deleted') < ?)
+     AND (EXISTS(SELECT 1 FROM pages WHERE slug=? AND user_id=?) OR NOT EXISTS(SELECT 1 FROM slug_aliases WHERE old_slug=?))
      ${mediaWhere}
      ON CONFLICT(slug) DO UPDATE SET niche=excluded.niche,doc=excluded.doc,status='published',
        is_indexable=excluded.is_indexable,updated_at=datetime('now'),publish_nonce=excluded.publish_nonce
        WHERE pages.user_id=excluded.user_id`)
     .bind(user.id,slug,doc.niche,JSON.stringify(doc),isIndexable,nonce,user.id,user.googleSub,plan,
-      user.id,slug,user.id,PLAN_ENTITLEMENTS[plan].maxStagesPerAccount,
+      user.id,slug,user.id,user.id,PLAN_ENTITLEMENTS[plan].maxStagesPerAccount,slug,user.id,slug,
       ...(uniqueManaged.length ? [user.id,JSON.stringify(uniqueManaged),slug,doc.niche,uniqueManaged.length] : []));
   const claimed = "EXISTS(SELECT 1 FROM pages WHERE slug=? AND user_id=? AND publish_nonce=?)";
   const clear = env.DB.prepare(`DELETE FROM page_media_refs WHERE page_slug=? AND ${claimed}`).bind(slug,slug,user.id,nonce);
@@ -456,7 +482,8 @@ async function handleInternalMediaRemove(body: string, env: Env): Promise<Respon
   // it cannot touch a file still referenced by a page, or an in-flight write.
   const claimed = await env.DB.prepare(`UPDATE creator_media SET state='deleting' WHERE r2_key=? AND user_id=?
      AND (state IN ('ready','deleting') OR (state='reserved' AND julianday(created_at)<julianday('now','-1 day')))
-     AND NOT EXISTS(SELECT 1 FROM page_media_refs WHERE r2_key=?)`).bind(p.key,user.id,p.key).run();
+     AND NOT EXISTS(SELECT 1 FROM page_media_refs WHERE r2_key=?)
+     AND NOT EXISTS(SELECT 1 FROM creator_draft_media_refs WHERE r2_key=?)`).bind(p.key,user.id,p.key,p.key).run();
   if (!claimed.meta.changes) return Response.json({error:"media_in_use_or_not_found"},{status:409});
   try {
     await env.ASSETS.delete(p.key);
@@ -604,7 +631,7 @@ async function handleInternalDashboard(email: string, googleSub: string, env: En
     .bind(user.id)
     .all();
 
-  return Response.json({ ok: true, plan: user.plan, plan_expires_at: user.planExpiresAt, pages, domains });
+  return Response.json({ ok: true, plan: user.plan, plan_expires_at: user.planExpiresAt, role: user.role, pages, domains });
 }
 
 async function handleInternalFans(slug: string, email: string, googleSub: string, env: Env): Promise<Response> {

@@ -178,7 +178,7 @@ defmodule SwinkApi.Router do
 
       case call_edge(:get, "/internal/dashboard#{qs}", qs) do
         {:ok, 200, body} when is_map(body) ->
-          send_json(conn, 200, Map.merge(body, %{"user" => Map.merge(user, Map.take(body, ["plan", "plan_expires_at"])), "billing_mode" => billing_mode()}))
+          send_json(conn, 200, Map.merge(body, %{"user" => Map.merge(user, Map.take(body, ["plan", "plan_expires_at", "role"])), "billing_mode" => billing_mode()}))
 
         {:ok, status, body} ->
           send_json(conn, status, body)
@@ -246,7 +246,8 @@ defmodule SwinkApi.Router do
 
     with {:ok, user} <- current_user(conn),
          true <- plan in ["xrv", "xlv"],
-         {:ok, _account} <- account_for(user) do
+         {:ok, account} <- account_for(user),
+         :not_developer <- if(account["role"] == "developer", do: :developer, else: :not_developer) do
       # Checkout only opens the existing QRIS proof form. Access changes
       # exclusively upon operator review of an actual verified transaction.
       if billing_mode() == "sandbox" do
@@ -255,6 +256,7 @@ defmodule SwinkApi.Router do
         send_json(conn, 200, %{ok: true, mode: "live", activated: false, checkout_url: "/bayar##{plan}"})
       end
     else
+      :developer -> send_json(conn, 409, %{ok: false, error: "developer_lifetime_plan"})
       :error -> send_json(conn, 401, %{ok: false, error: "login_required"})
       {:error, status, body} -> send_json(conn, status, body)
       _ -> send_json(conn, 400, %{ok: false, error: "invalid_plan"})
@@ -355,7 +357,7 @@ defmodule SwinkApi.Router do
     payload = Jason.encode!(%{email: identity["email"], googleSub: identity["sub"]})
     case call_edge(:post, "/internal/account", payload) do
       {:ok, 200, %{"user" => account}} when is_map(account) ->
-        {:ok, Map.merge(Map.drop(identity, ["plan", "plan_expires_at"]), account)}
+        {:ok, Map.merge(Map.drop(identity, ["plan", "plan_expires_at", "role"]), account)}
       {:ok, 200, _} -> {:error, 502, %{ok: false, error: "invalid_account_response"}}
       {:ok, status, body} -> {:error, status, body}
       :error -> {:error, 502, %{ok: false, error: "edge_unreachable"}}
@@ -397,7 +399,7 @@ defmodule SwinkApi.Router do
          true <- user["email_verified"] == true,
          email when is_binary(email) and email != "" <- user["email"],
          sub when is_binary(sub) and sub != "" <- user["sub"] do
-      {:ok, Map.drop(user, ["plan", "plan_expires_at"])}
+      {:ok, Map.drop(user, ["plan", "plan_expires_at", "role"])}
     else
       _ -> :error
     end

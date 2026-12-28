@@ -48,6 +48,16 @@ const NICHE_PATHS: Record<Niche, string> = {
   gm: '<path d="M6 8h12c2 0 4 8 4 10s-2 3-4 1l-3-3H9l-3 3c-2 2-4 1-4-1s2-10 4-10zM7 11v4m-2-2h4m7 0h.01M19 11h.01"/>',
   apartment: '<path d="M3 21h18M6 21V5l12-3v19M10 7h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1m-4 6v-3h3v3"/>'
 };
+const FUNCTIONAL_ICON_PATHS = {
+  play: '<path d="m8 5 11 7-11 7z"/>',
+  code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/>',
+  location: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  people: '<circle cx="9" cy="7" r="3"/><path d="M2 20v-3a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v3M17 5a3 3 0 0 1 0 6m2 2a5 5 0 0 1 3 5v2"/>'
+} as const;
+function functionalIcon(name: keyof typeof FUNCTIONAL_ICON_PATHS): string {
+  return `<svg class="functional-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FUNCTIONAL_ICON_PATHS[name]}</svg>`;
+}
+
 function nicheIcon(niche: Niche): string {
   return `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${NICHE_PATHS[niche]}</svg>`;
 }
@@ -158,7 +168,7 @@ function renderBlockCore(block: Block, nowMs: number, slug: string, origin: stri
       return `<section class="blk"><h2>Mixtape</h2>${block.items
         .map(
           (m) =>
-            `<a class="card" href="${e(m.url)}" rel="ugc nofollow noopener"><i>▶</i><div><b>${e(m.title)}</b><small>${m.minutes ? `${m.minutes} menit · ` : ""}${e(m.platform)}</small></div></a>`
+            `<a class="card" href="${e(m.url)}" rel="ugc nofollow noopener"><i>${functionalIcon("play")}</i><div><b>${e(m.title)}</b><small>${m.minutes ? `${m.minutes} menit · ` : ""}${e(m.platform)}</small></div></a>`
         )
         .join("")}</section>`;
 
@@ -166,7 +176,7 @@ function renderBlockCore(block: Block, nowMs: number, slug: string, origin: stri
       return `<section class="blk"><h2>Proyek open source</h2>${block.items
         .map(
           (r) =>
-            `<a class="card" href="${e(r.url)}" rel="ugc nofollow noopener"><i>&lt;/&gt;</i><div><b>${e(r.name)}</b>${r.description ? `<small>${e(r.description)}</small>` : ""}</div></a>`
+            `<a class="card" href="${e(r.url)}" rel="ugc nofollow noopener"><i>${functionalIcon("code")}</i><div><b>${e(r.name)}</b>${r.description ? `<small>${e(r.description)}</small>` : ""}</div></a>`
         )
         .join("")}</section>`;
 
@@ -179,7 +189,7 @@ function renderBlockCore(block: Block, nowMs: number, slug: string, origin: stri
       const heading = block.title ? `<h2>${e(block.title)}</h2>` : "";
       if (!video) {
         const id = typeof block.youtubeId === "string" && /^[A-Za-z0-9_-]{11}$/.test(block.youtubeId) ? block.youtubeId : null;
-        return id ? `<section class="blk">${heading}<a class="pb" href="https://youtu.be/${e(id)}" rel="ugc nofollow noopener">▶ Tonton di YouTube</a></section>` : "";
+        return id ? `<section class="blk">${heading}<a class="pb" href="https://youtu.be/${e(id)}" rel="ugc nofollow noopener">${functionalIcon("play")} Tonton di YouTube</a></section>` : "";
       }
       const auto = autoplay && block.autoplay !== false;
       const name = video.provider === "youtube" ? "YouTube" : "TikTok";
@@ -261,7 +271,7 @@ function renderBlockCore(block: Block, nowMs: number, slug: string, origin: stri
       const units = block.units.map((unit) => {
         const play=unitAuto&&isTypedAssetId(unit.videoAssetId,"video");if(play)unitAuto=false;
         const pictures=(unit.photoAssetIds??[]).filter(id=>isTypedAssetId(id,"image")).map(id=>photoMarkup(mediaSrc(origin,id)!,unit.name)).join("");
-        return `<article class="aptunit">${pictures?`<div class="photo-grid">${pictures}</div>`:""}${localMedia("video",unit.videoAssetId,unit.name,origin,play)}${localMedia("pdf",unit.pdfAssetId,unit.name,origin)}<div class="aptunithead"><div><b>${e(unit.name)}</b>${unit.location ? `<small>📍 ${e(unit.location)}</small>` : ""}${unit.capacity ? `<small>👥 ${e(unit.capacity)}</small>` : ""}</div><span class="apttype">${unit.stayType === "transit" ? "TRANSIT" : "STAY"}</span></div>${unit.amenities?.length ? `<small class="aptamenities">${unit.amenities.slice(0, 6).map(e).join(" · ")}</small>` : ""}<div class="aptprices">${unit.durations.map((d) => `<div><small>${e(d.duration)}</small><strong>Rp${d.price.toLocaleString("id-ID")}</strong>${d.originalPrice ? `<del>Rp${d.originalPrice.toLocaleString("id-ID")}</del>` : ""}${d.promo ? `<em>${e(d.promo)}</em>` : ""}</div>`).join("")}</div>${unit.bookingUrl ? `<a class="pb" href="${e(unit.bookingUrl)}" rel="ugc nofollow noopener">Pilih unit</a>` : ""}</article>`;}).join("");
+        return `<article class="aptunit">${pictures?`<div class="photo-grid">${pictures}</div>`:""}${localMedia("video",unit.videoAssetId,unit.name,origin,play)}${localMedia("pdf",unit.pdfAssetId,unit.name,origin)}<div class="aptunithead"><div><b>${e(unit.name)}</b>${unit.location ? `<small>${functionalIcon("location")} ${e(unit.location)}</small>` : ""}${unit.capacity ? `<small>${functionalIcon("people")} ${e(unit.capacity)}</small>` : ""}</div><span class="apttype">${unit.stayType === "transit" ? "TRANSIT" : "STAY"}</span></div>${unit.amenities?.length ? `<small class="aptamenities">${unit.amenities.slice(0, 6).map(e).join(" · ")}</small>` : ""}<div class="aptprices">${unit.durations.map((d) => `<div><small>${e(d.duration)}</small><strong>Rp${d.price.toLocaleString("id-ID")}</strong>${d.originalPrice ? `<del>Rp${d.originalPrice.toLocaleString("id-ID")}</del>` : ""}${d.promo ? `<em>${e(d.promo)}</em>` : ""}</div>`).join("")}</div>${unit.bookingUrl ? `<a class="pb" href="${e(unit.bookingUrl)}" rel="ugc nofollow noopener">Pilih unit</a>` : ""}</article>`;}).join("");
       return `<section class="blk apt"><h2>${e(block.title || "Pilih unit apartment")}</h2>${block.subtitle ? `<p class="lpp">${e(block.subtitle)}</p>` : ""}${banners ? `<div class="aptbanners">${banners}</div>` : ""}<div class="aptunits">${units}</div></section>`;
     }
 
@@ -308,7 +318,7 @@ main{position:relative;z-index:1;width:100%;max-width:460px;padding:36px 18px 48
 .av img{width:100%;height:100%;object-fit:cover}
 .cov{height:128px;margin:-36px -18px -42px;overflow:hidden;border-radius:0 0 22px 22px}.cov img{width:100%;height:100%;object-fit:cover}
 .srow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 18px}
-.srow a,.social-id{font-size:11px;font-weight:700;padding:5px 11px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,var(--ti) 26%,transparent);background:color-mix(in srgb,var(--ti) 8%,transparent);overflow-wrap:anywhere}
+.functional-icon{display:inline-block;vertical-align:-3px;flex:none}.srow a,.social-id{font-size:11px;font-weight:700;padding:5px 11px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,var(--ti) 26%,transparent);background:color-mix(in srgb,var(--ti) 8%,transparent);overflow-wrap:anywhere}
 .lpp{margin:0 0 12px;font-size:14px;opacity:.85}
 .lprow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .lpgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;text-align:left}

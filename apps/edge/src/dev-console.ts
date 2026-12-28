@@ -400,6 +400,7 @@ const ACTIONS: Record<string, ActionSpec> = {
       const plan = normalizePlan(p.plan);
       const days = p.days === null || p.days === undefined || p.days === "" ? null : Number(p.days);
       if (days !== null && (!Number.isFinite(days) || days < 1 || days > 3650)) throw new Error("days 1..3650");
+      if (user?.role === "developer" && (plan !== "xlv" || days !== null)) throw new Error("Developer memiliki XLV permanen; ubah role secara eksplisit jika diperlukan.");
       return {
         summary: `Set plan ${email} -> ${plan}${days ? ` (${days} hari)` : " (tanpa kedaluwarsa)"}`,
         lines: [
@@ -419,6 +420,7 @@ const ACTIONS: Record<string, ActionSpec> = {
         "INSERT OR IGNORE INTO users (email, plan, role) VALUES (?, 'free', 'creator')"
       ).bind(email).run();
       const before = await userRow(env, email);
+      if (before?.role === "developer" && (plan !== "xlv" || expires !== null)) throw new Error("Developer memiliki XLV permanen.");
       await env.DB.prepare("UPDATE users SET plan = ?, plan_expires_at = ? WHERE email = ?")
         .bind(plan, expires, email).run();
       await env.DB.prepare(
@@ -437,7 +439,7 @@ const ACTIONS: Record<string, ActionSpec> = {
       if (!ROLES.has(role)) throw new Error(`role harus salah satu: ${[...ROLES].join(", ")}`);
       return {
         summary: `Set role ${email} -> ${role}`,
-        lines: [`email: ${email}`, `role baru: ${role}`, role === "developer" ? "PERINGATAN: role ini membuka panel developer." : ""]
+        lines: [`email: ${email}`, `role baru: ${role}`, role === "developer" ? "PERINGATAN: role ini membuka panel developer dengan XLV permanen dan tanpa batas jumlah panggung." : ""]
           .filter(Boolean)
       };
     },
@@ -445,7 +447,11 @@ const ACTIONS: Record<string, ActionSpec> = {
       const email = str(p, "email").toLowerCase();
       const role = str(p, "role");
       await env.DB.prepare("INSERT OR IGNORE INTO users (email, plan, role) VALUES (?, 'free', 'creator')").bind(email).run();
-      await env.DB.prepare("UPDATE users SET role = ? WHERE email = ?").bind(role, email).run();
+      if (role === "developer") {
+        await env.DB.prepare("UPDATE users SET role='developer',plan='xlv',plan_expires_at=NULL WHERE email=?").bind(email).run();
+      } else {
+        await env.DB.prepare("UPDATE users SET role = ? WHERE email = ?").bind(role, email).run();
+      }
       if (role !== "developer") await env.DB.prepare("DELETE FROM dev_sessions WHERE user_id = (SELECT id FROM users WHERE email = ?)").bind(email).run();
       return { email, role };
     }

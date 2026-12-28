@@ -43,7 +43,7 @@ const SWEEP_BATCH = 500;
 export async function reapExpiredPlans(env: PlanSweepEnv): Promise<number> {
   const { results } = await env.DB.prepare(
     `SELECT id, plan FROM users
-     WHERE plan != 'free'
+     WHERE role != 'developer' AND plan != 'free'
        AND plan_expires_at IS NOT NULL
        AND plan_expires_at != ''
        AND julianday(plan_expires_at) IS NOT NULL
@@ -58,7 +58,7 @@ export async function reapExpiredPlans(env: PlanSweepEnv): Promise<number> {
   for (const row of results) {
     const res = await env.DB.prepare(
       `UPDATE users SET plan = 'free', plan_expires_at = NULL
-       WHERE id = ? AND plan = ? AND plan_expires_at IS NOT NULL
+       WHERE id = ? AND role != 'developer' AND plan = ? AND plan_expires_at IS NOT NULL
          AND julianday(plan_expires_at) <= julianday('now')`
     )
       .bind(row.id, row.plan)
