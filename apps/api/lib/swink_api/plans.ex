@@ -16,6 +16,9 @@ defmodule SwinkApi.Plans do
 
   @entitlements %{
     free: %{
+      can_publish: false,
+      max_photos: 0,
+      media_bytes: 0,
       max_sections: 3,
       watermark: true,
       custom_cover: false,
@@ -25,9 +28,12 @@ defmodule SwinkApi.Plans do
       custom_font_and_glass: false,
       zero_code_landing: :none,
       max_landing_elements: 0,
-      max_stages_per_account: 1
+      max_stages_per_account: 0
     },
     xrv: %{
+      can_publish: true,
+      max_photos: 25,
+      media_bytes: 5_000_000,
       max_sections: 7,
       watermark: false,
       custom_cover: true,
@@ -40,6 +46,9 @@ defmodule SwinkApi.Plans do
       max_stages_per_account: 1
     },
     xlv: %{
+      can_publish: true,
+      max_photos: 50,
+      media_bytes: 15_000_000,
       max_sections: 10,
       watermark: false,
       custom_cover: true,
@@ -103,6 +112,8 @@ defmodule SwinkApi.Plans do
   defp expired?(""), do: false
 
   defp expired?(value) when is_binary(value) do
+    value = if Regex.match?(~r/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/, value),
+      do: String.replace(value, " ", "T") <> "Z", else: value
     case DateTime.from_iso8601(value) do
       {:ok, dt, _offset} -> DateTime.compare(dt, DateTime.utc_now()) != :gt
       {:error, _} -> true
@@ -132,6 +143,7 @@ defmodule SwinkApi.Plans do
     count = if is_list(blocks), do: length(blocks), else: 0
 
     []
+    |> check(not limits.can_publish, "Swink.free hanya untuk pratinjau.")
     |> check(
       count > limits.max_sections,
       "Paket swink.#{plan} maksimal #{limits.max_sections} section (dokumen berisi #{count})."
@@ -140,6 +152,10 @@ defmodule SwinkApi.Plans do
       not limits.custom_cover and cover_present?(doc),
       "Sampul atas membutuhkan paket minimal swink.xrv."
     )
+    |> check(photo_count(doc) > limits.max_photos, "Maksimal foto paket terlampaui.")
+    |> check(landing_count(doc) > limits.max_landing_elements, "Batas blok landing terlampaui.")
+    |> check(plan != :xlv and has_xlv_landing?(doc), "Blok landing ini membutuhkan swink.xlv.")
+    |> check(plan != :xlv and has_xlv_style?(doc), "Kustom radius, font dan kaca membutuhkan swink.xlv.")
     |> case do
       [] -> {:ok, doc}
       reasons -> {:error, reasons}
@@ -147,6 +163,45 @@ defmodule SwinkApi.Plans do
   end
 
   def enforce_on_doc(_doc, _plan), do: {:error, ["Dokumen halaman tidak valid."]}
+
+  defp items(block, key) do
+    case Map.get(block, key, []) do
+      list when is_list(list) -> Enum.filter(list, &is_map/1)
+      _ -> []
+    end
+  end
+
+  defp present?(value), do: is_binary(value) and value != ""
+  defp indicator(true), do: 1
+  defp indicator(false), do: 0
+  defp photo_count(doc) do
+    profile = if is_map(doc["profile"]), do: doc["profile"], else: %{}
+    theme = if is_map(doc["theme"]), do: doc["theme"], else: %{}
+    indicator(present?(profile["avatarAssetId"])) + indicator(present?(profile["coverAssetId"])) +
+      indicator(present?(theme["backgroundAssetId"])) +
+      Enum.reduce(items(doc, "blocks"), 0, fn block, total ->
+        total + case block["type"] do
+          "photos" -> length(items(block, "items"))
+          "section" -> Enum.count(items(block, "items"), fn item -> present?(item["assetId"]) or present?(item["imageUrl"]) end)
+          "apartment-catalog" -> Enum.count(items(block, "banners"), fn item -> present?(item["imageUrl"]) end)
+          _ -> 0
+        end
+      end)
+  end
+  defp landing_count(doc), do: Enum.count(items(doc, "blocks"), &(&1["type"] == "landing"))
+  defp has_xlv_landing?(doc), do: Enum.any?(items(doc, "blocks"), &(&1["type"] == "landing" and &1["variant"] not in ["lp-hero", "lp-faq"]))
+
+  defp xlv_style?(style) when is_map(style) do
+    style["glass"] != nil or (is_map(style["border"]) and style["border"]["radius"] != nil)
+  end
+  defp xlv_style?(_), do: false
+  defp has_xlv_style?(doc) do
+    theme = if is_map(doc["theme"]), do: doc["theme"], else: %{}
+    theme["font"] != nil or Enum.any?(items(doc, "blocks"), fn block ->
+      xlv_style?(block["style"]) or
+        (block["type"] == "links" and Enum.any?(items(block, "items"), &xlv_style?(&1["style"])))
+    end)
+  end
 
   defp check(reasons, true, reason), do: reasons ++ [reason]
   defp check(reasons, _false, _reason), do: reasons

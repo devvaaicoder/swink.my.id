@@ -1128,7 +1128,7 @@ function formDiag(){
 }
 function listAkun(){ return '<div class="card"><h1>User</h1>' + table(['id','email','role','plan','exp','status'], (STATE.users||[]).map(u=>[u.id,u.email,u.role,u.plan,u.plan_expires_at,u.status])) + '</div>'; }
 async function loadPayments(){ return (await api('/dev/api/payments')).payments || []; }
-function formPembayaran(){ return '<div class="card"><h1>Pembayaran QRIS</h1><p class="mono">Periksa bukti transfer dan nominal di aplikasi DANA sebelum konfirmasi. Konfirmasi mengaktifkan paket.</p><div id="payments">memuat...</div></div>'; }
+function formPembayaran(){ return '<div class="card"><h1>Pembayaran QRIS</h1><p class="mono">Periksa bukti transfer, penerima, nominal dan referensi transaksi di ledger DANA sebelum konfirmasi. Referensi wajib unik; konfirmasi mengaktifkan paket satu kali.</p><div id="payments">memuat...</div></div>'; }
 function renderPayments(rows){ const el=$('#payments'); if(!el) return; if(!rows.length){el.innerHTML='<p class="mono">kosong</p>';return;} el.innerHTML='<table><thead><tr>'+['waktu','pelanggan','email','paket','nominal','status','aksi'].map(esc).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(p=>'<tr><td>'+esc(p.submitted_at)+'</td><td>'+esc(p.customer_name)+'</td><td>'+esc(p.email)+'</td><td>'+esc(p.plan)+'</td><td>Rp'+Number(p.amount).toLocaleString('id-ID')+'</td><td>'+esc(p.status)+'</td><td>'+(p.status==='pending'?'<button data-payment="'+esc(p.id)+'" data-decision="confirmed">Konfirmasi</button> <button class="danger" data-payment="'+esc(p.id)+'" data-decision="rejected">Tolak</button> <a target="_blank" href="/dev/api/payments/'+esc(p.id)+'/proof">Bukti</a>':esc(p.receipt_number||'-'))+'</td></tr>').join('')+'</tbody></table>'; }
 function listHalaman(){ return '<div class="card"><h1>Halaman</h1>' + table(['slug','owner','status','idx','updated'], (STATE.pages||[]).map(p=>[p.slug,p.email,p.status,p.is_indexable,p.updated_at])) + '</div>'; }
 function listDomain(){ return '<div class="card"><h1>Domain</h1>' + table(['hostname','slug','status','verified'], (STATE.domains||[]).map(d=>[d.hostname,d.slug,d.status,d.verified_at])) + '</div>'; }
@@ -1148,8 +1148,10 @@ document.addEventListener('click', async (e) => {
     const decision = pay.dataset.decision;
     const reason = decision === 'rejected' ? prompt('Alasan penolakan:') : '';
     if (decision === 'rejected' && !reason) return;
+    const transferReference = decision === 'confirmed' ? prompt('Masukkan referensi transaksi unik dari ledger DANA (bukan angka dari screenshot saja):') : '';
+    if (decision === 'confirmed' && (!transferReference || !confirm('Penerima, nominal, dan referensi sudah cocok dengan transaksi asli di ledger DANA?'))) return;
     pay.disabled = true;
-    const done = await post('/dev/api/payments/review', {id: pay.dataset.payment, decision, reason});
+    const done = await post('/dev/api/payments/review', {id: pay.dataset.payment, decision, reason, transfer_reference: transferReference});
     if (!done.ok) { alert(done.error || 'gagal'); pay.disabled = false; return; }
     render();
     return;

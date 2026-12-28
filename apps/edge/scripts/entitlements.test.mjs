@@ -1,0 +1,219 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { createHmac } from "node:crypto";
+import { mkdtempSync, rmSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+const root=fileURLToPath(new URL("../../../",import.meta.url));
+const out=mkdtempSync(resolve(tmpdir(),"swink-edge-test-"));
+writeFileSync(resolve(out,"package.json"),'{"type":"module"}');
+execFileSync(process.execPath,[resolve(root,"node_modules/typescript/bin/tsc"),"--module","NodeNext","--moduleResolution","NodeNext","--target","ES2022","--lib","ES2022","--types","@cloudflare/workers-types","--skipLibCheck","--strict","--noUncheckedIndexedAccess","--rootDir",root,"--outDir",out,"apps/edge/src/index.ts"],{cwd:root,stdio:"inherit"});
+const {default:edge}=await import(pathToFileURL(resolve(out,"apps/edge/src/index.js")).href);
+const {reviewPayment}=await import(pathToFileURL(resolve(out,"apps/edge/src/payments.js")).href);
+test.after(()=>rmSync(out,{recursive:true,force:true}));
+// Node mock for Workers FixedLengthStream, while the production code uses the
+// actual platform primitive that supplies R2 a known length.
+globalThis.FixedLengthStream=class extends TransformStream { constructor(_length){super();} };
+const SECRET="local-synthetic-test-key";
+const origin="https://swink.my.id";
+const fakeImage=(size=32, marker=0)=>{const bytes=Buffer.alloc(size,marker);Buffer.from([137,80,78,71,13,10,26,10]).copy(bytes);return bytes;};
+const document=(extra={})=>({version:1,niche:"dj",profile:{name:"Synthetic"},theme:{preset:"neon"},blocks:[{id:"links",type:"links",items:[{label:"Synthetic",url:"https://example.invalid"}]}],...extra});
+function fixture(){
+  const db=new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys=ON");
+  for(const f of readdirSync(resolve(root,"apps/edge/migrations")).filter(f=>f.endsWith(".sql")).sort()) db.exec(readFileSync(resolve(root,"apps/edge/migrations",f),"utf8"));
+  let transactionTail=Promise.resolve();
+  const DB={
+    prepare(sql){
+      const make=(args=[])=>({ bind(...a){return make(a);}, async first(){return db.prepare(sql).get(...args)??null;},
+        async all(){return {results:db.prepare(sql).all(...args)};}, async run(){return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}};}});
+      return make();
+    },
+    async batch(ops){const result=transactionTail.then(async()=>{db.exec("BEGIN");try{const r=[];for(const op of ops)r.push(await op.run());db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}});transactionTail=result.catch(()=>{});return result;}
+  };
+  const objects=new Map();
+  const ASSETS={async put(k,v,opt){
+      const bytes=v instanceof ReadableStream?new Uint8Array(await new Response(v).arrayBuffer()):new Uint8Array(v);
+      objects.set(k,{bytes,contentType:opt.httpMetadata.contentType});
+    },
+    async get(k,options){const obj=objects.get(k);const r=options?.range;return obj?{body:r?obj.bytes.slice(r.offset,r.offset+r.length):obj.bytes,size:obj.bytes.length,writeHttpMetadata(h){h.set("content-type",obj.contentType)}}:null;},
+    async head(k){const obj=objects.get(k);return obj?{size:obj.bytes.length,writeHttpMetadata(h){h.set("content-type",obj.contentType)}}:null;}, async delete(k){objects.delete(k);}};
+  const env={DB,ASSETS,PUBLIC_ORIGIN:origin,API_URL:"https://api.example.invalid",INTERNAL_SECRET:SECRET,QRIS_PAYMENT_ENABLED:"true"};
+  globalThis.caches={default:{async delete(){return true;},async match(){return undefined;},async put(){}}};
+  const ctx={waitUntil(p){p.catch(()=>{});}};
+  function cookie(email,sub,claims={}){const payload=Buffer.from(JSON.stringify({email,sub,email_verified:true,exp:Math.floor(Date.now()/1000)+3600,...claims})).toString("base64url");return "swink_session="+payload+"."+createHmac("sha256",SECRET).update(payload).digest("base64url");}
+  function signed(path,method,body,override={}){const u=new URL(origin+path);const signedBody=method==="GET"||method==="DELETE"?u.search:JSON.stringify(body);
+    const ts=String(Math.floor(Date.now()/1000));const sig=createHmac("sha256",SECRET).update(ts+"."+method+" "+u.pathname+"\n"+signedBody).digest("hex");
+    return new Request(u,{method,headers:{"x-swink-ts":ts,"x-swink-sig":sig,"content-type":"application/json",...override},...(["GET","DELETE"].includes(method)?{}:{body:signedBody})});}
+  const call=(path,body,method="POST")=>edge.fetch(signed(path,method,body),env,ctx);
+  function addUser(email,sub,plan="free",exp=null){return Number(db.prepare("INSERT INTO users(email,google_sub,plan,plan_expires_at) VALUES (?,?,?,?)").run(email,sub,plan,exp).lastInsertRowid);}
+  const media=(email,googleSub,slug,bytes=fakeImage())=>call("/internal/media/upload",{email,googleSub,slug,kind:"tile",dataUrl:"data:image/png;base64,"+bytes.toString("base64")});
+  const publish=(actor,slug,doc=document())=>call("/internal/pages/"+slug+"/publish",{...actor,doc});
+  function pay(email,sub,bytes=fakeImage(),plan="xrv",price=29000,formEmail=email){
+    const form=new FormData(); for(const [k,v] of Object.entries({email:formEmail,customer_name:"Synthetic Fixture",plan,amount:String(price)}))form.set(k,v);
+    form.set("proof",new Blob([bytes],{type:"image/png"}),"proof.png");
+    return edge.fetch(new Request(origin+"/api/payments",{method:"POST",headers:{"cookie":cookie(email,sub)},body:form}),env,ctx);
+  }
+  const review=(id,decision,reference="REFERENCE123")=>reviewPayment(new Request(origin+"/dev/api/payments/review",{method:"POST",body:JSON.stringify({id,decision,transfer_reference:reference})}),env,"operator@example.invalid");
+  return {db,env,objects,ctx,call,publish,addUser,media,cookie,pay,review,signed};
+}
+test("identities and signed routes do not permit free publishing, media or self activation",async()=>{
+  const f=fixture();const actor={email:"free@example.invalid",googleSub:"gfree"};
+  const account=await f.call("/internal/account",actor);assert.equal(account.status,200);assert.equal((await account.json()).user.plan,"free");
+  assert.equal((await f.publish({...actor,plan:"xlv",userId:1},"free-stage")).status,403);
+  assert.equal((await f.media(actor.email,actor.googleSub,"free-stage")).status,403);
+  assert.equal((await f.call("/internal/billing/upgrade",{...actor,plan:"xlv"})).status,403);
+  const signed=f.signed("/internal/account","POST",actor);
+  assert.equal((await edge.fetch(new Request(origin+"/internal/billing/upgrade",{method:"POST",headers:signed.headers,body:JSON.stringify(actor)}),f.env,f.ctx)).status,401);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM pages").get().n,0);assert.equal(f.objects.size,0);
+});
+test("stage capacity and owner identity; paid lifetime grant remains valid; expiry forbids write",async()=>{
+  const f=fixture();const a={email:"xrv@example.invalid",googleSub:"gxrv"};f.addUser(a.email,a.googleSub,"xrv");
+  assert.equal((await f.publish(a,"xrv-first")).status,200);
+  assert.equal((await f.publish(a,"xrv-other")).status,409);
+  assert.equal((await f.publish(a,"xrv-first")).status,200);
+  const b={email:"xlv@example.invalid",googleSub:"gxlv"};f.addUser(b.email,b.googleSub,"xlv");
+  assert.equal((await f.publish(b,"xrv-first")).status,409);
+  for(let n=0;n<5;n++)assert.equal((await f.publish(b,"xlv-stage-"+n)).status,200);
+  assert.equal((await f.publish(b,"xlv-stage-5")).status,409);
+  f.db.prepare("UPDATE users SET plan_expires_at='2000-01-01T00:00:00Z' WHERE email=?").run(a.email);
+  assert.equal((await f.publish(a,"xrv-first")).status,403);
+  // The legacy record is preserved, no deletion or forced status mutation.
+  assert.equal(f.db.prepare("SELECT status FROM pages WHERE slug='xrv-first'").get().status,"published");
+});
+test("media reserves bytes, keeps uploads private until referenced, prevents foreign/ref'd deletion",async()=>{
+  const f=fixture();const a={email:"owner@example.invalid",googleSub:"gowner"};f.addUser(a.email,a.googleSub,"xrv");
+  const other={email:"other@example.invalid",googleSub:"gother"};f.addUser(other.email,other.googleSub,"xrv");
+  const upload=await f.media(a.email,a.googleSub,"media-stage");assert.equal(upload.status,200);const {key}=await upload.json();
+  assert.equal((await edge.fetch(new Request(origin+"/media/"+key),f.env,f.ctx)).status,404);
+  const doc=document({profile:{name:"Synthetic",avatarAssetId:key}});
+  assert.equal((await f.publish(other,"other-stage",doc)).status,403);
+  assert.equal((await f.publish(a,"media-stage",doc)).status,200);
+  assert.equal((await edge.fetch(new Request(origin+"/media/"+key),f.env,f.ctx)).status,200);
+  assert.equal((await f.call("/internal/media/remove",{...a,key})).status,409);
+  assert.equal((await f.call("/internal/media/remove",{...other,key})).status,409);
+  assert.equal((await f.publish(a,"media-stage",document())).status,200);
+  assert.equal((await f.call("/internal/media/remove",{...a,key})).status,200);assert.equal(f.objects.size,0);
+  for(let n=0;n<4;n++)assert.equal((await f.media(a.email,a.googleSub,"media-stage",fakeImage(1_200_000,n))).status,200);
+  assert.equal((await f.media(a.email,a.googleSub,"media-stage",fakeImage(300_000))).status,409);
+  assert.equal(f.db.prepare("SELECT SUM(bytes) n FROM creator_media").get().n,4_800_000);
+});
+test("payment requires verified session/identity and genuine evidence; duplicate proof and transfer reference fail",async()=>{
+  const f=fixture();const email="paid@example.invalid",sub="gpaid";f.addUser(email,sub);
+  const forged=await f.pay(email,sub,fakeImage(),"xrv",29000,"not-owner@example.invalid");assert.equal(forged.status,400);assert.equal(f.objects.size,0);
+  const wrongAmount=await f.pay(email,sub,fakeImage(),"xrv",1);assert.equal(wrongAmount.status,400);
+  const first=await f.pay(email,sub,fakeImage());assert.equal(first.status,201);const p=await first.json();
+  assert.equal(f.db.prepare("SELECT plan FROM users WHERE email=?").get(email).plan,"free");
+  assert.equal((await f.pay(email,sub,fakeImage())).status,409);assert.equal(f.objects.size,1);
+  assert.equal((await f.review(p.payment_id,"confirmed","")).status,422);
+  assert.equal((await f.review(p.payment_id,"confirmed","REFERENCE123")).status,200);
+  const user=f.db.prepare("SELECT plan,plan_expires_at FROM users WHERE email=?").get(email);assert.equal(user.plan,"xrv");
+  assert.equal((await f.review(p.payment_id,"confirmed","OTHERREF123")).status,409);
+  assert.equal(f.db.prepare("SELECT plan_expires_at FROM users WHERE email=?").get(email).plan_expires_at,user.plan_expires_at);
+  const second=await f.pay(email,sub,fakeImage(33,1));assert.equal(second.status,201);const q=await second.json();
+  assert.equal((await f.review(q.payment_id,"confirmed","reference-123")).status,409);
+  assert.equal(f.db.prepare("SELECT status FROM payment_orders WHERE id=?").get(q.payment_id).status,"pending");
+});
+test("expired/forged session cannot submit proof; paid lifetime and unrelated legacy account are protected",async()=>{
+  const f=fixture();const email="lifetime@example.invalid",sub="glife";f.addUser(email,sub,"xlv");
+  const form=new FormData();form.set("email",email);
+  const unauth=await edge.fetch(new Request(origin+"/api/payments",{method:"POST",body:form}),f.env,f.ctx);assert.equal(unauth.status,401);
+  const stale=await edge.fetch(new Request(origin+"/api/payments",{method:"POST",headers:{"cookie":f.cookie(email,sub,{email_verified:false})},body:form}),f.env,f.ctx);assert.equal(stale.status,401);
+  const p=await (await f.pay(email,sub,fakeImage())).json();
+  assert.equal((await f.review(p.payment_id,"confirmed")).status,409);
+  assert.equal(f.db.prepare("SELECT plan FROM users WHERE email=?").get(email).plan,"xlv");assert.equal(f.db.prepare("SELECT plan_expires_at FROM users WHERE email=?").get(email).plan_expires_at,null);
+  f.db.prepare("INSERT INTO payment_orders(id,access_token_hash,email,customer_name,plan,amount,proof_key,proof_content_type) VALUES (?,?,?,?,?,?,?,?)").run("legacy","dummy","legacy@example.invalid","Fixture","xrv",29000,"payments/legacy/proof","image/png");
+  f.objects.set("payments/legacy/proof",{bytes:fakeImage(),contentType:"image/png"});
+  assert.equal((await f.review("legacy","confirmed","LEGACY12345")).status,409);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM users WHERE email='legacy@example.invalid'").get().n,0);
+});
+
+test("two concurrent operators cannot activate one payment twice",async()=>{
+  const f=fixture();const email="race@example.invalid",sub="grace";f.addUser(email,sub);
+  const order=await(await f.pay(email,sub,fakeImage())).json();
+  const results=await Promise.all([f.review(order.payment_id,"confirmed","REFRACE01"),f.review(order.payment_id,"confirmed","REFRACE02")]);
+  assert.deepEqual(results.map(x=>x.status).sort(),[200,409]);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM plan_events WHERE source='manual_qris'").get().n,1);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM dev_audit WHERE action='payment.confirmed'").get().n,1);
+  const days=f.db.prepare("SELECT julianday(plan_expires_at)-julianday('now') days FROM users WHERE email=?").get(email).days;
+  assert.ok(days>29.99&&days<=30.001);
+});
+test("displayed photos are tier-limited even if every item uses external media",async()=>{
+  const f=fixture();const a={email:"photolimit@example.invalid",googleSub:"gphoto"};f.addUser(a.email,a.googleSub,"xrv");
+  const docs=n=>document({blocks:[{id:"photos",type:"photos",items:Array.from({length:n},(_,i)=>({url:"https://images.example.invalid/"+i+".webp"}))}]});
+  assert.equal((await f.publish(a,"photos-site",docs(25))).status,200);
+  assert.equal((await f.publish(a,"photos-site",docs(26))).status,403);
+  f.db.prepare("UPDATE users SET plan='xlv' WHERE email=?").run(a.email);
+  assert.equal((await f.publish(a,"photos-site",docs(50))).status,200);
+  assert.equal((await f.publish(a,"photos-site",docs(51))).status,422);
+});
+
+
+function streamFixture(f,a,{niche="dj",slug="dj-stage",kind="video",type="video/mp4",body=Buffer.from([0,0,0,24,102,116,121,112,105,115,111,109,0,0,0,0]),length, cookie=true,originHeader}={}) {
+  const headers={"content-type":type,"content-length":String(length??body.length)};
+  if(cookie) headers.cookie=f.cookie(a.email,a.googleSub);
+  if(originHeader) headers.origin=originHeader;
+  return edge.fetch(new Request(origin+`/api/media/stream?slug=${slug}&niche=${niche}&kind=${kind}`,{method:"POST",headers,body}),f.env,f.ctx);
+}
+const enableStreams=f=>{f.env.MEDIA_STREAM_ENABLED="true";f.env.MEDIA_GLOBAL_BYTES="200000000";};
+test("stream uploads are OFF by default, authenticated, paid and bounded by MIME + exact bytes",async()=>{
+  const f=fixture(),a={email:"stream@example.invalid",googleSub:"gstream"};f.addUser(a.email,a.googleSub,"xrv");
+  assert.equal((await streamFixture(f,a)).status,503);
+  enableStreams(f);
+  assert.equal((await streamFixture(f,a,{cookie:false})).status,401);
+  assert.equal((await streamFixture(f,a,{originHeader:"https://forged.invalid"})).status,403);
+  const free={email:"free2@example.invalid",googleSub:"gfree2"};f.addUser(free.email,free.googleSub);
+  assert.equal((await streamFixture(f,free)).status,403);
+  assert.equal((await streamFixture(f,a,{niche:"dev"})).status,415);
+  assert.equal((await streamFixture(f,a,{kind:"logo",type:"image/jpeg",body:Buffer.from([255,216,255,0])})).status,415);
+  assert.equal((await streamFixture(f,a,{body:Buffer.alloc(30)})).status,415);
+  assert.equal((await streamFixture(f,a,{length:100})).status,502);
+  assert.equal((await streamFixture(f,a,{length:10})).status,502);
+  assert.equal((await streamFixture(f,a,{length:50_000_001})).status,413);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM creator_media").get().n,0);
+  assert.equal(f.objects.size,0);
+});
+test("typed stream objects stay private before publication; range, HEAD, attachment and niche binding",async()=>{
+  const f=fixture(),a={email:"media2@example.invalid",googleSub:"gmedia2"};f.addUser(a.email,a.googleSub,"xlv");enableStreams(f);
+  const v=await streamFixture(f,a);assert.equal(v.status,200);const video=(await v.json()).key;
+  const p=await streamFixture(f,a,{kind:"pdf",type:"application/pdf",body:Buffer.from("%PDF-1.7 synthetic")});assert.equal(p.status,200);const pdf=(await p.json()).key;
+  const logoResponse=await streamFixture(f,a,{kind:"logo",type:"image/png",body:fakeImage()});assert.equal(logoResponse.status,200);const logo=(await logoResponse.json()).key;
+  const get=(key,headers={},method="GET")=>edge.fetch(new Request(origin+"/media/"+key,{method,headers}),f.env,f.ctx);
+  assert.equal((await get(video)).status,404);
+  assert.equal((await get(pdf)).status,404);
+  const doc=document({blocks:[{id:"media",type:"media",items:[{kind:"video",assetId:video,title:"Fixture"},{kind:"pdf",assetId:pdf,title:"Fixture"}]},{id:"dj",type:"dj-showcase",variant:"vinyl",logoAssetId:logo,items:[{title:"Song"}]}]});
+  assert.equal((await f.publish(a,"other-stage",doc)).status,403);
+  assert.equal((await f.publish(a,"dj-stage",document({niche:"dev",profile:{name:"Fixture",avatarAssetId:logo}}))).status,403);
+  assert.equal((await f.publish(a,"dj-stage",doc)).status,200);
+  const range=await get(video,{range:"bytes=4-7"});assert.equal(range.status,206);assert.equal(range.headers.get("content-range"),"bytes 4-7/16");assert.equal(await range.text(),"ftyp");
+  const suffix=await get(video,{range:"bytes=-2"});assert.equal(suffix.status,206);assert.equal((await suffix.arrayBuffer()).byteLength,2);
+  assert.equal((await get(video,{range:"bytes=40-"})).status,416);
+  assert.equal((await get(video,{range:"bytes=0-2,3-4"})).status,416);
+  const head=await get(video,{},"HEAD");assert.equal(head.status,200);assert.equal(head.headers.get("content-length"),"16");assert.equal(await head.text(),"");
+  const attachment=await get(pdf);assert.equal(attachment.status,200);assert.match(attachment.headers.get("content-disposition"),/^attachment/);
+  assert.equal((await f.call("/internal/media/remove",{...a,key:video})).status,409);
+  assert.equal((await f.publish(a,"dj-stage",document())).status,200);
+  assert.equal((await get(video)).status,404);
+});
+test("ordinary, combined and global limits cover pending reservations across concurrent requests",async()=>{
+  const f=fixture(),a={email:"quota2@example.invalid",googleSub:"gquota2"};const uid=f.addUser(a.email,a.googleSub,"xrv");enableStreams(f);
+  const reserve=(key,bytes,niche)=>f.db.prepare("INSERT INTO creator_media(r2_key,user_id,bytes,kind,content_type,state,bound_slug,bound_niche,stream_kind) VALUES (?,?,?,'tile','image/png','reserved','dj-stage',?,'tile')").run(key,uid,bytes,niche);
+  reserve("synthetic-ordinary",4_999_990,null);
+  assert.equal((await streamFixture(f,a,{niche:"dev",kind:"tile",type:"image/png",body:fakeImage()})).status,409);
+  reserve("synthetic-special",44_999_985,"dj");
+  const both=await Promise.all([streamFixture(f,a),streamFixture(f,a)]);
+  assert.deepEqual(both.map(x=>x.status).sort(),[200,409]);
+  assert.equal(f.db.prepare("SELECT SUM(bytes) n FROM creator_media").get().n,49_999_991);
+  const other={email:"quota3@example.invalid",googleSub:"gquota3"};f.addUser(other.email,other.googleSub,"xlv");f.env.MEDIA_GLOBAL_BYTES="50000000";
+  assert.equal((await streamFixture(f,other,{slug:"xlv-stage"})).status,409);
+  assert.equal((await f.media(other.email,other.googleSub,"xlv-stage")).status,409);
+});
+
+test("QRIS is fail-closed until verified merchant configuration is enabled",async()=>{
+ const f=fixture();delete f.env.QRIS_PAYMENT_ENABLED;
+ const res=await edge.fetch(new Request(origin+"/api/payments",{method:"POST"}),f.env,f.ctx);
+ assert.equal(res.status,503);assert.equal((await res.json()).error,"payment_not_available");
+});

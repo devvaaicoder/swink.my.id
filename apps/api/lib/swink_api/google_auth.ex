@@ -36,14 +36,14 @@ defmodule SwinkApi.GoogleAuth do
                grant_type: "authorization_code"
              ]
            ),
-         {:ok, %Req.Response{status: 200, body: %{"sub" => sub, "email" => email} = info}} <-
+         {:ok, %Req.Response{status: 200, body: %{"sub" => sub, "email" => email, "email_verified" => true} = info}} <-
            Req.get(@userinfo_url, auth: {:bearer, token}) do
       {:ok,
        %{
          "sub" => sub,
-         "email" => email,
-         "name" => Map.get(info, "name", email),
-         "plan" => "free"
+         "email" => String.downcase(email),
+         "email_verified" => true,
+         "name" => Map.get(info, "name", email)
        }}
     else
       err -> {:error, err}

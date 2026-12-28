@@ -1,5 +1,8 @@
-import type { Block, GigScheduleBlock, Niche, PageDocument } from "./types.js";
+import type { Block, BlockStyle, GigScheduleBlock, MediaKind, Niche, PageDocument } from "./types.js";
 import { PLAN_ENTITLEMENTS, type PlanId } from "./plans.js";
+import { isSafeAssetId, isTypedAssetId, isWechatId, normalizeSocialUrl, parseHttpsUrl, parseVideoEmbed, socialProvider, videoEmbedSrc } from "./urls.js";
+
+import { getTemplate, SURFACES, DJ_SHOWCASE_VARIANTS } from "./templates.js";
 
 export const NICHE_THEMES: Record<Niche, string> = {
   dj: "--tb:#0a0614;--ti:#fff;--ta:#ff2fa3;--tai:#fff;--tr:999px",
@@ -10,6 +13,19 @@ export const NICHE_THEMES: Record<Niche, string> = {
   apartment: "--tb:linear-gradient(145deg,#071b2c,#0e5268 48%,#d9a441);--ti:#f7fbff;--ta:#f3b63f;--tai:#102338;--tr:16px"
 };
 
+// Existing Studio canvas presets, represented as fixed CSS values rather than user-supplied CSS.
+const CANVAS_BACKGROUNDS = {
+  aurora: "radial-gradient(85% 45% at 15% 8%,rgba(255,62,138,.52),transparent 65%),radial-gradient(75% 50% at 88% 38%,rgba(34,211,238,.42),transparent 65%),radial-gradient(65% 55% at 28% 92%,rgba(139,92,246,.52),transparent 65%),#0a0618",
+  prism: "radial-gradient(95% 48% at 50% 0%,rgba(43,230,255,.34),transparent 62%),conic-gradient(from 210deg at 78% 28%,rgba(124,58,237,.36),rgba(255,47,163,.24),transparent 45%),radial-gradient(80% 55% at 12% 86%,rgba(255,61,139,.36),transparent 65%),linear-gradient(175deg,#09061a,#150a30 52%,#0c071f)",
+  borealis: "radial-gradient(85% 40% at 18% 4%,rgba(61,220,151,.24),transparent 62%),radial-gradient(70% 45% at 92% 48%,rgba(14,165,233,.16),transparent 65%),radial-gradient(65% 45% at 25% 96%,rgba(16,185,129,.14),transparent 65%),linear-gradient(180deg,#070b10,#0b1118 55%,#070a0f)",
+  sunset: "radial-gradient(90% 42% at 20% 6%,rgba(255,92,56,.38),transparent 64%),radial-gradient(75% 46% at 85% 44%,rgba(255,176,46,.24),transparent 64%),linear-gradient(175deg,#1b0d10,#160e16 55%,#0e0a0e)",
+  silk: "radial-gradient(85% 44% at 82% 8%,rgba(255,122,165,.38),transparent 62%),radial-gradient(75% 50% at 14% 58%,rgba(168,85,247,.32),transparent 65%),linear-gradient(170deg,#211033,#160d28 56%,#0f0a1d)"
+};
+const FONTS = {
+  system: "system-ui,-apple-system,sans-serif", mono: "ui-monospace,monospace",
+  serif: "Georgia,serif", rounded: "ui-rounded,system-ui,sans-serif"
+};
+
 export const NICHE_EMOJI: Record<Niche, string> = {
   dj: "🎧",
   dev: "⌨️",
@@ -18,6 +34,23 @@ export const NICHE_EMOJI: Record<Niche, string> = {
   gm: "🎮",
   apartment: "🏙️"
 };
+
+const SOCIAL_LABELS: Record<string, string> = {
+  instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", x: "X",
+  spotify: "Spotify", github: "GitHub", line: "LINE", wechat: "WeChat",
+  whatsapp: "WhatsApp", threads: "Threads"
+};
+const NICHE_PATHS: Record<Niche, string> = {
+  dj: '<path d="M3 14v-3a9 9 0 0 1 18 0v3M3 14a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2zm18 0a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2z"/>',
+  dev: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/>',
+  yt: '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',
+  sm: '<path d="M12 2v5m0 10v5M2 12h5m10 0h5m-3.6-6.4-3.5 3.5m-5.8 5.8-3.5 3.5M5.6 5.6l3.5 3.5m5.8 5.8 3.5 3.5"/>',
+  gm: '<path d="M6 8h12c2 0 4 8 4 10s-2 3-4 1l-3-3H9l-3 3c-2 2-4 1-4-1s2-10 4-10zM7 11v4m-2-2h4m7 0h.01M19 11h.01"/>',
+  apartment: '<path d="M3 21h18M6 21V5l12-3v19M10 7h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1m-4 6v-3h3v3"/>'
+};
+function nicheIcon(niche: Niche): string {
+  return `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${NICHE_PATHS[niche]}</svg>`;
+}
 
 export function escapeHtml(value: string): string {
   return String(value).replace(/[&<>"']/g, (ch) => {
@@ -49,7 +82,50 @@ function formatShortDate(iso: string): { day: string; month: string } {
   };
 }
 
-export function renderBlock(block: Block, nowMs: number = Date.now(), slug: string = "", origin: string = ""): string {
+/** Only bounded theme tokens enter style attributes, never creator-written CSS. */
+function styleAttr(style?: BlockStyle): string {
+  if (!style) return "";
+  const css: string[] = [];
+  if (style.glass === false) css.push("background:transparent", "box-shadow:none");
+  if (style.border) {
+    const { color, width, radius } = style.border;
+    if (typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color)) css.push(`border-color:${color}`);
+    if (typeof width === "number" && Number.isInteger(width) && width >= 0 && width <= 4) css.push("border-style:solid", `border-width:${width}px`);
+    if (typeof radius === "number" && Number.isInteger(radius) && radius >= 0 && radius <= 32) css.push(`border-radius:${radius}px`);
+  }
+  return css.length ? ` style="${css.join(";")}"` : "";
+}
+
+function mediaSrc(origin: string, assetId?: string, external?: string): string | null {
+  if (isSafeAssetId(assetId)) return `${origin}/media/${assetId.split("/").map(encodeURIComponent).join("/")}`;
+  return parseHttpsUrl(external)?.href ?? null;
+}
+
+function photoMarkup(src: string, alt: string, className = "photo"): string {
+  return `<img class="${className}" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" width="640" height="480" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+}
+
+function localMedia(kind: Exclude<MediaKind,"image">, id: string | undefined, title: string, origin:string, auto=false, posterId?:string):string {
+  if (!isTypedAssetId(id,kind)) return "";
+  const src = mediaSrc(origin,id)!;
+  const e=escapeHtml;
+  const fallback = `<a class="media-fallback" href="${e(src)}" rel="nofollow noopener"${kind==="pdf"?" download":""}>${kind==="pdf"?"Unduh PDF":kind==="audio"?"Buka audio":"Buka video"} · ${e(title)}</a>`;
+  if (kind==="pdf") return fallback;
+  if (kind==="audio") return `<audio controls preload="none" src="${e(src)}" aria-label="${e(title)}"></audio>${fallback}`;
+  const poster = isTypedAssetId(posterId,"image") ? mediaSrc(origin,posterId):null;
+  return `<video class="local-video" controls playsinline preload="none" src="${e(src)}" aria-label="${e(title)}"${poster?` poster="${e(poster)}"`:""}${auto?' muted data-sw-autoplay="native"':""}></video>${fallback}`;
+}
+function blockHasLocalVideo(block:Block):boolean {
+  return block.type==="media" && block.items.some(i=>i.kind==="video"&&isTypedAssetId(i.assetId,"video")) ||
+    block.type==="dj-showcase" && block.items.some(i=>isTypedAssetId(i.videoAssetId,"video")) ||
+    block.type==="apartment-catalog" && block.units.some(i=>isTypedAssetId(i.videoAssetId,"video"));
+}
+export function renderBlock(block: Block, nowMs: number = Date.now(), slug: string = "", origin: string = "", autoplay = true): string {
+  const html = renderBlockCore(block, nowMs, slug, origin, autoplay);
+  return html.replace(/^<section class="([^"]+)"/, (_match, classes: string) => `<section class="${classes}"${styleAttr(block.style)}`);
+}
+
+function renderBlockCore(block: Block, nowMs: number, slug: string, origin: string, autoplay: boolean): string {
   const e = escapeHtml;
   switch (block.type) {
     case "links": {
@@ -59,10 +135,10 @@ export function renderBlock(block: Block, nowMs: number = Date.now(), slug: stri
         return true;
       });
       if (visible.length === 0) return "";
-      return `<section class="blk">${visible
+      return `<section class="blk${block.layout === "grid" ? " link-grid" : ""}">${visible
         .map(
           (item) =>
-            `<a class="pb${item.featured ? "" : " o"}" href="${e(item.url)}" rel="${linkRel(item.rel)}">${e(item.label)}</a>`
+            `<a class="pb${item.featured ? "" : " o"}"${styleAttr(item.style)} href="${e(item.url)}" rel="${linkRel(item.rel)}">${e(item.label)}</a>`
         )
         .join("")}</section>`;
     }
@@ -97,8 +173,59 @@ export function renderBlock(block: Block, nowMs: number = Date.now(), slug: stri
     case "code-snippet":
       return `<section class="blk"><h2>Cuplikan kode (${e(block.language)})</h2><pre class="code"><code>${e(block.code)}</code></pre></section>`;
 
-    case "video":
-      return `<section class="blk">${block.title ? `<h2>${e(block.title)}</h2>` : ""}<a class="pb" href="https://youtu.be/${e(block.youtubeId)}" rel="ugc nofollow noopener">▶ Tonton di YouTube</a></section>`;
+    case "video": {
+      // Existing video-ID documents retain their click-through behavior; a new provider URL opts into an embed.
+      const video = parseVideoEmbed(block.url);
+      const heading = block.title ? `<h2>${e(block.title)}</h2>` : "";
+      if (!video) {
+        const id = typeof block.youtubeId === "string" && /^[A-Za-z0-9_-]{11}$/.test(block.youtubeId) ? block.youtubeId : null;
+        return id ? `<section class="blk">${heading}<a class="pb" href="https://youtu.be/${e(id)}" rel="ugc nofollow noopener">▶ Tonton di YouTube</a></section>` : "";
+      }
+      const auto = autoplay && block.autoplay !== false;
+      const name = video.provider === "youtube" ? "YouTube" : "TikTok";
+      const aspect = video.provider === "youtube" ? "yt-player" : "tt-player";
+      const src = videoEmbedSrc(video, auto);
+      const frameAttrs = auto ? `data-sw-autoplay="${e(src)}" data-sw-manual="${e(videoEmbedSrc(video, false))}"` : `src="${e(src)}"`;
+      return `<section class="blk">${heading}<iframe class="video-frame ${aspect}" ${frameAttrs} title="${e(block.title || name + " video player")}" loading="${auto ? "eager" : "lazy"}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a class="pb o" href="${e(video.href)}" rel="ugc nofollow noopener">Buka di ${name}</a></section>`;
+    }
+
+    case "media": {
+      let auto=autoplay;
+      const items=block.items.map(i=>{
+        const play=auto&&i.kind==="video"&&isTypedAssetId(i.assetId,"video"); if(play) auto=false;
+        return `<article class="media-item"><b>${e(i.title)}</b>${localMedia(i.kind,i.assetId,i.title,origin,play,i.posterAssetId)}</article>`;
+      }).join("");
+      return `<section class="blk media-block"><h2>${e(block.title||"Media")}</h2>${items}</section>`;
+    }
+    case "dj-showcase": {
+      const variant=DJ_SHOWCASE_VARIANTS.includes(block.variant)?block.variant:"vinyl";
+      const logo=isTypedAssetId(block.logoAssetId,"image",true)?mediaSrc(origin,block.logoAssetId):null;
+      const visual=`<div class="dj-visual dj-${variant}" aria-hidden="true"><div class="dj-disc">${logo?`<img src="${e(logo)}" alt="" width="96" height="96" loading="lazy" decoding="async">`:"<span>SW</span>"}</div><div class="dj-detail"></div></div>`;
+      let auto=autoplay;
+      const items=block.items.map(i=>{
+        const play=auto&&isTypedAssetId(i.videoAssetId,"video"); if(play) auto=false;
+        const art=isTypedAssetId(i.artworkAssetId,"image")?mediaSrc(origin,i.artworkAssetId):null;
+        return `<article class="media-item">${art?photoMarkup(art,i.title):""}<b>${e(i.title)}</b>${i.description?`<p>${e(i.description)}</p>`:""}${localMedia("audio",i.audioAssetId,i.title,origin)}${localMedia("video",i.videoAssetId,i.title,origin,play)}${localMedia("pdf",i.pdfAssetId,i.title,origin)}${parseHttpsUrl(i.url)?`<a class="pb o" href="${e(i.url!)}" rel="ugc nofollow noopener">Lihat detail</a>`:""}</article>`;
+      }).join("");
+      return `<section class="blk dj-showcase"><h2>${e(block.title||"DJ showcase")}</h2>${visual}${items}</section>`;
+    }
+    case "photos": {
+      const items = block.items.map((item) => {
+        const src = mediaSrc(origin, item.assetId, item.url);
+        return src ? photoMarkup(src, item.alt || "") : "";
+      }).filter(Boolean);
+      return items.length ? `<section class="blk">${block.title ? `<h2>${e(block.title)}</h2>` : ""}<div class="photo-grid">${items.join("")}</div></section>` : "";
+    }
+
+    case "section": {
+      const items = block.items.map((item) => {
+        const src = mediaSrc(origin, item.assetId, item.imageUrl);
+        const image = src ? photoMarkup(src, item.title, "section-image") : "";
+        const inner = `${image}<div><b>${e(item.title)}</b>${item.desc ? `<small>${e(item.desc)}</small>` : ""}</div>`;
+        return parseHttpsUrl(item.url) ? `<a class="card section-item" href="${e(item.url!)}" rel="ugc nofollow noopener">${inner}</a>` : `<div class="card section-item">${inner}</div>`;
+      }).join("");
+      return `<section class="blk">${block.title ? `<h2>${e(block.title)}</h2>` : ""}<div class="section-items${block.layout === "grid" ? " section-grid" : ""}">${items}</div></section>`;
+    }
 
     case "live-schedule":
       return `<section class="blk"><h2>Jadwal live</h2>${block.items
@@ -129,8 +256,12 @@ export function renderBlock(block: Block, nowMs: number = Date.now(), slug: stri
       }</section>`;
 
     case "apartment-catalog": {
-      const banners = (block.banners ?? []).slice(0, 8).map((banner) => `<article class="aptbanner"${banner.imageUrl ? ` style="background-image:linear-gradient(90deg,rgba(5,20,34,.9),rgba(5,20,34,.2)),url('${e(banner.imageUrl)}')"` : ""}><b>${e(banner.title)}</b>${banner.desc ? `<small>${e(banner.desc)}</small>` : ""}${banner.ctaUrl ? `<a href="${e(banner.ctaUrl)}" rel="ugc nofollow noopener">${e(banner.ctaLabel || "Lihat promo")}</a>` : ""}</article>`).join("");
-      const units = block.units.map((unit) => `<article class="aptunit"><div class="aptunithead"><div><b>${e(unit.name)}</b>${unit.location ? `<small>📍 ${e(unit.location)}</small>` : ""}${unit.capacity ? `<small>👥 ${e(unit.capacity)}</small>` : ""}</div><span class="apttype">${unit.stayType === "transit" ? "TRANSIT" : "STAY"}</span></div>${unit.amenities?.length ? `<small class="aptamenities">${unit.amenities.slice(0, 6).map(e).join(" · ")}</small>` : ""}<div class="aptprices">${unit.durations.map((d) => `<div><small>${e(d.duration)}</small><strong>Rp${d.price.toLocaleString("id-ID")}</strong>${d.originalPrice ? `<del>Rp${d.originalPrice.toLocaleString("id-ID")}</del>` : ""}${d.promo ? `<em>${e(d.promo)}</em>` : ""}</div>`).join("")}</div>${unit.bookingUrl ? `<a class="pb" href="${e(unit.bookingUrl)}" rel="ugc nofollow noopener">Pilih unit</a>` : ""}</article>`).join("");
+      const banners = (block.banners ?? []).slice(0, 8).map((banner) => `<article class="aptbanner">${parseHttpsUrl(banner.imageUrl) ? photoMarkup(banner.imageUrl!, banner.title, "aptbanner-image") : ""}<b>${e(banner.title)}</b>${banner.desc ? `<small>${e(banner.desc)}</small>` : ""}${banner.ctaUrl ? `<a href="${e(banner.ctaUrl)}" rel="ugc nofollow noopener">${e(banner.ctaLabel || "Lihat promo")}</a>` : ""}</article>`).join("");
+      let unitAuto=autoplay;
+      const units = block.units.map((unit) => {
+        const play=unitAuto&&isTypedAssetId(unit.videoAssetId,"video");if(play)unitAuto=false;
+        const pictures=(unit.photoAssetIds??[]).filter(id=>isTypedAssetId(id,"image")).map(id=>photoMarkup(mediaSrc(origin,id)!,unit.name)).join("");
+        return `<article class="aptunit">${pictures?`<div class="photo-grid">${pictures}</div>`:""}${localMedia("video",unit.videoAssetId,unit.name,origin,play)}${localMedia("pdf",unit.pdfAssetId,unit.name,origin)}<div class="aptunithead"><div><b>${e(unit.name)}</b>${unit.location ? `<small>📍 ${e(unit.location)}</small>` : ""}${unit.capacity ? `<small>👥 ${e(unit.capacity)}</small>` : ""}</div><span class="apttype">${unit.stayType === "transit" ? "TRANSIT" : "STAY"}</span></div>${unit.amenities?.length ? `<small class="aptamenities">${unit.amenities.slice(0, 6).map(e).join(" · ")}</small>` : ""}<div class="aptprices">${unit.durations.map((d) => `<div><small>${e(d.duration)}</small><strong>Rp${d.price.toLocaleString("id-ID")}</strong>${d.originalPrice ? `<del>Rp${d.originalPrice.toLocaleString("id-ID")}</del>` : ""}${d.promo ? `<em>${e(d.promo)}</em>` : ""}</div>`).join("")}</div>${unit.bookingUrl ? `<a class="pb" href="${e(unit.bookingUrl)}" rel="ugc nofollow noopener">Pilih unit</a>` : ""}</article>`;}).join("");
       return `<section class="blk apt"><h2>${e(block.title || "Pilih unit apartment")}</h2>${block.subtitle ? `<p class="lpp">${e(block.subtitle)}</p>` : ""}${banners ? `<div class="aptbanners">${banners}</div>` : ""}<div class="aptunits">${units}</div></section>`;
     }
 
@@ -171,12 +302,13 @@ export function renderBlock(block: Block, nowMs: number = Date.now(), slug: stri
 const PUBLIC_PAGE_CSS = `
 :root{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}
 body{margin:0;min-height:100svh;background:var(--tb);color:var(--ti);font-family:var(--tf,system-ui,-apple-system,sans-serif);line-height:1.5;display:flex;justify-content:center}
-main{width:100%;max-width:460px;padding:36px 18px 48px;text-align:center}
+main{position:relative;z-index:1;width:100%;max-width:460px;padding:36px 18px 48px;text-align:center}
+.page-background{position:fixed;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;opacity:.35;pointer-events:none}
 .av{width:84px;height:84px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:36px;background:var(--ta);color:var(--tai);overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
-.cov{height:128px;margin:-36px -18px -42px;background-size:cover;background-position:center;border-radius:0 0 22px 22px}
+.cov{height:128px;margin:-36px -18px -42px;overflow:hidden;border-radius:0 0 22px 22px}.cov img{width:100%;height:100%;object-fit:cover}
 .srow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 18px}
-.srow a{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,var(--ti) 26%,transparent)}
+.srow a,.social-id{font-size:11px;font-weight:700;padding:5px 11px;border-radius:999px;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,var(--ti) 26%,transparent);background:color-mix(in srgb,var(--ti) 8%,transparent);overflow-wrap:anywhere}
 .lpp{margin:0 0 12px;font-size:14px;opacity:.85}
 .lprow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .lpgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;text-align:left}
@@ -188,10 +320,21 @@ main{width:100%;max-width:460px;padding:36px 18px 48px;text-align:center}
 .lead input{padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ti) 28%,transparent);background:transparent;color:inherit;font:inherit}
 h1{margin:0 0 6px;font-size:26px;letter-spacing:-.4px}
 .bio{margin:0 0 22px;font-size:15px;opacity:.85}
-.blk{margin:0 0 18px;text-align:left}
+.blk{margin:0 0 18px;text-align:left;padding:13px;border-radius:16px;border:1px solid color-mix(in srgb,var(--ti) 14%,transparent);background:color-mix(in srgb,var(--ti) 6%,transparent);box-shadow:0 8px 24px -18px color-mix(in srgb,var(--ti) 50%,transparent)}
+.lite .blk{box-shadow:none}
 .blk h2{font-size:15px;opacity:.75;margin:0 0 10px;text-transform:uppercase;letter-spacing:.6px}
 .pb{display:block;text-align:center;text-decoration:none;margin:0 0 10px;padding:13px 16px;font-weight:600;background:var(--ta);color:var(--tai);border-radius:var(--tr,14px)}
-.pb.o{background:transparent;color:var(--ti);border:1.5px solid var(--ta)}
+.pb.o{background:color-mix(in srgb,var(--ta) 9%,transparent);color:var(--ti);border:1.5px solid var(--ta)}
+.pb{overflow-wrap:anywhere;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tai) 16%,transparent)}
+.link-grid,.section-grid,.photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.link-grid .pb,.section-grid .card{margin:0;min-width:0}
+.section-item{align-items:stretch;flex-direction:column;overflow-wrap:anywhere}
+.photo,.section-image,.aptbanner-image{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.video-frame{display:block;width:100%;border:0;border-radius:12px;margin:0 0 8px;background:#13131a}
+.yt-player{aspect-ratio:16/9;min-width:200px;min-height:200px}
+.tt-player{aspect-ratio:9/16;max-height:72svh;min-height:250px}
+.aptbanner-image{margin-bottom:8px}
+@media(max-width:340px){.link-grid,.section-grid{grid-template-columns:1fr}}
 .card{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ti) 22%,transparent);background:color-mix(in srgb,var(--ti) 7%,transparent);margin-bottom:9px}
 .card i{font-style:normal;font-weight:800;font-size:18px;color:var(--ta);min-width:42px;text-align:center;line-height:1.1}
 .card small{display:block;opacity:.75;font-size:13px}
@@ -201,8 +344,58 @@ footer{margin-top:28px;font-size:12px;opacity:.65;text-align:center}
 footer a{color:inherit}
 .wm{position:fixed;right:14px;bottom:14px;z-index:20;display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;font:700 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(12,9,32,.86);border:1px solid rgba(255,255,255,.28);box-shadow:0 8px 20px -6px rgba(0,0,0,.6);text-decoration:none}
 .wm b{color:#ff5fa2}
+
+/* Fixed theme tokens preserve user's niche accent/canvas choices; layouts change section geometry. */
+.surface-pastel .blk{background:color-mix(in srgb,var(--ta) 12%,transparent);border-color:color-mix(in srgb,var(--ta) 30%,transparent)}
+.surface-clay .blk{border-radius:24px;box-shadow:0 7px 0 -3px color-mix(in srgb,var(--ti) 14%,transparent),inset 0 1px 2px color-mix(in srgb,var(--ti) 14%,transparent)}
+.surface-matte .blk{background:color-mix(in srgb,var(--ti) 10%,transparent);box-shadow:none;border-radius:7px}
+.surface-abstract .blk{background:linear-gradient(135deg,color-mix(in srgb,var(--ta) 17%,transparent),color-mix(in srgb,var(--ti) 5%,transparent));border-radius:20px}
+.surface-doodle .blk{border-style:dashed;border-width:2px;background:color-mix(in srgb,var(--ti) 4%,transparent);box-shadow:none}
+.profile-head{min-width:0}.page-sections{min-width:0}.page-sections>*{min-width:0;overflow-wrap:anywhere}
+.tpl-free-portrait .av{width:114px;height:114px}
+.tpl-free-stack .profile-head{text-align:left;padding:18px;border:1px solid color-mix(in srgb,var(--ti) 18%,transparent);border-radius:16px;margin-bottom:16px}
+.tpl-free-stack .srow{justify-content:flex-start;margin-bottom:0}.tpl-free-stack .av{margin-left:0}
+.tpl-free-grid main{max-width:580px}.tpl-free-grid .page-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tpl-free-grid .blk{margin:0}
+.tpl-free-grid .blk:has(.video-frame,.local-video){grid-column:1/-1}
+.tpl-xrv-pastel .profile-head{padding:20px 12px;background:color-mix(in srgb,var(--ta) 12%,transparent);border-radius:36px;margin-bottom:18px}
+.tpl-xrv-pastel .av{width:104px;height:104px}
+.tpl-xrv-clay main{max-width:530px}.tpl-xrv-clay .page-sections .blk:nth-child(even){margin-left:12px}.tpl-xrv-clay .page-sections .blk:nth-child(odd){margin-right:12px}.tpl-xrv-clay .av{border-radius:27%}
+.tpl-xrv-matte .profile-head{text-align:left;border-bottom:1px solid color-mix(in srgb,var(--ti) 35%,transparent);margin-bottom:20px}.tpl-xrv-matte .av{margin:0 0 10px;width:64px;height:64px;border-radius:4px}.tpl-xrv-matte .srow{justify-content:flex-start}
+.tpl-xrv-abstract main{max-width:620px}.tpl-xrv-abstract .page-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tpl-xrv-abstract .blk{margin:0}.tpl-xrv-abstract .blk:nth-child(3n+1),.tpl-xrv-abstract .blk:has(.video-frame,.local-video,.apt,.dj-showcase),.tpl-xrv-abstract .apt,.tpl-xrv-abstract .dj-showcase{grid-column:1/-1}
+.tpl-xrv-doodle .profile-head{border:2px dashed color-mix(in srgb,var(--ta) 70%,transparent);border-radius:26px 10px 28px 12px;padding:20px;margin-bottom:22px}.tpl-xrv-doodle .blk:nth-child(even){border-radius:25px 8px 20px 12px}.tpl-xrv-doodle .blk:nth-child(odd){border-radius:8px 24px 12px 28px}
+.tpl-xlv-atelier main,.tpl-xlv-editorial main{max-width:880px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:26px;align-items:start}
+.tpl-xlv-atelier .profile-head{text-align:left;position:sticky;top:24px}.tpl-xlv-atelier .av{margin-left:0;width:120px;height:120px;border-radius:30%}.tpl-xlv-atelier .srow{justify-content:flex-start}
+.tpl-xlv-mosaic main{max-width:750px}.tpl-xlv-mosaic .page-sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tpl-xlv-mosaic .blk{margin:0}.tpl-xlv-mosaic .blk:first-child,.tpl-xlv-mosaic .blk:has(.video-frame,.local-video),.tpl-xlv-mosaic .apt,.tpl-xlv-mosaic .dj-showcase{grid-column:1/-1}.tpl-xlv-mosaic .blk:nth-child(4n+2){grid-column:span 2}
+.tpl-xlv-gallery main{max-width:820px}.tpl-xlv-gallery .av{width:140px;height:140px;border-radius:20px}.tpl-xlv-gallery .photo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tpl-xlv-gallery .section-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tpl-xlv-gallery .page-sections .blk{padding:20px}
+.tpl-xlv-editorial .profile-head{text-align:left;border-top:4px solid var(--ta);padding-top:18px}.tpl-xlv-editorial .av{width:100%;height:auto;aspect-ratio:1/1;border-radius:3px;margin-bottom:18px}.tpl-xlv-editorial .srow{justify-content:flex-start}.tpl-xlv-editorial h1{font-family:Georgia,serif;font-size:36px}.tpl-xlv-editorial .blk h2{font-family:Georgia,serif;text-transform:none;font-size:22px;letter-spacing:0}
+.tpl-xlv-arcade main{max-width:660px}.tpl-xlv-arcade .profile-head{padding:22px;border:2px solid var(--ta);border-radius:8px;box-shadow:5px 5px 0 var(--ta);margin-bottom:22px}.tpl-xlv-arcade .page-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tpl-xlv-arcade .blk{margin:0;border-radius:6px}.tpl-xlv-arcade .blk:nth-child(3n),.tpl-xlv-arcade .blk:has(.video-frame,.local-video),.tpl-xlv-arcade .apt,.tpl-xlv-arcade .dj-showcase{grid-column:1/-1}
+.tpl-xlv-atelier footer,.tpl-xlv-editorial footer{grid-column:1/-1}
+.tpl-free-stack .cov,.tpl-xrv-pastel .cov,.tpl-xrv-doodle .cov,.tpl-xlv-arcade .cov{margin:0 0 12px;border-radius:12px}
+.tpl-xlv-atelier .cov,.tpl-xlv-editorial .cov{margin:0 0 12px;border-radius:12px}
+.media-item{display:grid;gap:8px;padding:12px;border:1px solid color-mix(in srgb,var(--ti) 18%,transparent);border-radius:12px;margin:8px 0}
+.media-item p{margin:0;font-size:13px}.media-fallback{display:block;color:inherit;font-size:12px;overflow-wrap:anywhere}
+audio,.local-video{display:block;width:100%;max-width:100%}.local-video{aspect-ratio:16/9;border-radius:12px;background:#090909}
+.dj-visual{position:relative;display:grid;place-items:center;overflow:hidden;min-height:170px;background:color-mix(in srgb,var(--ta) 8%,transparent);border-radius:20px;margin:0 0 16px;border:1px solid color-mix(in srgb,var(--ti) 25%,transparent)}
+.dj-disc{display:grid;place-items:center;width:140px;height:140px;border-radius:50%;background:repeating-radial-gradient(circle,#16171d 0 4px,#2c2c32 5px 6px);position:relative;z-index:1;animation:sw-spin 12s linear infinite}
+.dj-disc img,.dj-disc span{display:grid;place-items:center;width:60px;height:60px;object-fit:contain;background:var(--ta);color:var(--tai);border-radius:50%;font-weight:800}
+.dj-vinyl{min-height:190px}.dj-vinyl .dj-detail{position:absolute;right:12%;top:15%;height:60%;width:4px;background:var(--ti);border-radius:3px;transform:rotate(20deg);transform-origin:top}
+.dj-cassette .dj-disc{width:75px;height:75px;justify-self:start;margin-left:19%;background:repeating-conic-gradient(#16171d 0deg 30deg,#888 32deg 40deg)}
+.dj-cassette .dj-disc img,.dj-cassette .dj-disc span{width:40px;height:40px}
+.dj-cassette .dj-detail{position:absolute;width:72%;height:110px;border:5px solid color-mix(in srgb,var(--ti) 40%,transparent);border-radius:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--ta) 34%,transparent) 0 70%,transparent 70%)}.dj-cassette .dj-detail::after{content:"";position:absolute;right:9%;top:14px;width:68px;height:68px;background:repeating-conic-gradient(#16171d 0deg 30deg,#888 32deg 40deg);border-radius:50%;animation:sw-spin 12s linear infinite}
+.dj-deck .dj-disc{justify-self:start;margin-left:8%;width:120px;height:120px}.dj-deck .dj-detail{width:32%;height:120px;position:absolute;right:7%;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ti) 40%,transparent) 0 2px,transparent 3px 16px);border:2px solid color-mix(in srgb,var(--ti) 45%,transparent);border-radius:7px}
+.dj-waveform .dj-disc{width:96px;height:96px;background:repeating-conic-gradient(var(--ta) 0deg 12deg,#1c1a24 13deg 35deg)}.dj-waveform .dj-detail{position:absolute;inset:22px 10px;background:repeating-linear-gradient(90deg,transparent 0 6px,color-mix(in srgb,var(--ta) 50%,transparent) 7px 10px,transparent 12px 18px);clip-path:polygon(0 50%,10% 28%,20% 65%,30% 12%,40% 75%,50% 0%,60% 64%,70% 35%,80% 83%,90% 20%,100% 50%,90% 76%,80% 36%,70% 90%,60% 44%,50% 100%,40% 32%,30% 88%,20% 40%,10% 72%)}
+.dj-sleeve .dj-disc{justify-self:end;margin-right:12%;width:125px;height:125px}.dj-sleeve .dj-detail{z-index:2;position:absolute;left:12%;width:45%;height:140px;background:linear-gradient(145deg,var(--ta),#302b3e);border:1px solid color-mix(in srgb,var(--ti) 36%,transparent);border-radius:7px}
+@keyframes sw-spin{to{transform:rotate(360deg)}}
+.lite .dj-disc,.lite .dj-detail::after{animation:none}.lite .blk{box-shadow:none}
+@media(max-width:640px){.tpl-xlv-atelier main,.tpl-xlv-editorial main{display:block;max-width:460px}.tpl-xlv-atelier .profile-head{position:static}.tpl-xlv-editorial .av{width:110px}.tpl-xlv-mosaic .page-sections{grid-template-columns:repeat(2,minmax(0,1fr))}.tpl-xlv-gallery .photo-grid,.tpl-xlv-gallery .section-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tpl-xlv-atelier .profile-head,.tpl-xlv-editorial .profile-head{margin-bottom:18px}}
+@media(max-width:420px){.tpl-free-grid .page-sections,.tpl-xrv-abstract .page-sections,.tpl-xlv-mosaic .page-sections,.tpl-xlv-arcade .page-sections{grid-template-columns:1fr}.tpl-xlv-mosaic .blk:nth-child(4n+2){grid-column:auto}}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `.trim();
+
+// Fixed inline script only; edge CSP authorizes its exact SHA-256, no unsafe-inline.
+export const AUTOPLAY_SCRIPT_HASH = "sha256-odWX/o0zlp/Tg/b1u2mmmxQ87fE9Pw2KYQ06UyyX8Gk=";
+const AUTOPLAY_SCRIPT = "(()=>{const f=document.querySelector(\"iframe[data-sw-autoplay],video[data-sw-autoplay]\");if(!f)return;const native=f.tagName===\"VIDEO\";const manual=f.dataset.swManual;const load=a=>{if(native){if(a)f.play().catch(()=>{});}else if(a||manual)f.src=a||manual;f.removeAttribute(\"data-sw-autoplay\");f.removeAttribute(\"data-sw-manual\")};if(!(\"IntersectionObserver\" in window)||matchMedia(\"(prefers-reduced-motion: reduce)\").matches||navigator.connection?.saveData){load(null);return}const o=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting&&e.intersectionRatio>0.5)&&document.visibilityState===\"visible\"){load(f.dataset.swAutoplay);o.disconnect()}},{threshold:[0,.51,1]});o.observe(f);document.addEventListener(\"visibilitychange\",()=>{if(document.visibilityState===\"visible\"&&f.hasAttribute(\"data-sw-autoplay\")){o.unobserve(f);o.observe(f)}},{passive:true})})();";
 
 export interface RenderOptions {
   plan?: PlanId;
@@ -227,7 +420,14 @@ export function renderPublicPage(
   const metaDesc = e(doc.seo?.metaDescription ?? doc.profile.bio ?? `${doc.profile.name} di Swink`);
   const canonical = `${origin}/${e(slug)}`;
   const accentOverride = doc.theme.accent ? `;--ta:${e(doc.theme.accent)}` : "";
-  const themeStyle = `${NICHE_THEMES[doc.niche]}${accentOverride}`;
+  const canvas = doc.theme.canvas && Object.hasOwn(CANVAS_BACKGROUNDS, doc.theme.canvas) ? CANVAS_BACKGROUNDS[doc.theme.canvas] : "";
+  const font = doc.theme.font && Object.hasOwn(FONTS, doc.theme.font) ? FONTS[doc.theme.font] : "";
+  const template = getTemplate(doc.theme.template);
+  const surface = SURFACES.some(x=>x===doc.theme.surface) ? doc.theme.surface : template?.surface;
+  const classes = [doc.theme.lite?"lite":"",template?"tpl-"+template.id:"",surface?"surface-"+surface:""].filter(Boolean).join(" ");
+  const themeStyle = `${NICHE_THEMES[doc.niche]}${accentOverride}${canvas ? `;--tb:${canvas};--ti:#f7fbff` : ""}${font ? `;--tf:${font}` : ""}`;
+  const backgroundSrc = mediaSrc(origin, doc.theme.backgroundAssetId);
+  const backgroundHtml = backgroundSrc ? `<img class="page-background" src="${e(backgroundSrc)}" alt="" aria-hidden="true" width="1200" height="1600" decoding="async">` : "";
 
   const gigBlocks = doc.blocks.filter((b): b is GigScheduleBlock => b.type === "gig-schedule");
   const eventsLd = gigBlocks.flatMap((b) =>
@@ -252,20 +452,31 @@ export function renderPublicPage(
     ]
   };
 
-  const blocksHtml = doc.blocks.map((b) => renderBlock(b, nowMs, slug, origin)).join("");
-  const coverHtml = doc.profile.coverAssetId
-    ? `<div class="cov" style="background-image:url('${e(origin)}/media/${e(doc.profile.coverAssetId)}')"></div>`
-    : "";
-  const avHtml = doc.profile.avatarAssetId
-    ? `<div class="av"><img src="${e(origin)}/media/${e(doc.profile.avatarAssetId)}" alt="${name}"></div>`
-    : `<div class="av" aria-hidden="true">${NICHE_EMOJI[doc.niche]}</div>`;
-  const socials = Object.entries(doc.profile.socials ?? {}).filter(([, u]) => typeof u === "string" && u.startsWith("https://"));
-  const socialHtml = socials.length
-    ? `<div class="srow">${socials.map(([k, u]) => `<a href="${e(u)}" rel="ugc nofollow noopener">${e(k.toUpperCase())}</a>`).join("")}</div>`
-    : "";
+  // Only one automatically playing embedded player at a time. Lite mode remains click-to-play.
+  let autoplayAvailable = !doc.theme.lite;
+  const blocksHtml = doc.blocks.map((b) => {
+    const auto = autoplayAvailable;
+    if (b.type === "video" && b.autoplay !== false && parseVideoEmbed(b.url) || blockHasLocalVideo(b)) autoplayAvailable = false;
+    return renderBlock(b, nowMs, slug, origin, auto);
+  }).join("");
+  const coverSrc = mediaSrc(origin, doc.profile.coverAssetId);
+  const coverHtml = coverSrc ? `<div class="cov"><img src="${e(coverSrc)}" alt="" width="460" height="128" decoding="async"></div>` : "";
+  const avSrc = mediaSrc(origin, doc.profile.avatarAssetId);
+  const avHtml = avSrc
+    ? `<div class="av"><img src="${e(avSrc)}" alt="${name}" width="84" height="84" decoding="async"></div>`
+    : `<div class="av" aria-hidden="true">${nicheIcon(doc.niche)}</div>`;
+  const socials = Object.entries(doc.profile.socials ?? {}).map(([k, value]) => {
+    const provider = socialProvider(k);
+    const label = Object.hasOwn(SOCIAL_LABELS, provider) ? SOCIAL_LABELS[provider]! : k;
+    const href = normalizeSocialUrl(k, value);
+    if (href) return `<a href="${e(href)}" rel="ugc nofollow noopener">${e(label)}</a>`;
+    if (provider === "wechat" && isWechatId(value)) return `<span class="social-id">WeChat: ${e(value)}</span>`;
+    return "";
+  }).filter(Boolean);
+  const socialHtml = socials.length ? `<div class="srow">${socials.join("")}</div>` : "";
 
   return `<!doctype html>
-<html lang="id" style="${themeStyle}"${doc.theme.lite ? ' class="lite"' : ""}>
+<html lang="id" style="${themeStyle}"${classes ? ` class="${classes}"`:""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -281,16 +492,20 @@ ${doc.seo?.indexable ? "" : '<meta name="robots" content="noindex">'}
 <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
 </head>
 <body>
+${backgroundHtml}
 <main>
+  <header class="profile-head">
   ${coverHtml}
   ${avHtml}
   <h1>${name}</h1>
   ${bio ? `<p class="bio">${bio}</p>` : ""}
   ${socialHtml}
-  ${blocksHtml}
+  </header>
+  <div class="page-sections">${blocksHtml}</div>
   <footer><a href="${e(origin)}">swink.my.id/${e(slug)}</a> · <a href="${e(origin)}/lapor?slug=${e(slug)}">Laporkan halaman</a></footer>
 </main>
 ${showWatermark ? `<a class="wm" href="${e(origin)}">✦ <b>swink.my.id</b></a>` : ""}
+${blocksHtml.includes("data-sw-autoplay=") ? `<script>${AUTOPLAY_SCRIPT}</script>` : ""}
 </body>
 </html>`;
 }

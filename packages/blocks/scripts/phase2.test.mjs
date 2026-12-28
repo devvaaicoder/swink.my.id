@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import { createValidator } from "./validate-examples.mjs";
+import {TEMPLATES, DJ_SHOWCASE_VARIANTS, validatePageDoc, renderPublicPage, enforcePlanOnDoc, collectPageAssetRefs, countPagePhotos, getMediaByteLimit, SOURCE_PHOTO_BYTES, SOURCE_VIDEO_BYTES, AUTOPLAY_SCRIPT_HASH} from "../.build/index.js";
+const origin="https://swink.my.id";
+const schema=createValidator();
+const make=(niche="dj",theme={},blocks=[])=>({version:1,niche,profile:{name:"Demo studio"},theme:{preset:"default",...theme},blocks});
+const valid=(d)=>{assert.equal(validatePageDoc(d),true);assert.equal(schema(d),true,JSON.stringify(schema.errors));};
+const reject=(d)=>{assert.equal(validatePageDoc(d),false);assert.equal(schema(d),false);};
+test("13 new visual templates implement unique responsive layout rules and tier restrictions",()=>{
+ const counts={free:0,xrv:0,xlv:0};
+ for(const t of TEMPLATES){
+    counts[t.plan]++;
+    const d=make("dev",{template:t.id},[{type:"links",id:"links",items:[{label:"Portfolio",url:"https://example.org"}]}]);
+    valid(d);
+    const html=renderPublicPage(d,"sample",origin,{plan:t.plan});
+    assert.match(html,new RegExp('class="tpl-'+t.id+'(?: |")'));
+    assert.match(html,new RegExp('\\.tpl-'+t.id+'\\s'));
+    assert.equal(enforcePlanOnDoc(d,"free").ok,false);
+    assert.equal(enforcePlanOnDoc(d,"xrv").ok,t.plan==="xrv");
+    assert.equal(enforcePlanOnDoc(d,"xlv").ok,t.plan!=="free");
+ }
+ assert.deepEqual(counts,{free:3,xrv:5,xlv:5});
+});
+test("DJ visual variants use only CSS shapes and user-provided PNG assets; no invented media",()=>{
+ for(const variant of DJ_SHOWCASE_VARIANTS){
+   const d=make("dj",{lite:true,template:"xrv-matte"},[{id:"dj",type:"dj-showcase",variant,logoAssetId:"demo/logo-abc.png",items:[{title:"My set"}]}]);
+   valid(d);assert.equal(enforcePlanOnDoc(d,"xrv").ok,true);
+   const html=renderPublicPage(d,"test",origin,{plan:"xrv"});
+   assert.match(html,new RegExp('class="dj-visual dj-'+variant+'"'));
+   assert.match(html,/logo-abc\.png/);
+   assert.match(html,/\.lite \.dj-disc/);
+   assert.doesNotMatch(html,/<audio |<video |<iframe /);
+   assert.equal(countPagePhotos(d),1);
+   assert.deepEqual(collectPageAssetRefs(d),[{id:"demo/logo-abc.png",kind:"image",pngOnly:true}]);
+   const wrong=structuredClone(d);wrong.blocks[0].logoAssetId="demo/tile.webp";reject(wrong);
+ }
+});
+test("rich media validates typed extensions and niche, audio never auto-starts and only first video defers for muted visible autoplay",()=>{
+ const b={id:"m",type:"media",items:[
+   {kind:"audio",title:"Authorized audio",assetId:"stage/audio-55.mp3"},
+   {kind:"video",title:"Authorized video",assetId:"stage/video-55.mp4",posterAssetId:"stage/tile-77.webp"},
+   {kind:"video",title:"Authorized second",assetId:"stage/video-78.webm"},
+   {kind:"pdf",title:"Press kit",assetId:"stage/pdf-b42.pdf"}
+ ]};
+ const d=make("dj",{},[b,{id:"v",type:"video",url:"https://www.youtube.com/watch?v=AAAAAAAAAAA"}]);
+ valid(d);
+ const html=renderPublicPage(d,"stage",origin,{plan:"xlv"});
+ assert.match(html,/<audio controls preload="none"/);assert.doesNotMatch(html,/<audio[^>]*autoplay/);
+ assert.equal((html.match(/data-sw-autoplay="native"/g)||[]).length,1);
+ assert.equal((html.match(/<iframe[^>]*data-sw-autoplay/g)||[]).length,0);
+ assert.match(html,/<video[^>]*muted data-sw-autoplay="native"/);
+ assert.match(html,/href="https:\/\/swink\.my\.id\/media\/stage\/pdf-b42\.pdf" rel="nofollow noopener" download/);
+ const script=html.match(/<script>(.*?)<\/script>/s)[1];
+ assert.equal("sha256-"+createHash("sha256").update(script).digest("base64"),AUTOPLAY_SCRIPT_HASH);
+ assert.match(script,/intersectionRatio>0.5/);assert.match(script,/saveData/);
+ assert.doesNotMatch(renderPublicPage({...d,theme:{preset:"default",lite:true}},"stage",origin),/data-sw-autoplay="native"|<script>/);
+ assert.equal(countPagePhotos(d),1);
+ assert.equal(collectPageAssetRefs(d).length,5);
+ for(const wrong of [
+   {...d,niche:"dev"},
+   make("dj",{},[{...b,items:[{kind:"audio",title:"Bad",assetId:"stage/pdf-b42.pdf"}]}]),
+   make("dj",{},[{...b,items:[{kind:"video",title:"Bad",assetId:"https://example.org/video.mp4"}]}]),
+   make("dj",{},[{...b,items:[{kind:"audio",title:"Bad",assetId:"stage/audio-55.mp3",posterAssetId:"stage/tile-77.webp"}]}])
+ ])reject(wrong);
+});
+test("apartment catalog renders typed photos, video, PDF; repeat photo quantities and aggregate scope exact",()=>{
+ const a={id:"apt",type:"apartment-catalog",units:[{name:"Unit",stayType:"stay",durations:[{duration:"harian",price:120000}],photoAssetIds:["stage/tile.webp","stage/tile.webp"],videoAssetId:"stage/video.mp4",pdfAssetId:"stage/pdf.pdf"}]};
+ const d=make("apartment",{backgroundAssetId:"stage/bg.webp"},[a]);
+ valid(d);assert.equal(countPagePhotos(d),3);
+ assert.equal(collectPageAssetRefs(d).length,4);
+ assert.match(renderPublicPage(d,"stage",origin,{plan:"xrv"}),/<article class="aptunit"><div class="photo-grid">/);
+ reject({...d,niche:"dj"});
+ const overflow=structuredClone(d);overflow.blocks[0].units[0].photoAssetIds=Array(25).fill("stage/tile.webp");
+ assert.equal(enforcePlanOnDoc(overflow,"xrv").ok,false);assert.equal(enforcePlanOnDoc(overflow,"xlv").ok,true);
+ for(const niche of ["dj","apartment","dev","yt","sm","gm"]){
+    assert.equal(getMediaByteLimit("free",niche),0);
+    const rich=["dj","apartment"].includes(niche);
+    assert.equal(getMediaByteLimit("xrv",niche),rich?50000000:5000000);
+    assert.equal(getMediaByteLimit("xlv",niche),rich?100000000:15000000);
+ }
+ assert.equal(SOURCE_PHOTO_BYTES,3000000);
+ assert.equal(SOURCE_VIDEO_BYTES,100000000);
+});

@@ -17,3 +17,25 @@ jobs:
       - run: echo "NODE_OPTIONS=--experimental-strip-types" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run ci
+
+  api:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      MIX_ENV: test
+      PUBLIC_ORIGIN: http://127.0.0.1:1
+      PORT: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.1.2'
+          elixir-version: '1.17.3'
+      - run: mix local.hex --force
+      - run: mix local.rebar --force
+      - run: mix deps.get --check-locked
+      - run: mix test

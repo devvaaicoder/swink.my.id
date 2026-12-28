@@ -82,3 +82,50 @@ test("R1.2 + R1.4 + R1.5: no CDN, no internal vendor terms, lite mode, under 100
     assert.ok(gzBytes < 100 * 1024, `${route} gzipped HTML+CSS (${gzBytes} B) exceeds 100 KB`);
   }
 });
+
+test("Free marketing demo never exposes an active editor on initial render", () => {
+  const html = readFileSync(htmlPath("/studio"), "utf8");
+  const js = readFileSync(join(distDir, "client.js"), "utf8");
+  assert.match(html, /id="studioEditor" hidden inert/);
+  assert.match(html, /data-demo-plan="xrv">XRV · 7 layar/);
+  assert.match(html, /data-demo-plan="xlv">XLV · 10 layar/);
+  assert.match(html, /id="demoNiche"/);
+  assert.match(html, /<option value="apartment">/);
+  assert.equal((html.match(/data-wizard-panel="[0-5]"/g) || []).length, 6);
+  assert.doesNotMatch(html, /data-plan="(?:xrv|xlv)"/);
+  assert.match(js, /plan: "free", \/\/ never derived from preview\/query string/);
+  assert.match(js, /const plan = data\?\.user\?\.plan/);
+  assert.match(js, /if \(!requireEditor\(\) \|\| wizardStep !== 5\) return/);
+  const harga = readFileSync(htmlPath("/harga"), "utf8");
+  assert.match(harga, /25 foto per halaman, total media akun 5 MB/);
+  assert.match(harga, /50 foto per halaman, total media akun 15 MB/);
+  assert.match(harga, /Tidak dapat mengedit premium, ekspor JSON, atau menerbitkan/);
+});
+
+test("Phase2 template collections and streamed niche media remain behind the verified editor",()=>{
+  const html=readFileSync(htmlPath("/studio"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
+  assert.match(html,/data-demo-plan="free">Free · 3 layout/);
+  for(const id of ["free-portrait","free-stack","free-grid","xrv-pastel","xrv-clay","xrv-matte","xrv-abstract","xrv-doodle","xlv-atelier","xlv-mosaic","xlv-gallery","xlv-editorial","xlv-arcade"])assert.match(js,new RegExp(id));
+  assert.match(html,/id="djLogo" type="file" accept="image\/png"/);
+  assert.match(js,/if\(!requireEditor\(\)\|\|!nicheMediaAllowed\(\)\|\|!streamEnabled\)/);
+  assert.match(js,/api\/media\/capabilities/);
+  assert.match(js,/api\/media\/stream/);
+  for(const t of ["dj-showcase","gig-schedule","apartment-catalog","media"])assert.match(js,new RegExp('type:"'+t+'"'));
+});
+
+test("all 83 immutable renderer demos are noindex, schema-built and have no editor or media requests",()=>{
+  const ids=["free-portrait","free-stack","free-grid","xrv-pastel","xrv-clay","xrv-matte","xrv-abstract","xrv-doodle","xlv-atelier","xlv-mosaic","xlv-gallery","xlv-editorial","xlv-arcade"];
+  const niches=["dj","dev","yt","sm","gm","apartment"];
+  const paths=ids.flatMap(id=>niches.map(n=>"/demo/"+id+"/"+n)).concat(["vinyl","cassette","deck","waveform","sleeve"].map(v=>"/demo/dj/"+v));
+  assert.equal(paths.length,83);
+  for(const path of paths){
+     const html=readFileSync(htmlPath(path),"utf8");
+     assert.match(html, /name="robots" content="noindex"/);
+     assert.match(html, /Pratinjau .*konte[nN] fiktif/);
+     assert.doesNotMatch(html, /<iframe|<(?:audio|video)\b|<form|\/api\/media\/stream|studioEditor/);
+     assert.ok(gzipSync(html).length < 100*1024);
+  }
+  const studio=readFileSync(htmlPath("/studio"),"utf8");
+  assert.match(studio,/id="demoFullLink"/);
+  assert.doesNotMatch(readFileSync(join(distDir,"sitemap-marketing.xml"),"utf8"),/\/demo\//);
+});

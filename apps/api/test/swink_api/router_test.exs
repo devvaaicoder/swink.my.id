@@ -10,6 +10,7 @@ defmodule SwinkApi.RouterTest do
     SwinkApi.RateLimit.init_table()
     prev_secret = System.get_env("INTERNAL_SECRET")
     prev_origin = System.get_env("PUBLIC_ORIGIN")
+    prev_request = Application.get_env(:swink_api, :edge_request_fun)
     System.put_env("INTERNAL_SECRET", @secret)
     System.delete_env("GEMINI_API_KEY")
 
@@ -19,7 +20,20 @@ defmodule SwinkApi.RouterTest do
     # `call_edge/3` deterministically returns :error.
     System.put_env("PUBLIC_ORIGIN", "http://127.0.0.1:1")
 
+    # No production or external network. Exercise API authority independently
+    # from signed client claims; the real Worker transaction has SQLite tests.
+    Application.put_env(:swink_api, :edge_request_fun, fn opts ->
+      if String.ends_with?(opts[:url], "/internal/account") do
+        identity = Jason.decode!(opts[:body])
+        plan = if identity["googleSub"] == "g-2", do: "free", else: "xrv"
+        {:ok, %Req.Response{status: 200, body: %{"user" => %{"email" => identity["email"], "sub" => identity["googleSub"], "plan" => plan}}}}
+      else
+        {:error, :isolated_fixture}
+      end
+    end)
+
     on_exit(fn ->
+      if prev_request, do: Application.put_env(:swink_api, :edge_request_fun, prev_request), else: Application.delete_env(:swink_api, :edge_request_fun)
       if prev_secret, do: System.put_env("INTERNAL_SECRET", prev_secret), else: System.delete_env("INTERNAL_SECRET")
       if prev_origin, do: System.put_env("PUBLIC_ORIGIN", prev_origin), else: System.delete_env("PUBLIC_ORIGIN")
     end)
@@ -28,7 +42,7 @@ defmodule SwinkApi.RouterTest do
   end
 
   defp authed_conn(path, payload) do
-    token = SwinkApi.Session.sign(%{"email" => "creator@swink.my.id", "sub" => "g-1", "plan" => "xrv"}, @secret)
+    token = SwinkApi.Session.sign(%{"email" => "creator@swink.my.id", "sub" => "g-1", "email_verified" => true, "plan" => "xlv"}, @secret)
 
     conn(:post, path, Jason.encode!(payload))
     |> put_req_header("content-type", "application/json")
@@ -169,6 +183,7 @@ defmodule SwinkApi.RouterTest do
           %{
             "email" => "creator@swink.my.id",
             "sub" => "g-2",
+            "email_verified" => true,
             "plan" => "xlv",
             "plan_expires_at" => DateTime.utc_now() |> DateTime.add(-3600, :second) |> DateTime.to_iso8601()
           },
@@ -189,8 +204,34 @@ defmodule SwinkApi.RouterTest do
         |> with_ip("10.3.0.3")
         |> SwinkApi.Router.call(SwinkApi.Router.init([]))
 
-      assert conn.status == 422
-      assert Jason.decode!(conn.resp_body)["error"] |> Enum.any?(&String.contains?(&1, "maksimal 3 section"))
+      assert conn.status == 403
+      assert Jason.decode!(conn.resp_body)["reasons"] |> Enum.any?(&String.contains?(&1, "pratinjau"))
+    end
+  end
+
+  describe "billing and verified identity" do
+    test "checkout only redirects; it never grants a plan or signs a new cookie" do
+      conn =
+        authed_conn("/api/billing/checkout", %{plan: "xlv"})
+        |> with_ip("10.8.0.1")
+        |> SwinkApi.Router.call(SwinkApi.Router.init([]))
+      assert conn.status == 200
+      body = Jason.decode!(conn.resp_body)
+      assert body["activated"] == false
+      assert body["checkout_url"] == "/bayar#xlv"
+      refute body["plan"] == "xlv"
+      assert get_resp_header(conn,"set-cookie") == []
+    end
+
+    test "unverified historical cookie is rejected" do
+      token = SwinkApi.Session.sign(%{"email" => "fixture@example.invalid", "sub" => "g-1", "plan" => "xlv"}, @secret)
+      conn =
+        conn(:post, "/api/media/upload", Jason.encode!(%{}))
+        |> put_req_header("content-type", "application/json")
+        |> put_req_header("cookie", "#{SwinkApi.Session.cookie_name()}=#{token}")
+        |> with_ip("10.8.0.2")
+        |> SwinkApi.Router.call(SwinkApi.Router.init([]))
+      assert conn.status == 401
     end
   end
 

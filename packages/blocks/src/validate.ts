@@ -1,95 +1,131 @@
 import type { Block, Niche, PageDocument } from "./types.js";
+import { isTypedAssetId, isWechatId, normalizeSocialUrl, parseHttpsUrl, parseVideoEmbed, socialProvider } from "./urls.js";
 
+import { getTemplate, SURFACES, DJ_SHOWCASE_VARIANTS } from "./templates.js";
+
+const imageId = (v:unknown) => isTypedAssetId(v,"image");
 const NICHES = new Set<Niche>(["dj", "dev", "yt", "sm", "gm", "apartment"]);
-const BLOCK_TYPES = new Set<Block["type"]>([
-  "links",
-  "gig-schedule",
-  "mixtape",
-  "repo",
-  "code-snippet",
-  "video",
-  "live-schedule",
-  "donate",
-  "signup",
-  "media-kit",
-  "apartment-catalog",
-  "landing"
-]);
 const LANDING_VARIANTS = new Set(["lp-hero", "lp-faq", "lp-pricing", "lp-testi", "lp-lead"]);
+const APARTMENT_DURATIONS = new Set(["3 jam", "6 jam", "9 jam", "12 jam", "24 jam", "harian"]);
 const ID_RE = /^[a-z0-9-]{1,32}$/;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const YT_RE = /^[A-Za-z0-9_-]{11}$/;
 
-const isObj = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const only = (v: Obj, keys: string[]) => Object.keys(v).every((k) => keys.includes(k));
+const str = (v: unknown, max: number, min = 0): v is string =>
+  typeof v === "string" && Array.from(v).length >= min && Array.from(v).length <= max;
+const optional = (v: unknown, fn: (value: unknown) => boolean) => v === undefined || fn(v);
+const textOpt = (v: unknown, max: number) => optional(v, (a) => str(a, max));
+const label = (v: unknown): v is string => str(v, 60, 1);
+const bool = (v: unknown) => typeof v === "boolean";
+const hex = (v: unknown) => typeof v === "string" && HEX_RE.test(v);
+const integer = (v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is number =>
+  typeof v === "number" && Number.isSafeInteger(v) && v >= min && v <= max;
+const list = (v: unknown, max: number, test: (item: unknown) => boolean, min = 0): boolean =>
+  Array.isArray(v) && v.length >= min && v.length <= max && v.every(test);
+const url = (v: unknown) => typeof v === "string" && v.startsWith("https://") && !!parseHttpsUrl(v);
+const date = (v: unknown) => typeof v === "string" &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i.test(v) && Number.isFinite(Date.parse(v));
+const obj = (v: unknown, keys: string[], fn: (item: Obj) => boolean) => isObj(v) && only(v, keys) && fn(v);
+const layout = (v: unknown) => v === "list" || v === "grid";
+const style = (v: unknown) => obj(v, ["border", "glass"], (a) =>
+  optional(a.glass, bool) && optional(a.border, (b) => obj(b, ["color", "width", "radius"], (c) =>
+    optional(c.color, hex) && optional(c.width, (n) => integer(n, 0, 4)) && optional(c.radius, (n) => integer(n, 0, 32)))));
 
-const isHttpsUrl = (v: unknown): v is string =>
-  typeof v === "string" && v.startsWith("https://") && v.length <= 500;
+function socials(v: unknown): boolean {
+  return isObj(v) && Object.keys(v).length <= 20 && Object.entries(v).every(([k, value]) =>
+    /^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(k) && str(value, 500, 1) &&
+    (!!normalizeSocialUrl(k, value) || (socialProvider(k) === "wechat" && isWechatId(value))));
+}
 
-const APARTMENT_DURATIONS = new Set(["3 jam", "6 jam", "9 jam", "12 jam", "24 jam", "harian"]);
-const isOptionalText = (v: unknown, max: number): boolean =>
-  v === undefined || (typeof v === "string" && v.length <= max);
-
-/**
- * Pure runtime validator compatible with Cloudflare Workers (no eval/new Function).
- * Mirrors packages/blocks/page.schema.json for edge render safety.
- */
-export function validatePageDoc(doc: unknown): doc is PageDocument {
-  if (!isObj(doc)) return false;
-  if (doc.version !== 1) return false;
-  if (typeof doc.niche !== "string" || !NICHES.has(doc.niche as Niche)) return false;
-
-  if (!isObj(doc.profile)) return false;
-  if (typeof doc.profile.name !== "string" || doc.profile.name.length < 1 || doc.profile.name.length > 40) return false;
-  if (doc.profile.bio !== undefined && (typeof doc.profile.bio !== "string" || doc.profile.bio.length > 155)) return false;
-
-  if (!isObj(doc.theme)) return false;
-  if (typeof doc.theme.preset !== "string" || doc.theme.preset.length > 32) return false;
-  if (doc.theme.accent !== undefined && (typeof doc.theme.accent !== "string" || !HEX_RE.test(doc.theme.accent))) return false;
-
-  if (!Array.isArray(doc.blocks) || doc.blocks.length > 40) return false;
-  const blockIds = new Set<string>();
-  for (const b of doc.blocks) {
-    if (!isObj(b)) return false;
-    if (typeof b.id !== "string" || !ID_RE.test(b.id) || blockIds.has(b.id)) return false;
-    blockIds.add(b.id);
-    if (typeof b.type !== "string" || !BLOCK_TYPES.has(b.type as Block["type"])) return false;
-    if (b.type === "video" && (typeof b.youtubeId !== "string" || !YT_RE.test(b.youtubeId))) return false;
-    if (b.type === "media-kit" && !isHttpsUrl(b.contactUrl)) return false;
-    if (b.type === "apartment-catalog") {
-      if (!Array.isArray(b.units) || b.units.length > 30) return false;
-      if (b.banners !== undefined && (!Array.isArray(b.banners) || b.banners.length > 8)) return false;
-      for (const banner of b.banners ?? []) {
-        if (!isObj(banner) || typeof banner.title !== "string" || banner.title.length < 1 || banner.title.length > 120) return false;
-        if (!isOptionalText(banner.desc, 240) || !isOptionalText(banner.imageUrl, 500) || !isOptionalText(banner.ctaLabel, 60)) return false;
-        if (banner.imageUrl !== undefined && !isHttpsUrl(banner.imageUrl)) return false;
-        if (banner.ctaUrl !== undefined && !isHttpsUrl(banner.ctaUrl)) return false;
-      }
-      for (const unit of b.units) {
-        if (!isObj(unit) || typeof unit.name !== "string" || unit.name.length < 1 || unit.name.length > 120 || !["stay", "transit"].includes(String(unit.stayType))) return false;
-        if (!isOptionalText(unit.location, 120) || !isOptionalText(unit.capacity, 60)) return false;
-        if (unit.amenities !== undefined && (!Array.isArray(unit.amenities) || unit.amenities.length > 20 || unit.amenities.some((x) => typeof x !== "string" || x.length > 80))) return false;
-        if (!Array.isArray(unit.durations) || unit.durations.length === 0 || unit.durations.length > 6) return false;
-        for (const duration of unit.durations) {
-          if (!isObj(duration) || typeof duration.duration !== "string" || !APARTMENT_DURATIONS.has(duration.duration) || typeof duration.price !== "number" || !Number.isSafeInteger(duration.price) || duration.price < 0) return false;
-          if (duration.originalPrice !== undefined && (typeof duration.originalPrice !== "number" || !Number.isSafeInteger(duration.originalPrice) || duration.originalPrice < duration.price)) return false;
-          if (!isOptionalText(duration.promo, 80)) return false;
-        }
-        if (unit.bookingUrl !== undefined && !isHttpsUrl(unit.bookingUrl)) return false;
-      }
-    }
-    if (b.type === "landing") {
-      if (typeof b.variant !== "string" || !LANDING_VARIANTS.has(b.variant) || !Array.isArray(b.items)) return false;
-      for (const item of b.items) {
-        if (!isObj(item) || typeof item.title !== "string") return false;
-      }
-    }
-    if (b.type === "links") {
-      if (!Array.isArray(b.items)) return false;
-      for (const item of b.items) {
-        if (!isObj(item) || typeof item.label !== "string" || !isHttpsUrl(item.url)) return false;
-      }
-    }
+function block(v: unknown): v is Block {
+  if (!isObj(v) || typeof v.id !== "string" || !ID_RE.test(v.id) || !optional(v.style, style)) return false;
+  const keys = ["id", "type", "style"];
+  const has = (...extra: string[]) => only(v, [...keys, ...extra]);
+  switch (v.type) {
+    case "links":
+      return has("items", "layout", "title") && optional(v.layout, layout) && optional(v.title, label) &&
+        list(v.items, 30, (i) => obj(i, ["label", "url", "featured", "rel", "showFrom", "showUntil", "style"], (a) =>
+          label(a.label) && url(a.url) && optional(a.featured, bool) && optional(a.rel, (r) => r === "ugc" || r === "sponsored") &&
+          optional(a.showFrom, date) && optional(a.showUntil, date) && optional(a.style, style)));
+    case "gig-schedule":
+      return has("items") && list(v.items, 20, (i) => obj(i, ["title", "startDate", "venue", "city", "ticketUrl"], (a) =>
+        label(a.title) && date(a.startDate) && str(a.venue, 80) && str(a.city, 60) && optional(a.ticketUrl, url)));
+    case "mixtape":
+      return has("items") && list(v.items, 10, (i) => obj(i, ["title", "platform", "url", "minutes"], (a) =>
+        label(a.title) && typeof a.platform === "string" && ["soundcloud", "spotify", "youtube", "mixcloud"].includes(a.platform) && url(a.url) &&
+        optional(a.minutes, (n) => integer(n, 1))));
+    case "repo":
+      return has("items") && list(v.items, 10, (i) => obj(i, ["name", "url", "description"], (a) =>
+        label(a.name) && url(a.url) && textOpt(a.description, 140)));
+    case "code-snippet":
+      return has("language", "code") && str(v.language, 20) && str(v.code, 600);
+    case "video":
+      return has("youtubeId", "url", "autoplay", "title") && optional(v.title, label) && optional(v.autoplay, bool) &&
+        ((typeof v.youtubeId === "string" && YT_RE.test(v.youtubeId) && v.url === undefined) ||
+         (v.youtubeId === undefined && url(v.url) && !!parseVideoEmbed(v.url)));
+    case "live-schedule":
+      return has("items") && list(v.items, 14, (i) => obj(i, ["title", "startDate", "platform", "url"], (a) =>
+        label(a.title) && date(a.startDate) && typeof a.platform === "string" && ["twitch", "youtube", "tiktok", "kick", "discord"].includes(a.platform) && optional(a.url, url)));
+    case "donate":
+      return has("label", "method", "url") && label(v.label) && optional(v.method, (m) => m === "qris" || m === "external") && optional(v.url, url);
+    case "signup":
+      return has("label", "channel") && label(v.label) && (v.channel === "email" || v.channel === "whatsapp");
+    case "media-kit":
+      return has("contactLabel", "contactUrl", "pdfUrl") && label(v.contactLabel) && url(v.contactUrl) && optional(v.pdfUrl, url);
+    case "apartment-catalog":
+      return has("title", "subtitle", "banners", "units") && optional(v.title, label) && textOpt(v.subtitle, 155) &&
+        optional(v.banners, (b) => list(b, 8, (i) => obj(i, ["title", "desc", "imageUrl", "ctaLabel", "ctaUrl"], (a) =>
+          str(a.title, 120, 1) && textOpt(a.desc, 240) && optional(a.imageUrl, url) && optional(a.ctaLabel, label) && optional(a.ctaUrl, url)))) &&
+        list(v.units, 30, (i) => obj(i, ["name", "location", "stayType", "capacity", "amenities", "durations", "bookingUrl", "photoAssetIds", "videoAssetId", "pdfAssetId"], (a) =>
+          str(a.name, 120, 1) && textOpt(a.location, 120) && (a.stayType === "stay" || a.stayType === "transit") && textOpt(a.capacity, 60) &&
+          optional(a.amenities, (z) => list(z, 20, (s) => str(s, 80))) && optional(a.bookingUrl, url) && optional(a.photoAssetIds, (z) => list(z,50,imageId)) && optional(a.videoAssetId,(z)=>isTypedAssetId(z,"video")) && optional(a.pdfAssetId,(z)=>isTypedAssetId(z,"pdf")) &&
+          list(a.durations, 6, (d) => obj(d, ["duration", "price", "originalPrice", "promo"], (z) =>
+            typeof z.duration === "string" && APARTMENT_DURATIONS.has(z.duration) && integer(z.price, 0) &&
+            (z.originalPrice === undefined || integer(z.originalPrice, 0) && z.originalPrice >= (z.price as number)) && textOpt(z.promo, 80)), 1)));
+    case "landing":
+      return has("variant", "title", "items") && typeof v.variant === "string" && LANDING_VARIANTS.has(v.variant) &&
+        optional(v.title, label) && list(v.items, 30, (i) => obj(i, ["title", "desc"], (a) => label(a.title) && textOpt(a.desc, 600)));
+    case "photos":
+      return has("title", "items") && optional(v.title, label) && list(v.items, 50, (i) => obj(i, ["assetId", "url", "alt"], (a) =>
+        textOpt(a.alt, 140) && ((imageId(a.assetId) && a.url === undefined) || (a.assetId === undefined && url(a.url)))), 1);
+    case "section":
+      return has("title", "items", "layout") && optional(v.title, label) && optional(v.layout, layout) &&
+        list(v.items, 50, (i) => obj(i, ["title", "desc", "url", "assetId", "imageUrl"], (a) =>
+          label(a.title) && textOpt(a.desc, 600) && optional(a.url, url) &&
+          optional(a.assetId, imageId) && optional(a.imageUrl, url) && !(a.assetId !== undefined && a.imageUrl !== undefined)));
+    case "media":
+      return has("title","items") && optional(v.title,label) && list(v.items,20,i=>obj(i,["kind","assetId","title","posterAssetId"],a=>
+        (a.kind==="audio"||a.kind==="video"||a.kind==="pdf") && isTypedAssetId(a.assetId,a.kind) && label(a.title) &&
+        (a.posterAssetId===undefined || a.kind==="video" && imageId(a.posterAssetId))),1);
+    case "dj-showcase":
+      return has("title","variant","logoAssetId","items") && optional(v.title,label) &&
+        DJ_SHOWCASE_VARIANTS.some(x=>x===v.variant) && optional(v.logoAssetId,x=>isTypedAssetId(x,"image",true)) &&
+        list(v.items,20,i=>obj(i,["title","description","audioAssetId","videoAssetId","pdfAssetId","artworkAssetId","url"],a=>
+          label(a.title) && textOpt(a.description,600) && optional(a.audioAssetId,x=>isTypedAssetId(x,"audio")) &&
+          optional(a.videoAssetId,x=>isTypedAssetId(x,"video")) && optional(a.pdfAssetId,x=>isTypedAssetId(x,"pdf")) &&
+          optional(a.artworkAssetId,imageId) && optional(a.url,url)),1);
+    default: return false;
   }
-  return true;
+}
+
+/** Schema-aligned, pure runtime validator. Reject unknown fields, unsafe URLs and duplicate block IDs. */
+export function validatePageDoc(doc: unknown): doc is PageDocument {
+  if (!isObj(doc) || !only(doc, ["version", "niche", "profile", "theme", "seo", "blocks"]) || doc.version !== 1 ||
+      typeof doc.niche !== "string" || !NICHES.has(doc.niche as Niche)) return false;
+  if (!obj(doc.profile, ["name", "bio", "avatarAssetId", "coverAssetId", "socials"], (p) =>
+      str(p.name, 40, 1) && textOpt(p.bio, 155) && optional(p.avatarAssetId, imageId) &&
+      optional(p.coverAssetId, imageId) && optional(p.socials, socials))) return false;
+  if (!obj(doc.theme, ["preset", "accent", "lite", "backgroundAssetId", "canvas", "font", "template", "surface"], (t) =>
+      str(t.preset, 32) && optional(t.template,x=>!!getTemplate(x)) && optional(t.surface,x=>SURFACES.some(s=>s===x)) && optional(t.accent, hex) && optional(t.lite, bool) && optional(t.backgroundAssetId, imageId) &&
+      optional(t.canvas, (c) => typeof c === "string" && ["aurora","prism","borealis","sunset","silk"].includes(c)) &&
+      optional(t.font, (f) => typeof f === "string" && ["system","mono","serif","rounded"].includes(f)))) return false;
+  if (!optional(doc.seo, (s) => obj(s, ["indexable", "metaDescription"], (a) => optional(a.indexable, bool) && textOpt(a.metaDescription, 155)))) return false;
+  if (!Array.isArray(doc.blocks) || doc.blocks.length > 40 || !doc.blocks.every(block)) return false;
+  if (doc.blocks.some(b => b.type === "dj-showcase" && doc.niche !== "dj" ||
+    b.type === "media" && doc.niche !== "dj" && doc.niche !== "apartment" ||
+    b.type === "apartment-catalog" && doc.niche !== "apartment" && b.units.some(u => u.photoAssetIds?.length || u.videoAssetId || u.pdfAssetId))) return false;
+  return new Set(doc.blocks.map((b) => b.id)).size === doc.blocks.length;
 }
