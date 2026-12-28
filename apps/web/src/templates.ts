@@ -18,7 +18,7 @@ export const NICHE_THEMES: Record<NicheKey, string> = {
  * - sm:  Layar Penuh (scr-snap) + Velvet Rose Silk + Solid Matte tanpa glass
  * - gm:  Layar Penuh (scr-snap) + Cyber Prism Horizon + Solid Matte tanpa glass
  */
-const NICHE_CLASS: Record<NicheKey, string> = {
+export const NICHE_CLASS: Record<NicheKey, string> = {
   dj: "scr scr-snap bg-aurora gl-neon",
   dev: "scr scr-flow bg-borealis gl-none",
   yt: "scr scr-flow bg-sunset gl-solid",
@@ -365,5 +365,9 @@ export function renderNicheInner(key: NicheKey): string {
 }
 
 export function renderPhoneMockup(key: NicheKey): string {
-  return `<div class="phone"><div class="${NICHE_CLASS[key]} template-xrv-niche-${key}" data-niche="${key}" style="${NICHE_THEMES[key]}">${renderNicheInner(key)}</div></div>`;
+  return `<div class="phone"><div class="${NICHE_CLASS[key]}" data-niche="${key}" style="${NICHE_THEMES[key]}">${renderNicheInner(key)}</div></div>`;
+}
+
+export function renderStageCanvas(key: NicheKey, kind: "monitor" | "tablet" | "phone" | "full"): string {
+  return `<div class="${NICHE_CLASS[key]} stage-canvas stage-${kind}" data-niche="${key}" data-classic-preview style="${NICHE_THEMES[key]}">${renderNicheInner(key)}</div>`;
 }

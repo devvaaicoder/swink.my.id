@@ -11,14 +11,14 @@ import {
 } from "./data.js";
 import { iconSvg } from "./icons.js";
 import { escapeHtml, PageMeta } from "./layout.js";
-import { renderPhoneMockup } from "./templates.js";
-import { renderEditorialHero } from "./editorial.js";
+import { renderStageCanvas } from "./templates.js";
+import { renderClassicHero, renderDevicePreview, renderStudioClassicTemplates } from "./editorial.js";
 
-function nicheTabs(activeSlug: string, interactive = false): string {
+function nicheTabs(activeSlug: string, interactive = false, fullPreview = false): string {
   return `<div class="tabs" role="${interactive ? "tablist" : "navigation"}" aria-label="Pilih template niche">${NICHES.map((n) =>
     interactive
-      ? `<button type="button" role="tab" class="${n.slug === activeSlug ? "on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" data-stage-tab="${n.key}" data-slug="${n.slug}">${iconSvg(({dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"} as const)[n.key])} ${escapeHtml(n.name)}</button>`
-      : `<a class="${n.slug === activeSlug ? "on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" href="/template/${n.slug}">${iconSvg(({dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"} as const)[n.key])} ${escapeHtml(n.name)}</a>`
+      ? `<button type="button" role="tab" aria-selected="${n.slug === activeSlug}" class="${n.slug === activeSlug ? "on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" data-stage-tab="${n.key}" data-slug="${n.slug}">${iconSvg(({dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"} as const)[n.key])} ${escapeHtml(n.name)}</button>`
+      : `<a class="${n.slug === activeSlug ? "on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" href="${fullPreview?"/preview/"+n.key:"/template/"+n.slug}">${iconSvg(({dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"} as const)[n.key])} ${escapeHtml(n.name)}</a>`
   ).join("")}</div>`;
 }
 
@@ -47,18 +47,18 @@ function homePage(): PageMeta {
     title: "Panggung kreator berbasis blok, bukan sekadar link di bio",
     description: "Swink adalah pembuat halaman link-in-bio khusus niche untuk kreator Indonesia: 6 panggung interaktif, 10 blok terstruktur, dan render ringan di browser IG/TikTok.",
     activeNav: "/",
-    body: `${renderEditorialHero()}
+    body: `${renderClassicHero()}
 
 <section id="story-evolusi" class="sm-story" data-story-sec data-sm="story1">
   <span class="eyebrow">${iconSvg("video")} 01 / Cerita Swink</span>
-  <h2>Dari sekadar tautan menjadi <span>ruang milikmu.</span></h2>
+  <h2>Dari daftar link seragam ke <span class="grad-text">6 panggung niche.</span></h2>
   <p class="sub">Ikuti perubahan panggung saat kamu menggulir. Pilih langkah untuk melihat ceritanya kembali.</p>
   <div class="sm-layout">
     <div class="sm-visual">
       <div class="sm-stage">
         <img class="sm-frame on" src="/assets/story1-f1.svg" alt="Frame 1: Daftar link datar seragam" loading="lazy" decoding="async">
         <img class="sm-frame" src="/assets/story1-f2.svg" alt="Frame 2: Transformasi ke blok modular neon glass" loading="lazy" decoding="async">
-        <img class="sm-frame" src="/assets/story1-f3.svg" alt="Frame 3: Lima niche kreator mengorbit" loading="lazy" decoding="async">
+        <img class="sm-frame" src="/assets/story1-f3.svg" alt="Frame 3: Kreator dari beragam niche" loading="lazy" decoding="async">
         <img class="sm-frame" src="/assets/story1-f4.svg" alt="Frame 4: Panggung kreator utuh siap tayang" loading="lazy" decoding="async">
       </div>
     </div>
@@ -202,11 +202,11 @@ function homePage(): PageMeta {
 
 <section id="stage-live" data-story-sec>
   <span class="eyebrow">${iconSvg("layers")} Uji Interaksi Panggung</span>
-  <h2>Ganti niche langsung di layar HP ini.</h2>
-  <p class="sub">Ketuk tab di bawah untuk memuat panggung secara instan, lalu geser layar HP dan coba tombol di dalamnya.</p>
+  <h2>Ganti niche langsung di tiga perangkat.</h2>
+  <p class="sub">Ketuk tab untuk melihat template yang sama seperti di hero. Geser layar atau buka preview penuh untuk melihat seluruh section.</p>
   ${nicheTabs("dj", true)}
-  <div class="tpl">
-    <div id="liveStageHost">${renderPhoneMockup("dj")}</div>
+  <div class="tpl classic-device-pair">
+    <div id="liveStageHost">${renderDevicePreview("dj")}</div>
     <div>
       <span class="st ok" id="liveStageRole" style="margin:0 0 10px">${escapeHtml(dj.stageRole)}</span>
       <h3 id="liveStageTitle" style="font-size:28px;margin:0 0 8px">${escapeHtml(dj.name)}</h3>
@@ -216,7 +216,7 @@ function homePage(): PageMeta {
       <div class="actions" style="margin-top:18px">
         <a class="btn" id="liveStageStudio" href="/studio?plan=xrv&niche=dj">${iconSvg("sliders")} Edit Preset di Studio (xrv+)</a>
         <a class="btn o" id="liveStageTpl" href="/template/dj">Buka halaman template</a>
-        <a class="btn o" id="liveStagePub" href="/contoh/dj">Lihat halaman publik</a>
+        <a class="btn o" id="liveStagePub" href="/preview/dj">Preview penuh</a>
       </div>
     </div>
   </div>
@@ -345,10 +345,10 @@ function templateIndexPage(): PageMeta {
     body: `<section>
   <span class="eyebrow">${iconSvg("layers")} Galeri Panggung Interaktif</span>
   <h1>Satu mesin, <span class="grad-text">enam panggung khas</span>.</h1>
-  <p class="sub">Pilih niche untuk melihat panggung interaktif lengkap. Geser layar HP dan ketuk elemen di dalamnya.</p>
+  <p class="sub">Pilih niche untuk melihat panggung interaktif di monitor, tablet, dan iPhone. Buka preview penuh untuk melihat setiap section.</p>
   ${nicheTabs(dj.slug)}
-  <div class="tpl">
-    ${renderPhoneMockup(dj.key)}
+  <div class="tpl classic-device-pair">
+    ${renderDevicePreview(dj.key)}
     <div>
       <span class="st ok" style="margin:0 0 10px">${escapeHtml(dj.stageRole)}</span>
       <h2 style="font-size:30px">${escapeHtml(dj.name)}</h2>
@@ -357,7 +357,7 @@ function templateIndexPage(): PageMeta {
       <ul>${dj.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>
       <div class="actions" style="margin-top:20px">
         <a class="btn" href="/studio?plan=xrv&niche=${dj.key}">${iconSvg("sliders")} Edit Preset di Studio (xrv+)</a>
-        <a class="btn o" href="/demo/xrv-niche-${dj.key}/${dj.key}">Buka edisi niche</a>
+        <a class="btn o" href="/preview/${dj.key}">Buka preview penuh</a>
         <a class="btn o" href="/daftar">Daftar akses awal</a>
       </div>
     </div>
@@ -378,21 +378,26 @@ function nichePage(niche: NicheInfo): PageMeta {
   <h1>Panggung <span class="grad-text">${escapeHtml(niche.name)}</span></h1>
   <p class="sub">${escapeHtml(niche.description)}</p>
   ${nicheTabs(niche.slug)}
-  <div class="tpl">
-    ${renderPhoneMockup(niche.key)}
+  <div class="tpl classic-device-pair">
+    ${renderDevicePreview(niche.key)}
     <div>
       <h2 style="font-size:28px">Konteks panggung ${escapeHtml(niche.name)}</h2>
       <p style="color:var(--ink);margin:0 0 16px">${escapeHtml(niche.contextNote)}</p>
       <ul>${niche.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>
       <div class="actions" style="margin-top:20px">
         <a class="btn" href="/studio?plan=xrv&niche=${niche.key}">${iconSvg("sliders")} Edit Preset di Studio (xrv+)</a>
-        <a class="btn o" href="/demo/xrv-niche-${niche.key}/${niche.key}">Buka edisi niche</a>
+        <a class="btn o" href="/preview/${niche.key}">Buka preview penuh</a>
         <a class="btn o" href="/daftar">Daftar akses awal</a>
       </div>
     </div>
   </div>
 </section>`
   };
+}
+
+function classicPreviewPage(niche: NicheInfo): PageMeta {
+  return {path:`/preview/${niche.key}`,title:`Preview ${niche.name}`,description:`Contoh visual klasik ${niche.name}, hanya-baca.`,activeNav:"/template",activeNicheSlug:niche.slug,noindex:true,
+    body:`<section id="classic-preview"><span class="eyebrow">${iconSvg("layers")} Pratinjau klasik · hanya-baca</span><h1>${escapeHtml(niche.name)} <span class="grad-text">Landing Page</span></h1><p class="sub">Desain demonstrasi, bukan profil pelanggan. Semua konten dan aksi hanyalah contoh.</p>${nicheTabs(niche.slug,false,true)}<div class="classic-full-preview">${renderStageCanvas(niche.key,"full")}</div><div class="actions"><a class="btn" href="/studio?plan=xrv&niche=${niche.key}">Coba di Studio</a><a class="btn o" href="/contoh/${niche.key}">Contoh output renderer publik</a></div></section>`};
 }
 
 function featuresPage(): PageMeta {
@@ -438,6 +443,7 @@ function studioPage(): PageMeta {
   </div>
   <p class="note" id="authStatus" role="status">Pilih demo atau masuk untuk mengedit panggung milikmu.</p></div>
   <div id="studioDemo">
+    ${renderStudioClassicTemplates()}
     <div class="tabs" role="tablist" aria-label="Paket pratinjau">
       <button type="button" role="tab" aria-selected="false" data-demo-plan="free">Free · 3 layout</button>
       <button type="button" class="on" role="tab" aria-selected="true" style="--c1:#ff3e8a;--c2:#8b5cf6" data-demo-plan="xrv">XRV · 7 layar</button>
@@ -451,7 +457,7 @@ function studioPage(): PageMeta {
         <label for="demoNiche">Pilih niche untuk pratinjau</label><select id="demoNiche">${options}</select>
         <div id="demoLayouts" class="ot-grid" aria-label="Pilihan template demo"></div>
         <p id="demoInfo">Lihat semua layar contoh dengan geser vertikal atau pilih nomor layar.</p>
-        <a class="btn o" id="demoFullLink" href="/demo/xrv-pastel/dj" target="_blank" rel="noopener">Lihat hasil landing page</a><div id="demoDjVariants" class="ot-grid" hidden aria-label="Demo visual DJ"></div>
+        <a class="btn o" id="demoFullLink" href="/preview/dj" target="_blank" rel="noopener">Lihat hasil landing page</a><div id="demoDjVariants" class="ot-grid" hidden aria-label="Demo visual DJ"></div>
         <p class="note">Tidak mengirim data, mengunggah file, mengekspor dokumen, atau menerbitkan website. Demo ini menggunakan contoh konten.</p>
         <a class="btn" href="/harga">${iconSvg("gem")} Pilih paket aktif</a>
       </div>
@@ -1392,6 +1398,7 @@ export function getAllPages(): PageMeta[] {
     homePage(),
     templateIndexPage(),
     ...NICHES.map(nichePage),
+    ...NICHES.map(classicPreviewPage),
     featuresPage(),
     studioPage(),
     dashboardPage(),

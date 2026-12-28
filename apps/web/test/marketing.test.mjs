@@ -192,30 +192,37 @@ test("gated dashboard controls cannot be exposed by author display rules",()=>{
  assert.ok(client.includes('domainPanel.hidden = !(isDeveloper || plan==="xrv" || plan==="xlv")'));
 });
 
-test("Editorial homepage ships six accessible three-device mock previews and a glass footer",()=>{
-  const html=readFileSync(htmlPath("/"),"utf8");
-  const css=readFileSync(join(distDir,"styles.css"),"utf8");
-  const js=readFileSync(join(distDir,"client.js"),"utf8");
-  assert.match(html,/<body class="editorial-home sb-collapsed">/);
-  assert.match(html,/class="top-bar editorial-nav"/);
-  assert.match(html,/<h1>Buat ruangmu <em>sendiri/);
-  const tokens=["dj","dev","yt","sm","gm","apartment"];
-  for(const key of tokens){
+test("Classic Swink shell and all preview routes render the same old six stage templates",async()=>{
+  const html=readFileSync(htmlPath("/"),"utf8"), css=readFileSync(join(distDir,"styles.css"),"utf8"), js=readFileSync(join(distDir,"client.js"),"utf8");
+  const {renderNicheInner,NICHE_CLASS,NICHE_THEMES}=await import("../.build/templates.js");
+  const {renderDevicePreview}=await import("../.build/editorial.js");
+  const slugs={dj:"dj",dev:"developer",yt:"youtube",sm:"tiktok-instagram",gm:"gaming",apartment:"apartment"};
+  assert.match(html,/<body>/);assert.doesNotMatch(html,/<body[^>]*editorial-home/);
+  assert.match(html,/<h1>Satu alamat bio\. <span class="grad-text">Enam panggung kreator/);
+  const studio=readFileSync(htmlPath("/studio"),"utf8");
+  const distinct=new Set();
+  for(const [key,slug] of Object.entries(slugs)){
+    const stage=renderNicheInner(key);distinct.add(stage);
+    const tpl=renderDevicePreview(key);
     assert.ok(html.includes('data-ed-niche="'+key+'"'));
-    const template=html.match(new RegExp('<template id="ed-template-'+key+'">([\\s\\S]*?)</template>'))?.[1];
-    assert.ok(template,key);
-    for(const device of ["monitor","tablet","phone"])assert.ok(template.includes('ed-device ed-'+device));
-    assert.ok(template.includes('href="/demo/xrv-niche-'+key+'/'+key+'"'));
-    assert.ok(existsSync(htmlPath("/contoh/"+key)));
+    assert.ok(html.includes(tpl),key+" home");
+    assert.ok(readFileSync(htmlPath("/template/"+slug),"utf8").includes(tpl),key+" tab");
+    assert.ok(readFileSync(htmlPath("/preview/"+key),"utf8").includes(stage),key+" full");
+    assert.match(readFileSync(htmlPath("/preview/"+key),"utf8"),/name="robots" content="noindex"/);
+    assert.ok(studio.includes('<template id="classic-studio-'+key+'" data-stage-class="'+NICHE_CLASS[key]+'" data-stage-style="'+NICHE_THEMES[key]+'">'+stage+'</template>'),key+" studio");
+    for(const d of ["monitor","tablet","phone"])assert.ok(tpl.includes('ed-device ed-'+d));
+    assert.equal(tpl.split(stage).length-1,3);
+    assert.ok(tpl.includes('href="/preview/'+key+'"'));
   }
+  assert.equal(distinct.size,6);
   assert.match(html,/id="edPreviewStatus"[^>]*role="status"/);
-  assert.match(css,/\.editorial-home \.site-footer\{[^}]*backdrop-filter:blur/);
-  assert.match(css,/html.story-active \.editorial-home \[data-story-sec\]\{opacity:1/);
+  assert.match(css,/\.site-footer\{backdrop-filter:blur/);
+  assert.match(js,/replaceStage\(edHost,template\);replaceStage\(stageHost,template\)/);
+  assert.match(js,/demoOptions\(demoPlan,initNiche\)/);
   assert.match(js,/typeof IntersectionObserver !== "function"/);
-  assert.match(js,/edHost\.replaceChildren\(template\.content\.cloneNode\(true\)\)/);
   assert.match(js,/\["ArrowRight","ArrowLeft","Home","End"\]/);
   assert.match(html,/data-sm-step="0" role="button" tabindex="0" aria-pressed="true"/);
-  assert.match(css,/\.lite \.editorial-home \.site-footer\{backdrop-filter:none/);
+  assert.match(css,/\.lite \.site-footer\{backdrop-filter:none/);
   assert.match(css,/animation-timeline:scroll\(root block\)/);
 });
 
