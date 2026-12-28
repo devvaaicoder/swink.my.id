@@ -36,6 +36,7 @@ if (existsSync(assetsSrc)) {
 const publicSrc = join(webRoot, "src", "public");
 if (existsSync(publicSrc)) {
   cpSync(publicSrc, distDir, { recursive: true });
+  for (const [oldName,newName] of [["favicon.svg","swink-cat-icon.svg"],["favicon-32.png","swink-cat-32.png"],["apple-touch-icon.png","swink-cat-touch.png"]]) copyFileSync(join(publicSrc,oldName),join(distDir,newName));
 }
 
 const pages = getAllPages();

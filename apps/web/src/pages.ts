@@ -555,12 +555,13 @@ function studioPage(): PageMeta {
         <button type="button" class="swatch" style="--sw:#a855f7" data-accent="#a855f7" aria-label="Ungu elektrik"></button>
       </div>
 
-      <label>Foto profil, sampul atas modern, &amp; background kustom</label>
+      <label>3 lapisan profil · foto yang bisa diganti</label><p class="note">Avatar berada di depan sampul. Foto canvas berada di belakang seluruh halaman. Semua unggahan hanya XRV/XLV.</p>
       <div class="row2">
-        <label class="up" for="fa">${iconSvg("camera")} Foto profil<input id="fa" type="file" accept="image/*" hidden></label>
+        <label class="up" id="faWrap" for="fa">${iconSvg("camera")} Foto profil<input id="fa" type="file" accept="image/*" hidden></label>
         <label class="up" id="fcWrap" for="fc">${iconSvg("layers")} Sampul atas <small class="lock-tag" id="lockCover">xrv+</small><input id="fc" type="file" accept="image/*" hidden></label>
-        <label class="up" id="fbWrap" for="fb">${iconSvg("layers")} BG Gambar <small class="lock-tag" id="lockBg">xrv+</small><input id="fb" type="file" accept="image/*" hidden></label>
+        <label class="up" id="fbWrap" for="fb">${iconSvg("layers")} Foto canvas <small class="lock-tag" id="lockBg">xrv+</small><input id="fb" type="file" accept="image/*" hidden></label>
       </div>
+      <div class="studio-photo-actions"><button type="button" class="cp" data-remove-photo="avatar">Hapus avatar</button><button type="button" class="cp" data-remove-photo="cover">Hapus sampul</button><button type="button" class="cp" data-remove-photo="background">Hapus canvas</button></div>
       <div class="row2" style="margin-top:8px">
         <div style="flex:1">
           <label for="sbg">Atau background kanvas kode <span class="lock-tag" id="lockCanvas">xrv+</span></label>
@@ -582,6 +583,11 @@ function studioPage(): PageMeta {
         <button type="button" class="slot-jump" id="cropReset">Reset Posisi</button>
       </div>
 
+      <div class="studio-appearance-grid">
+        <label for="studioSurface">Tema permukaan<select id="studioSurface"><option value="">Bawaan template</option><option value="pastel">Pastel</option><option value="clay">Clay</option><option value="matte">Matte</option><option value="abstract">Abstract</option><option value="doodle">Doodle</option></select></label>
+        <label for="buttonShape">Bentuk tombol<select id="buttonShape"><option value="">Bawaan template</option><option value="pill">Pill</option><option value="rounded">Rounded</option><option value="square">Kotak</option></select></label>
+        <label for="sectionShape">Bentuk section<select id="sectionShape"><option value="">Bawaan template</option><option value="soft">Halus</option><option value="round">Bulat</option><option value="square">Kotak</option></select></label>
+      </div>
       <div class="row2" style="margin-top:6px">
         <div style="flex:1">
           <label for="sfont">Font tipografi <span class="lock-tag" id="lockFont">xlv</span></label>

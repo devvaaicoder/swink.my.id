@@ -9,7 +9,7 @@ defmodule SwinkApi.Domains do
               "admin", "api", "www", "app", "login", "swink", "support", "studio",
               "daftar", "masuk", "pengaturan", "template", "fitur", "artikel", "harga",
               "panduan", "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname", "health",
-              "dev", "contoh", "bayar", "dashboard", "media"
+              "dev", "contoh", "preview", "bayar", "dashboard", "media"
             ])
 
   @slug_regex ~r/^[a-z0-9-]{3,24}$/

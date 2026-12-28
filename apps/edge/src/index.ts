@@ -38,7 +38,7 @@ export interface Env {
 const RESERVED = new Set([
   "admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar",
   "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "bayar", "panduan",
-  "dashboard", "media", "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname", "health", "dev", "contoh"
+  "dashboard", "media", "preview", "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname", "health", "dev", "contoh"
 ]);
 const SHARD_SIZE = 10000;
 const SLUG = /^[a-z0-9-]{3,24}$/;
@@ -98,6 +98,23 @@ export default {
 
     if (host === rootHost && req.method === "GET" && path === "/api/media/capabilities") {
       return Response.json({ streamEnabled: env.MEDIA_STREAM_ENABLED === "true" && globalBudget(env.MEDIA_GLOBAL_BYTES) !== null },{headers:{"cache-control":"no-store"}});
+    }
+    if (host === rootHost && req.method === "POST" && path === "/api/media/photo") {
+      const foreign=req.headers.get("origin");
+      if(foreign && foreign!==new URL(env.PUBLIC_ORIGIN).origin)return withSecurityHeaders(Response.json({error:"cross_origin_upload"},{status:403}));
+      const identity=await sessionIdentity(req,env);
+      if(!identity)return withSecurityHeaders(Response.json({error:"login_required"},{status:401}));
+      const size=req.headers.get("content-length");
+      if(size && (!/^\d+$/.test(size)||Number(size)>1_700_000))return withSecurityHeaders(Response.json({error:"file_too_large"},{status:413}));
+      let input:unknown;
+      try {
+        if(!req.body)throw Error("empty_body");
+        const reader=req.body.getReader(),decoder=new TextDecoder();let bytes=0,raw="";
+        try {for(;;){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>1_700_000){await reader.cancel();return withSecurityHeaders(Response.json({error:"file_too_large"},{status:413}));}raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();} finally{reader.releaseLock();}
+        input=JSON.parse(raw);
+      } catch {return withSecurityHeaders(Response.json({error:"invalid_json"},{status:400}));}
+      if(!input||typeof input!=="object"||!("niche" in input)||typeof input.niche!=="string"||!validNiche(input.niche))return withSecurityHeaders(Response.json({error:"invalid_media_scope"},{status:400}));
+      return withSecurityHeaders(await handleInternalMediaUpload(JSON.stringify({...input,email:identity.email,googleSub:identity.googleSub}),env));
     }
     if (host === rootHost && req.method === "POST" && path === "/api/media/stream") {
       if (req.headers.get("origin") && req.headers.get("origin") !== new URL(env.PUBLIC_ORIGIN).origin)
@@ -422,7 +439,7 @@ async function hasUntrackedLegacyMedia(env: Env, userId: number): Promise<boolea
 }
 
 async function handleInternalMediaUpload(body: string, env: Env): Promise<Response> {
-  let payload: { email?: string; googleSub?: string; slug?: string; kind?: string; dataUrl?: string };
+  let payload: { email?: string; googleSub?: string; slug?: string; kind?: string; dataUrl?: string; niche?: Niche };
   try { payload = JSON.parse(body); } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
   if (!payload || typeof payload.slug !== "string" || typeof payload.kind !== "string" || typeof payload.dataUrl !== "string" || !SLUG.test(payload.slug) || RESERVED.has(payload.slug) || !MEDIA_KINDS.has(payload.kind)) return Response.json({ error: "invalid_media_request" }, { status: 400 });
   const user = await resolveUser(env, payload.email, payload.googleSub, true);
@@ -430,6 +447,8 @@ async function handleInternalMediaUpload(body: string, env: Env): Promise<Respon
   if (!PLAN_ENTITLEMENTS[user.plan].canPublish) return paidRequired();
   if (await hasUntrackedLegacyMedia(env,user.id)) return Response.json({ error: "legacy_media_requires_review" }, { status: 409 });
   const slug = payload.slug, kind = payload.kind;
+  const niche=payload.niche===undefined?null:validNiche(payload.niche)?payload.niche:null;
+  if(payload.niche!==undefined&&!niche)return Response.json({error:"invalid_media_scope"},{status:400});
   const existing = await env.DB.prepare("SELECT user_id FROM pages WHERE slug=?").bind(slug).first<{user_id:number}>();
   if (existing && existing.user_id !== user.id) return Response.json({ error: "slug_unavailable" }, { status: 409 });
   const match = payload.dataUrl.match(/^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/);
@@ -445,14 +464,15 @@ async function handleInternalMediaUpload(body: string, env: Env): Promise<Respon
   const limits = PLAN_ENTITLEMENTS[user.plan];
   // Reserve bytes before writing R2. Pending reservations count until explicitly
   // released; two concurrent uploads cannot both exceed a shared account cap.
-  const reserved = await env.DB.prepare(`INSERT INTO creator_media(r2_key,user_id,bytes,kind,content_type,state)
-    SELECT ?,?,?,?,?,'reserved' WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND google_sub=? AND status='active' AND plan=? AND ${ACTIVE_SUBSCRIPTION})
+  const reserved = await env.DB.prepare(`INSERT INTO creator_media(r2_key,user_id,bytes,kind,content_type,state,bound_slug,bound_niche)
+    SELECT ?,?,?,?,?,'reserved',?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND google_sub=? AND status='active' AND plan=? AND ${ACTIVE_SUBSCRIPTION})
       AND COALESCE((SELECT SUM(bytes) FROM creator_media WHERE user_id=? AND COALESCE(bound_niche,'') NOT IN ('dj','apartment')),0)+? <= ?
       AND COALESCE((SELECT SUM(bytes) FROM creator_media WHERE user_id=?),0)+? <= ?
       AND COALESCE((SELECT SUM(bytes) FROM creator_media),0)+? <= ?
       AND (SELECT COUNT(*) FROM creator_media WHERE user_id=?) < ?
-      AND NOT EXISTS(SELECT 1 FROM pages WHERE slug=? AND user_id!=?)`)
-    .bind(key,user.id,bytes.length,kind,contentType,user.id,user.googleSub,user.plan,user.id,bytes.length,limits.mediaBytes,user.id,bytes.length,getMediaByteLimit(user.plan,"dj"),bytes.length,globalBudget(env.MEDIA_GLOBAL_BYTES) ?? Number.MAX_SAFE_INTEGER,user.id,limits.maxPhotos*limits.maxStagesPerAccount*2,slug,user.id).run();
+      AND NOT EXISTS(SELECT 1 FROM pages WHERE slug=? AND (user_id!=? OR (? IS NOT NULL AND status!='deleted' AND niche!=?)))
+    AND (EXISTS(SELECT 1 FROM pages WHERE user_id=? AND slug=? AND status!='deleted') OR EXISTS(SELECT 1 FROM users WHERE id=? AND role='developer' AND status='active') OR (SELECT COUNT(*) FROM pages WHERE user_id=? AND status!='deleted') < ?)`)
+    .bind(key,user.id,bytes.length,kind,contentType,niche?slug:null,niche,user.id,user.googleSub,user.plan,user.id,niche&&extendedNiche(niche)?0:bytes.length,limits.mediaBytes,user.id,bytes.length,getMediaByteLimit(user.plan,"dj"),bytes.length,globalBudget(env.MEDIA_GLOBAL_BYTES) ?? Number.MAX_SAFE_INTEGER,user.id,limits.maxPhotos*limits.maxStagesPerAccount*2,slug,user.id,niche,niche,user.id,slug,user.id,user.id,limits.maxStagesPerAccount).run();
   if (!reserved.meta.changes) return Response.json({ error: "media_quota_or_plan_changed" }, { status: 409 });
   try {
     await env.ASSETS.put(key, bytes, { httpMetadata: { contentType, cacheControl: "public, max-age=300, immutable" } });

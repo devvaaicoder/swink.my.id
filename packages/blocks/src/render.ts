@@ -232,9 +232,11 @@ function renderBlockCore(block: Block, nowMs: number, slug: string, origin: stri
         const src = mediaSrc(origin, item.assetId, item.imageUrl);
         const image = src ? photoMarkup(src, item.title, "section-image") : "";
         const inner = `${image}<div><b>${e(item.title)}</b>${item.desc ? `<small>${e(item.desc)}</small>` : ""}</div>`;
-        return parseHttpsUrl(item.url) ? `<a class="card section-item" href="${e(item.url!)}" rel="ugc nofollow noopener">${inner}</a>` : `<div class="card section-item">${inner}</div>`;
+        const visual=[item.color&&/^#[0-9a-fA-F]{6}$/.test(item.color)?`--item-color:${item.color}`:"",item.col?`--item-col:${item.col}`:"",item.row?`--item-row:${item.row}`:""].filter(Boolean).join(";");
+        const iv=visual?` style="${visual}"`:"";
+        return parseHttpsUrl(item.url) ? `<a class="card section-item"${iv} href="${e(item.url!)}" rel="ugc nofollow noopener">${inner}</a>` : `<div class="card section-item"${iv}>${inner}</div>`;
       }).join("");
-      return `<section class="blk">${block.title ? `<h2>${e(block.title)}</h2>` : ""}<div class="section-items${block.layout === "grid" ? " section-grid" : ""}">${items}</div></section>`;
+      return `<section class="blk">${block.title ? `<h2>${e(block.title)}</h2>` : ""}<div class="section-items${block.layout === "grid" ? " section-grid" : ""}${block.design?" design-"+block.design:""}">${items}</div></section>`;
     }
 
     case "live-schedule":
@@ -442,13 +444,38 @@ export function renderPublicPage(
   const name = e(doc.profile.name);
   const bio = e(doc.profile.bio ?? "");
   const metaDesc = e(doc.seo?.metaDescription ?? doc.profile.bio ?? `${doc.profile.name} di Swink`);
-  const canonical = `${origin}/${e(slug)}`;
+  const canonical = `${origin}/${e(slug)}
+/* Studio appearance options are opt-in and do not change existing published documents. */
+.profile-head:has(.cov){isolation:isolate}
+.profile-head .cov{position:relative;z-index:0}
+.cov-default{background:linear-gradient(125deg,var(--ta),#6d28d9 62%,#0ea5e9)}
+.profile-head:has(.cov) .av{position:relative;z-index:1}
+:root .profile-head .cov{margin-bottom:-30px}
+:root .profile-head .cov img{display:block}
+.buttons-rounded .page-sections .pb{border-radius:16px}
+.buttons-pill .page-sections .pb{border-radius:999px}
+.buttons-square .page-sections .pb{border-radius:4px}
+.sections-soft .page-sections .blk{border-radius:16px}
+.sections-round .page-sections .blk{border-radius:28px}
+.sections-square .page-sections .blk{border-radius:4px}
+.section-item b{color:var(--item-color,currentColor)}
+.section-items.design-cards{display:grid;grid-template-columns:1fr;gap:8px}
+.section-items.design-bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.design-bento .section-item:first-child{grid-column:1/-1}
+.section-items.design-editorial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.design-editorial .section-item:first-child{grid-column:1/-1;font-size:1.22em}
+.section-items.design-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.design-gallery .section-image{aspect-ratio:1;object-fit:cover}.design-gallery .section-item:nth-child(3n+1){grid-column:1/-1}
+.section-items.design-horizontal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(75%,1fr);grid-template-columns:none;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}.design-horizontal .section-item{scroll-snap-align:start}
+.section-items.design-custom{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(74px,auto);gap:8px}.design-custom .section-item{grid-column:span var(--item-col,3);grid-row:span var(--item-row,1);min-width:0}
+@media(max-width:340px){.section-items.design-custom .section-item{grid-column:1/-1}.section-items.design-bento,.section-items.design-editorial,.section-items.design-gallery{grid-template-columns:1fr}}
+
+@media(max-width:640px){html.layout-full{scroll-snap-type:y proximity}.layout-full .profile-head,.layout-full .page-sections>.blk{scroll-snap-align:start;scroll-margin-top:12px}.layout-full .page-sections>.blk:not(.link-grid){min-height:min(64svh,520px);display:flex;flex-direction:column;justify-content:center}.layout-full .page-sections>.blk.link-grid{scroll-snap-align:none}.layout-flow .page-sections>.blk{min-height:0}}
+@media(prefers-reduced-motion:reduce){html.layout-full{scroll-snap-type:none}}
+`;
   const accentOverride = doc.theme.accent ? `;--ta:${e(doc.theme.accent)}` : "";
   const canvas = doc.theme.canvas && Object.hasOwn(CANVAS_BACKGROUNDS, doc.theme.canvas) ? CANVAS_BACKGROUNDS[doc.theme.canvas] : "";
   const font = doc.theme.font && Object.hasOwn(FONTS, doc.theme.font) ? FONTS[doc.theme.font] : "";
   const template = getTemplate(doc.theme.template);
   const surface = SURFACES.some(x=>x===doc.theme.surface) ? doc.theme.surface : template?.surface;
-  const classes = [doc.theme.lite?"lite":"",template?"tpl-"+template.id:"",surface?"surface-"+surface:""].filter(Boolean).join(" ");
+  const classes = [doc.theme.lite?"lite":"",template?"tpl-"+template.id:"",surface?"surface-"+surface:"",doc.theme.layout?"layout-"+doc.theme.layout:"",doc.theme.buttonShape?"buttons-"+doc.theme.buttonShape:"",doc.theme.sectionShape?"sections-"+doc.theme.sectionShape:""].filter(Boolean).join(" ");
   const editionThemes: Record<Niche,string> = {
     dj:"--tb:#100b13;--ti:#fff4f8;--ta:#ff529d;--tai:#24101e;--tr:6px",
     dev:"--tb:#0a1515;--ti:#e2f3e9;--ta:#74e2b0;--tai:#071c13;--tr:4px;--tf:ui-monospace,monospace",
@@ -457,7 +484,9 @@ export function renderPublicPage(
     gm:"--tb:#0b1724;--ti:#edfaff;--ta:#44eaff;--tai:#0b1724;--tr:4px",
     apartment:"--tb:#e7dcca;--ti:#293e34;--ta:#385948;--tai:#fff;--tr:5px"
   };
-  const themeStyle = `${template?.niche?editionThemes[doc.niche]:NICHE_THEMES[doc.niche]}${accentOverride}${canvas ? `;--tb:${canvas};--ti:#f7fbff` : ""}${font ? `;--tf:${font}` : ""}`;
+  const surfaceThemes: Record<string,string> = {pastel:";--tb:#f8e1df;--ti:#362539;--ta:#9c3e75;--tai:#fff9f8",clay:";--tb:#e8e0d5;--ti:#392d26;--ta:#955934;--tai:#fff8eb",matte:";--tb:#22252d;--ti:#f4eee4;--ta:#dfc49d;--tai:#22252d",abstract:";--tb:#152345;--ti:#f5fbff;--ta:#72d7eb;--tai:#152345",doodle:";--tb:#fff0c9;--ti:#252836;--ta:#9b3d45;--tai:#fff9e8"};
+  const applySurface=doc.theme.layout&&surface&&(!template?.niche||surface!==template.surface)?surfaceThemes[surface]||"":"";
+  const themeStyle = `${template?.niche?editionThemes[doc.niche]:NICHE_THEMES[doc.niche]}${applySurface}${accentOverride}${canvas ? `;--tb:${canvas};--ti:#f7fbff` : ""}${font ? `;--tf:${font}` : ""}`;
   const backgroundSrc = mediaSrc(origin, doc.theme.backgroundAssetId);
   const backgroundHtml = backgroundSrc ? `<img class="page-background" src="${e(backgroundSrc)}" alt="" aria-hidden="true" width="1200" height="1600" decoding="async">` : "";
 
@@ -492,10 +521,11 @@ export function renderPublicPage(
     return renderBlock(b, nowMs, slug, origin, auto);
   }).join("");
   const coverSrc = mediaSrc(origin, doc.profile.coverAssetId);
-  const coverHtml = coverSrc ? `<div class="cov"><img src="${e(coverSrc)}" alt="" width="460" height="128" decoding="async"></div>` : "";
+  const cropStyle = (c: typeof doc.profile.avatarCrop) => c ? ` style="object-position:${c.x}% ${c.y}%;transform-origin:${c.x}% ${c.y}%;transform:scale(${c.zoom/100})"` : "";
+  const coverHtml = coverSrc ? `<div class="cov"><img src="${e(coverSrc)}" alt="" width="460" height="128" decoding="async"${cropStyle(doc.profile.coverCrop)}></div>` : doc.theme.layout ? `<div class="cov cov-default" aria-hidden="true"></div>` : "";
   const avSrc = mediaSrc(origin, doc.profile.avatarAssetId);
   const avHtml = avSrc
-    ? `<div class="av"><img src="${e(avSrc)}" alt="${name}" width="84" height="84" decoding="async"></div>`
+    ? `<div class="av"><img src="${e(avSrc)}" alt="${name}" width="84" height="84" decoding="async"${cropStyle(doc.profile.avatarCrop)}></div>`
     : `<div class="av" aria-hidden="true">${nicheIcon(doc.niche)}</div>`;
   const socials = Object.entries(doc.profile.socials ?? {}).map(([k, value]) => {
     const provider = socialProvider(k);

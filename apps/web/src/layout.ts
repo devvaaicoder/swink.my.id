@@ -84,9 +84,9 @@ export function renderLayout(page: PageMeta): string {
 <meta name="description" content="${escapeHtml(page.description)}">
 <meta name="theme-color" content="#0b0720">
 <link rel="canonical" href="${canonical}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/swink-cat-icon.svg" type="image/svg+xml">
+<link rel="icon" href="/swink-cat-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/swink-cat-touch.png">
 <link rel="manifest" href="/site.webmanifest">
 ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index,follow,max-image-preview:large">'}
 <meta property="og:type" content="website">

@@ -329,3 +329,21 @@ test("drafts protect owned media references privately; reject foreign media and 
   assert.equal(f.db.prepare("SELECT COUNT(*) n FROM creator_draft_media_refs").get().n,0);
   assert.equal((await f.call("/internal/media/remove",{...a,key})).status,200);
 });
+
+test("scoped photo API is private, keeps Free locked and applies the correct DJ quota without enabling streaming",async()=>{
+  const f=fixture(),a={email:"photo-a@example.invalid",googleSub:"photo-a"},b={email:"photo-b@example.invalid",googleSub:"photo-b"};
+  const uid=f.addUser(a.email,a.googleSub,"xrv");f.addUser(b.email,b.googleSub,"free");
+  const dataUrl="data:image/png;base64,"+fakeImage().toString("base64");
+  const req=(actor,niche="dj",slug="photo-stage",over={})=>edge.fetch(new Request(origin+"/api/media/photo",{method:"POST",headers:{"content-type":"application/json",...(actor?{cookie:f.cookie(actor.email,actor.googleSub)}:{}),...(over.headers||{})},body:JSON.stringify({slug,niche,kind:"cover",dataUrl,email:b.email,googleSub:b.googleSub})}),f.env,f.ctx);
+  assert.equal((await req(null)).status,401);assert.equal((await req(b)).status,403);
+  assert.equal((await req(a,"dj","photo-stage",{headers:{origin:"https://evil.invalid"}})).status,403);
+  assert.equal((await req(a,"invalid")).status,400);
+  f.db.prepare("INSERT INTO creator_media(r2_key,user_id,bytes,kind,content_type,state) VALUES ('synthetic-ordinary',?,4999990,'tile','image/png','reserved')").run(uid);
+  assert.equal((await req(a,"dev")).status,409);
+  const r=await req(a);assert.equal(r.status,200,await r.clone().text());const key=(await r.json()).key;
+  assert.deepEqual({...f.db.prepare("SELECT user_id,bound_slug,bound_niche FROM creator_media WHERE r2_key=?").get(key)},{user_id:uid,bound_slug:"photo-stage",bound_niche:"dj"});
+  const wrong=await f.publish(a,"other-stage",document({profile:{name:"Test",coverAssetId:key}}));assert.equal(wrong.status,403);
+  assert.equal((await f.publish(a,"photo-stage",document({profile:{name:"Test",coverAssetId:key}}))).status,200);
+  assert.equal((await req(a,"dj","preview")).status,400);
+  assert.equal(f.env.MEDIA_STREAM_ENABLED,undefined);
+});
