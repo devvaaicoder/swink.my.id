@@ -145,16 +145,19 @@ a { color: inherit; }
   border-bottom: 1px solid var(--line);
 }
 .logo {
-  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 850;
   font-size: 24px;
   letter-spacing: -0.8px;
   text-decoration: none;
-  background: linear-gradient(90deg, var(--ink), #ff7ab6, #38e8ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ink);
+  white-space: nowrap;
 }
-.logo b { color: var(--pink); -webkit-text-fill-color: var(--pink); }
+.logo .brand-mark { display: block; width: 22px; height: 36px; flex: 0 0 auto; object-fit: contain; }
+.logo .brand-wordmark { line-height: 1; }
+@media (max-width:460px) { .logo .brand-mark { width: 18px; height: 30px; } }
 .sb-pill {
   font-size: 11px;
   font-weight: 700;
