@@ -20,6 +20,8 @@ API_URL = "https://swink-api-apgf.onrender.com"
 PUBLIC_ORIGIN = "https://swink.my.id"
 AI_ORIGIN = "https://swink-ai.my.id"
 PRO_ORIGIN = "https://swink-xrvlv.my.id"
+# Enable only after applying the private draft schema.
+DRAFTS_ENABLED = "false"
 
 [[d1_databases]]
 binding = "DB"

@@ -16,8 +16,8 @@ import { renderPhoneMockup } from "./templates.js";
 function nicheTabs(activeSlug: string, interactive = false): string {
   return `<div class="tabs" role="${interactive ? "tablist" : "navigation"}" aria-label="Pilih template niche">${NICHES.map((n) =>
     interactive
-      ? `<button type="button" role="tab" class="${n.slug === activeSlug ? "on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" data-stage-tab="${n.key}" data-slug="${n.slug}">${n.emoji} ${escapeHtml(n.name)}</button>`
-      : `<a class="${n.slug === activeSlug ? "on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" href="/template/${n.slug}">${n.emoji} ${escapeHtml(n.name)}</a>`
+      ? `<button type="button" role="tab" class="${n.slug === activeSlug ? "on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" data-stage-tab="${n.key}" data-slug="${n.slug}">${iconSvg(({dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"} as const)[n.key])} ${escapeHtml(n.name)}</button>`
+      : `<a class="${n.slug === activeSlug ? "on" : ""}" style="--c1:${n.c1};--c2:${n.c2}" href="/template/${n.slug}">${iconSvg(({dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"} as const)[n.key])} ${escapeHtml(n.name)}</a>`
   ).join("")}</div>`;
 }
 
@@ -44,24 +44,24 @@ function homePage(): PageMeta {
   return {
     path: "/",
     title: "Panggung kreator berbasis blok, bukan sekadar link di bio",
-    description: "Swink adalah pembuat halaman link-in-bio khusus niche untuk kreator Indonesia: 5 panggung interaktif, 10 blok terstruktur, dan render ringan di browser IG/TikTok.",
+    description: "Swink adalah pembuat halaman link-in-bio khusus niche untuk kreator Indonesia: 6 panggung interaktif, 10 blok terstruktur, dan render ringan di browser IG/TikTok.",
     activeNav: "/",
     body: `<section id="beranda" data-story-sec><div class="hero">
   <div>
-    <span class="eyebrow">✦ swink.my.id · Arsitektur Panggung Kreator</span>
-    <h1>Satu alamat bio. <span class="grad-text">Lima panggung kreator.</span></h1>
+    <span class="eyebrow">${iconSvg("spark")} swink.my.id · Arsitektur Panggung Kreator</span>
+    <h1>Satu alamat bio. <span class="grad-text">Enam panggung kreator.</span></h1>
     <p class="sub">Swink mengganti daftar tombol seragam dengan halaman berbasis 10 blok terstruktur—mulai dari jadwal gig DJ, terminal repo developer, sampai jadwal live gaming—dirender ringan untuk browser Instagram dan TikTok.</p>
     <div class="actions">
-      <a class="btn" href="/studio">🎛️ Rakit di Studio</a>
-      <a class="btn o" href="/contoh/dj">🌐 Lihat Output Publik</a>
-      <a class="btn o" href="/template">🎭 5 Panggung Niche</a>
+      <a class="btn" href="/studio">${iconSvg("sliders")} Rakit di Studio</a>
+      <a class="btn o" href="/contoh/dj">${iconSvg("globe")} Lihat Output Publik</a>
+      <a class="btn o" href="/template">${iconSvg("layers")} 6 Panggung Niche</a>
     </div>
   </div>
   <div>${renderPhoneMockup("gm")}</div>
 </div></section>
 
 <section id="story-evolusi" class="sm-story" data-story-sec data-sm="story1">
-  <span class="eyebrow">🎬 Babak 1 · Evolusi Panggung (Stop-Motion)</span>
+  <span class="eyebrow">${iconSvg("video")} Babak 1 · Evolusi Panggung (Stop-Motion)</span>
   <h2>Dari daftar link seragam ke <span class="grad-text">panggung 5 niche</span>.</h2>
   <p class="sub">Geser ke bawah pada kunjungan pertamamu untuk melihat transformasi bingkai demi bingkai. Kunjungan berikutnya tampil langsung statis, tombol bingkai tetap interaktif.</p>
   <div class="sm-layout">
@@ -139,19 +139,19 @@ function homePage(): PageMeta {
       <p>Pilih jalur tercepat sesuai tujuanmu agar tidak perlu menebak isi tiap menu.</p>
       <div class="route-grid">
         <a class="route-item" href="/studio">
-          <b>🎛️ Coba rakit halaman</b>
+          <b>${iconSvg("sliders")} Coba rakit halaman</b>
           <span>Ubah nama, bio, aksen warna, alamat, dan uji resize foto WebP.</span>
         </a>
         <a class="route-item" href="/template">
-          <b>🎭 Bandingkan 5 panggung</b>
+          <b>${iconSvg("layers")} Bandingkan 6 panggung</b>
           <span>Coba interaksi DJ, Developer, YouTube, TikTok/IG, dan Gaming.</span>
         </a>
         <a class="route-item" href="/contoh/dj">
-          <b>🌐 Lihat render halaman publik</b>
+          <b>${iconSvg("globe")} Lihat render halaman publik</b>
           <span>Output murni HTML+CSS + JSON-LD tanpa JavaScript wajib.</span>
         </a>
         <a class="route-item" href="/artikel">
-          <b>📖 Baca perbandingan jujur</b>
+          <b>${iconSvg("book")} Baca perbandingan jujur</b>
           <span>Posisi Swink vs Linktree, Beacons, dan Lynk.id beserta catatan jujur.</span>
         </a>
       </div>
@@ -160,7 +160,7 @@ function homePage(): PageMeta {
 </section>
 
 <section id="cara-pakai" data-story-sec>
-  <span class="eyebrow">🧭 Cara Penggunaan</span>
+  <span class="eyebrow">${iconSvg("globe")} Cara Penggunaan</span>
   <h2>Alur lengkap mencoba Swink dari awal sampai akhir.</h2>
   <p class="sub">Ikuti empat langkah ini untuk merasakan seluruh alur yang sudah berjalan di situs ini—dari memilih panggung sampai melihat hasil halaman publiknya.</p>
   <div class="guide-grid">
@@ -192,7 +192,7 @@ function homePage(): PageMeta {
 </section>
 
 <section id="story-studio" class="sm-story" data-story-sec data-sm="story2">
-  <span class="eyebrow">🎛️ Babak 2 · Studio Multi-Perangkat &amp; Migrasi (Stop-Motion)</span>
+  <span class="eyebrow">${iconSvg("sliders")} Babak 2 · Studio Multi-Perangkat &amp; Migrasi (Stop-Motion)</span>
   <h2>Impor Linktree, susun kanvas 6×3, <span class="grad-text">bagikan lewat QR</span>.</h2>
   <p class="sub">Dirancang mulus di ponsel maupun desktop—dari tarik daftar link lama sampai cetak stiker QR SVG vektor.</p>
   <div class="sm-layout sm-rev">
@@ -212,7 +212,7 @@ function homePage(): PageMeta {
 </section>
 
 <section id="stage-live" data-story-sec>
-  <span class="eyebrow">🎭 Uji Interaksi Panggung</span>
+  <span class="eyebrow">${iconSvg("layers")} Uji Interaksi Panggung</span>
   <h2>Ganti niche langsung di layar HP ini.</h2>
   <p class="sub">Ketuk tab di bawah untuk memuat panggung secara instan, lalu geser layar HP dan coba tombol di dalamnya.</p>
   ${nicheTabs("dj", true)}
@@ -225,7 +225,7 @@ function homePage(): PageMeta {
       <p id="liveStageCtx" style="color:var(--ink);font-size:15px;margin:0 0 16px">${escapeHtml(dj.contextNote)}</p>
       <ul id="liveStageList">${dj.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>
       <div class="actions" style="margin-top:18px">
-        <a class="btn" id="liveStageStudio" href="/studio?plan=xrv&niche=dj">🎛️ Edit Preset di Studio (xrv+)</a>
+        <a class="btn" id="liveStageStudio" href="/studio?plan=xrv&niche=dj">${iconSvg("sliders")} Edit Preset di Studio (xrv+)</a>
         <a class="btn o" id="liveStageTpl" href="/template/dj">Buka halaman template</a>
         <a class="btn o" id="liveStagePub" href="/contoh/dj">Lihat halaman publik</a>
       </div>
@@ -234,7 +234,7 @@ function homePage(): PageMeta {
 </section>
 
 <section id="paket-ringkas" data-story-sec>
-  <span class="eyebrow">💎 Kontras 3 Tier Panggung</span>
+  <span class="eyebrow">${iconSvg("gem")} Kontras 3 Tier Panggung</span>
   <h2>Dari demo gratis sampai <span class="grad-text">9+1 layar flagship</span>.</h2>
   <p class="sub">Setiap tier dirancang dengan lonjakan ruang dan kebebasan visual yang jelas—langsung bisa diuji bedanya di Studio.</p>
   <div class="plans-grid">${PLANS.map(
@@ -256,7 +256,7 @@ function homePage(): PageMeta {
 </section>
 
 <section id="story-monetisasi" class="sm-story" data-story-sec data-sm="story3">
-  <span class="eyebrow">⚡ Babak 3 · Monetisasi, Kecepatan &amp; Data Milikmu (Stop-Motion)</span>
+  <span class="eyebrow">${iconSvg("bolt")} Babak 3 · Monetisasi, Kecepatan &amp; Data Milikmu (Stop-Motion)</span>
   <h2>Siap terima dukungan, <span class="grad-text">cepat &lt; 100 KB</span>, bebas kunci platform.</h2>
   <p class="sub">Dukungan QRIS, tiket gig, media kit brand, performa ringan di HP kelas bawah, dan ekspor JSON standar v1.</p>
   <div class="sm-layout">
@@ -276,7 +276,7 @@ function homePage(): PageMeta {
 </section>
 
 <section id="routing-domain" data-story-sec>
-  <span class="eyebrow">🌐 Routing Alamat &amp; Alternatif Domain Gratis</span>
+  <span class="eyebrow">${iconSvg("globe")} Routing Alamat &amp; Alternatif Domain Gratis</span>
   <h2>Punya alamat rapi dengan <span class="grad-text">swink.xrv / xlv</span>.</h2>
   <p class="sub">Tidak perlu membeli domain terpisah. Paket aktif mendapat dua jalur alamat dan mendukung domain sendiri.</p>
   <div class="bento-grid">
@@ -296,7 +296,7 @@ function homePage(): PageMeta {
 </section>
 
 <section id="privasi-data" data-story-sec>
-  <span class="eyebrow">🛡️ Privasi &amp; Kepemilikan Data</span>
+  <span class="eyebrow">${iconSvg("shield")} Privasi &amp; Kepemilikan Data</span>
   <h2>Data fans milikmu, bukan terkunci di platform.</h2>
   <p class="sub">Swink dibangun dengan prinsip privasi ketat sejak baris skema pertama.</p>
   <div class="plans-grid">
@@ -319,7 +319,7 @@ function homePage(): PageMeta {
 </section>
 
 <section id="panduan-lengkap" data-story-sec>
-  <span class="eyebrow">📖 Ringkasan Terperinci swink.my.id</span>
+  <span class="eyebrow">${iconSvg("book")} Ringkasan Terperinci swink.my.id</span>
   <h2>Mengenal arsitektur, manfaat, dan status <span class="grad-text">Swink</span>.</h2>
   <article class="home-article glass">
     <div class="ha-grid">
@@ -333,7 +333,7 @@ function homePage(): PageMeta {
         <h3>3. Tiga Paket Jelas &amp; Jujur</h3>
         <p><b>swink.free</b> memberi demo hanya-baca XRV 7 layar dan XLV 10 layar tanpa penerbitan. <b>swink.xrv</b> membuka 6+1 layar, sampul modern, kanvas drag-and-drop 6×3, dan bebas watermark. <b>swink.xlv</b> membuka 9+1 layar flagship dengan kendali font, sudut kartu, dan pembungkus penuh.</p>
         <h3>4. Transparansi Prototipe &amp; Privasi</h3>
-        <p>Seluruh pratinjau Studio, ekspor/impor JSON v1, QR Code SVG, dan 5 panggung publik sudah bisa diuji sekarang. Akun login Google, penagihan, domain sendiri, dan tip QRIS ditandai jujur sebagai <b>Rencana</b>. Kunjungan pertamamu menyimpan cookie sesi lokal ringan khusus untuk mematikan ulang animasi scrollytelling di kunjungan berikutnya—tanpa pelacak iklan.</p>
+        <p>Pratinjau enam niche bisa dicoba tanpa akun. Login Google dan Studio untuk paket aktif tersedia; penagihan, domain sendiri, dan tip QRIS tetap menunggu validasi. Kunjungan pertamamu menyimpan cookie sesi lokal ringan khusus untuk mematikan ulang animasi scrollytelling di kunjungan berikutnya—tanpa pelacak iklan.</p>
         <div class="actions" style="margin-top:12px">
           <a class="btn o" href="/artikel">Baca artikel &amp; tabel banding lengkap →</a>
           <a class="btn o" href="/fitur">Cek daftar status fitur</a>
@@ -350,11 +350,11 @@ function templateIndexPage(): PageMeta {
   return {
     path: "/template",
     title: "Panggung Template per Niche",
-    description: "Jelajahi 5 panggung template link-in-bio interaktif Swink untuk DJ, developer, YouTube, TikTok/Instagram, dan gaming.",
+    description: "Jelajahi 6 panggung template link-in-bio interaktif Swink untuk DJ, developer, YouTube, TikTok/Instagram, gaming, dan apartment.",
     activeNav: "/template",
     activeNicheSlug: dj.slug,
     body: `<section>
-  <span class="eyebrow">🎭 Galeri Panggung Interaktif</span>
+  <span class="eyebrow">${iconSvg("layers")} Galeri Panggung Interaktif</span>
   <h1>Satu mesin, <span class="grad-text">lima panggung khas</span>.</h1>
   <p class="sub">Pilih niche untuk melihat panggung interaktif lengkap. Geser layar HP dan ketuk elemen di dalamnya.</p>
   ${nicheTabs(dj.slug)}
@@ -367,7 +367,7 @@ function templateIndexPage(): PageMeta {
       <p style="margin:0 0 16px">${escapeHtml(dj.contextNote)}</p>
       <ul>${dj.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>
       <div class="actions" style="margin-top:20px">
-        <a class="btn" href="/studio?plan=xrv&niche=${dj.key}">🎛️ Edit Preset di Studio (xrv+)</a>
+        <a class="btn" href="/studio?plan=xrv&niche=${dj.key}">${iconSvg("sliders")} Edit Preset di Studio (xrv+)</a>
         <a class="btn o" href="/contoh/${dj.key}">Buka halaman publik</a>
         <a class="btn o" href="/daftar">Daftar akses awal</a>
       </div>
@@ -385,7 +385,7 @@ function nichePage(niche: NicheInfo): PageMeta {
     activeNav: "/template",
     activeNicheSlug: niche.slug,
     body: `<section>
-  <span class="eyebrow">${niche.emoji} ${escapeHtml(niche.stageRole)}</span>
+  <span class="eyebrow">${iconSvg(({dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"} as const)[niche.key])} ${escapeHtml(niche.stageRole)}</span>
   <h1>Panggung <span class="grad-text">${escapeHtml(niche.name)}</span></h1>
   <p class="sub">${escapeHtml(niche.description)}</p>
   ${nicheTabs(niche.slug)}
@@ -396,7 +396,7 @@ function nichePage(niche: NicheInfo): PageMeta {
       <p style="color:var(--ink);margin:0 0 16px">${escapeHtml(niche.contextNote)}</p>
       <ul>${niche.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>
       <div class="actions" style="margin-top:20px">
-        <a class="btn" href="/studio?plan=xrv&niche=${niche.key}">🎛️ Edit Preset di Studio (xrv+)</a>
+        <a class="btn" href="/studio?plan=xrv&niche=${niche.key}">${iconSvg("sliders")} Edit Preset di Studio (xrv+)</a>
         <a class="btn o" href="/contoh/${niche.key}">Buka halaman publik</a>
         <a class="btn o" href="/daftar">Daftar akses awal</a>
       </div>
@@ -413,7 +413,7 @@ function featuresPage(): PageMeta {
     description: "Daftar fitur Swink yang sudah ada di prototipe dan fitur yang masih direncanakan, disampaikan secara transparan.",
     activeNav: "/fitur",
     body: `<section>
-  <span class="eyebrow">⚡ Transparan & Jujur</span>
+  <span class="eyebrow">${iconSvg("bolt")} Transparan & Jujur</span>
   <h1>Dibangun untuk <span class="grad-text">fans</span>, bukan cuma klik.</h1>
   <p class="sub">Filter fitur di bawah untuk membedakan mana yang sudah bisa dicoba hari ini dan mana yang masih dalam rencana.</p>
   <div class="tabs" id="featFilter" role="tablist">
@@ -471,7 +471,7 @@ function studioPage(): PageMeta {
   <div class="tpl" id="studioEditor" hidden inert>
     <div class="phone-wrap">
       <div class="phone"><div class="scr scr-snap" id="stScr" style="--tb:#0a0614;--ti:#fff;--ta:#ff2fa3;--tai:#fff;--tr:999px">
-        <div class="slide slide-1"><div class="av">🎧</div><h3>Nama Kamu</h3><p class="s-sub">Tulis satu kalimat tentangmu</p></div>
+        <div class="slide slide-1"><div class="av">${iconSvg("headphones")}</div><h3>Nama Kamu</h3><p class="s-sub">Tulis satu kalimat tentangmu</p></div>
       </div></div>
       <div class="slide-nav-dots" id="slideDots" aria-label="Lompat ke layar section"></div>
       <div class="note" id="planHint" style="text-align:center;margin-top:8px"></div>
@@ -489,13 +489,24 @@ function studioPage(): PageMeta {
         <button type="button" class="act-btn btn-close" id="studioResetBtn">${iconSvg("close")}<span>Reset</span></button>
         <button type="button" class="btn" id="publishBtn" hidden style="padding:7px 14px;font-size:12.5px;margin-left:auto">${iconSvg("rocket")}<span>Terbitkan ke swink.my.id</span></button>
       </div>
+      <section class="slot-card" id="draftPanel" hidden aria-label="Draf privat">
+        <div class="slot-top"><b>Draf privat</b><span class="lock-tag open">Tidak terbit</span></div>
+        <p class="note">Simpan pekerjaan valid tanpa menerbitkan. Media terkait tetap privat sampai diterbitkan.</p>
+        <div class="act-bar">
+          <button type="button" class="cp f" id="draftSaveBtn">Simpan draf</button>
+          <button type="button" class="cp f" id="draftLoadBtn">Muat draf</button>
+          <button type="button" class="cp f" id="draftDeleteBtn" disabled>Hapus draf</button>
+          <button type="button" class="cp f" id="slugCheckBtn">Cek alamat</button>
+        </div>
+        <p class="note" id="draftStatus" role="status" aria-live="polite">Isi alamat dan tautan valid terlebih dahulu.</p>
+      </section>
       <nav class="studio-steps" id="studioSteps" aria-label="Langkah Studio">
         ${["Niche","Profil","Tautan","Konten","Preview","Terbitkan"].map((step,i)=>`<button type="button" data-wizard-step="${i}" aria-current="${i===0?"step":"false"}"><span>${i+1}</span>${step}</button>`).join("")}
       </nav>
       <p class="note" id="wizardHelp" role="status">Pilih niche panggung.</p>
       <div class="live-banner" id="liveShareBanner" hidden>
         <div>
-          <b>🎉 Halamanmu sudah LIVE &amp; siap disebarkan!</b>
+          <b>${iconSvg("check")} Halamanmu sudah LIVE &amp; siap disebarkan!</b>
           <div class="addr" id="liveBannerUrl" style="margin:4px 0 0"></div>
         </div>
         <div class="act-bar" style="margin:0">
@@ -570,7 +581,7 @@ function studioPage(): PageMeta {
       </div>
       <div class="note" id="upn">JPG, PNG, atau WebP. Diperkecil otomatis ke WebP; batas foto per halaman dan media per akun mengikuti paket.</div>
       <div class="crop-bar" id="cropBar" hidden>
-        <span>✋ Seret langsung foto di layar HP untuk geser posisi</span>
+        <span>${iconSvg("cursor")} Seret langsung foto di layar HP untuk geser posisi</span>
         <label style="margin:0;display:inline-flex;align-items:center;gap:5px">Zoom Profil <input id="azoom" type="range" min="1" max="2.4" step="0.05" value="1"></label>
         <label style="margin:0;display:inline-flex;align-items:center;gap:5px">Zoom Sampul <input id="czoom" type="range" min="1" max="2.4" step="0.05" value="1"></label>
         <button type="button" class="slot-jump" id="cropReset">Reset Posisi</button>
@@ -652,7 +663,7 @@ function studioPage(): PageMeta {
       <div class="st-divider"></div>
       <div class="sec-list">
         <details class="slot-card">
-          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ SEO &amp; Pratinjau Share (OG Card)</b><span class="lock-tag open">aktif</span></summary>
+          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${iconSvg("chevron")} SEO &amp; Pratinjau Share (OG Card)</b><span class="lock-tag open">aktif</span></summary>
           <div style="margin-top:8px;display:grid;gap:8px">
             <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer">
               <input id="seoIndex" type="checkbox" checked style="width:auto;margin:0">
@@ -669,7 +680,7 @@ function studioPage(): PageMeta {
         </details>
 
         <details class="slot-card">
-          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Impor dari Linktree</b><span class="lock-tag open">draft lokal</span></summary>
+          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${iconSvg("chevron")} Impor dari Linktree</b><span class="lock-tag open">draft lokal</span></summary>
           <div style="margin-top:8px;display:grid;gap:8px">
             <label for="ltInput" style="margin:0">Tempel daftar tautan (satu per baris: <code>Judul | https://...</code> atau URL <code>linktr.ee/username</code>)</label>
             <textarea id="ltInput" rows="3" placeholder="Tiket Malam Ini | https://tiket.contoh.id&#10;Dengar Mixtape | https://soundcloud.com/contoh&#10;Booking EO | https://wa.me/628123456"></textarea>
@@ -681,24 +692,24 @@ function studioPage(): PageMeta {
         </details>
 
         <details class="slot-card">
-          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Statistik Klik 7 Hari &amp; Upgrade Pro</b><span class="lock-tag open">analitik</span></summary>
+          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${iconSvg("chevron")} Statistik Klik 7 Hari &amp; Upgrade Pro</b><span class="lock-tag open">analitik</span></summary>
           <div style="margin-top:8px;display:grid;gap:8px">
             <div class="metric-row"><b>Total klik 7 hari terakhir</b><span id="statsTotal">0 klik (belum terbit)</span></div>
             <div class="note" id="statsNote" style="margin:0">Statistik dihitung agregat harian tanpa menyimpan IP atau pelacak iklan. Rincian klik per tautan, hapus watermark, &amp; domain sendiri terbuka di <b>swink.xrv / swink.xlv</b>.</div>
             <div class="row2">
               <button type="button" class="cp" id="refreshStatsBtn">Muat Statistik Live</button>
-              <a class="cp f" href="/harga" style="text-decoration:none;text-align:center">🚀 Upgrade swink.xrv / xlv</a>
+              <a class="cp f" href="/harga" style="text-decoration:none;text-align:center">${iconSvg("rocket")} Upgrade swink.xrv / xlv</a>
             </div>
           </div>
         </details>
 
         <details class="slot-card">
-          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Ekspor / Impor JSON (page.schema.json v1)</b><span class="lock-tag open">portabel</span></summary>
+          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${iconSvg("chevron")} Ekspor / Impor JSON (page.schema.json v1)</b><span class="lock-tag open">portabel</span></summary>
           <div style="margin-top:8px;display:grid;gap:8px">
             <p class="note" style="margin:0">Data halamanmu milikmu sendiri. Unduh sebagai JSON standar v1 untuk backup, versi Git, atau muat ulang kapan saja.</p>
             <div class="row2">
               <button type="button" class="cp f" id="expJsonBtn">${iconSvg("book")} Unduh JSON</button>
-              <label class="up" for="impJsonFile" style="margin:0;justify-content:center">⬆ Muat JSON<input id="impJsonFile" type="file" accept="application/json,.json" hidden></label>
+              <label class="up" for="impJsonFile" style="margin:0;justify-content:center">${iconSvg("upload")} Muat JSON<input id="impJsonFile" type="file" accept="application/json,.json" hidden></label>
             </div>
             <div class="note" id="jsonNote" style="margin:0"></div>
           </div>
@@ -766,7 +777,7 @@ function articlePage(): PageMeta {
   <article class="prose">
     <p class="meta">Bacaan sekitar 6 menit · Diperbarui Desember 2026.</p>
     <h1>Swink: halaman bio yang dibuat untuk <span class="grad-text">niche-mu</span>.</h1>
-    <div class="tldr"><b>Intinya</b>Swink adalah pembuat halaman link-in-bio yang disusun dari blok dan template khusus niche: DJ, developer, kreator video, dan gamer. Saat ini masih prototipe. Tampilan dan editor dasarnya bisa dicoba, tapi akun, pembayaran, dan domain sendiri belum aktif.</div>
+    <div class="tldr"><b>Intinya</b>Swink adalah pembuat halaman link-in-bio yang disusun dari blok dan template khusus niche: DJ, developer, kreator video, dan gamer. Saat ini tersedia sebagai beta. Login Google, demo, dan Studio paket aktif sudah tersedia. Pembayaran dan domain sendiri tetap menunggu validasi operasional.</div>
     <h3 id="k-apa">Apa itu Swink?</h3>
     <p>Instagram dan TikTok hanya memberi satu tempat untuk tautan: bio. Layanan link-in-bio mengisi tempat itu dengan satu alamat yang membuka halaman berisi semua tautanmu. Swink melakukan hal yang sama, tetapi halamannya disusun dari blok seperti jadwal gig, repo kode, video terbaru, atau jadwal live, dan setiap niche punya panggung sendiri.</p>
     <h3 id="k-masalah">Masalah yang ingin diselesaikan</h3>
@@ -805,7 +816,7 @@ function articlePage(): PageMeta {
     <details><summary>Apakah halamanku muncul di Google?</summary><p>Hanya jika kamu mengizinkannya lewat pengaturan. Tanpa izin, halamanmu tidak dimasukkan ke sitemap.</p></details>
     <details><summary>Bisa memakai domain sendiri?</summary><p>Direncanakan sebagai fitur berbayar. Alamat bawaan berbentuk swink.my.id/namamu.</p></details>
     <details><summary>Apakah cepat di HP yang lemah?</summary><p>Itu salah satu target utama. Halaman memakai render bertahap dan mode hemat yang aktif otomatis di perangkat kecil.</p></details>
-    <div class="cta"><b>Coba dulu, gratis.</b><p>Jelajahi demo 7 atau 10 layar. Pilih paket aktif untuk merakit dan menerbitkan halamanmu.</p><div class="actions"><a class="btn" href="/studio">🎛️ Buka Studio</a><a class="btn o" href="/daftar">🚀 Daftar akses awal</a></div></div>
+    <div class="cta"><b>Coba dulu, gratis.</b><p>Jelajahi demo 7 atau 10 layar. Pilih paket aktif untuk merakit dan menerbitkan halamanmu.</p><div class="actions"><a class="btn" href="/studio">${iconSvg("sliders")} Buka Studio</a><a class="btn o" href="/daftar">${iconSvg("rocket")} Daftar akses awal</a></div></div>
   </article>
 </div></section>`
   };
@@ -852,7 +863,7 @@ function qrisBlock(now: Date): string {
 
   return `<section id="bayar-qris" class="bento-card qris-card">
   <div class="bento-head">
-    <span class="bento-tag">📱 Pembayaran QRIS</span>
+    <span class="bento-tag">${iconSvg("phone")} Pembayaran QRIS</span>
     <span class="st${live ? " ok" : ""}">${live ? "Aktif" : "Placeholder"}</span>
   </div>
   <h2 style="font-size:24px;margin:4px 0 6px">Bayar langganan lewat <span class="grad-text">QRIS</span>.</h2>
@@ -862,7 +873,7 @@ function qrisBlock(now: Date): string {
     <div class="qris-info">
       <ul class="plan-list">${priceList}</ul>
       <p class="note">${escapeHtml(QRIS_PAYMENT.note)}</p>
-      <a class="btn${live ? "" : " o"}" href="/daftar" style="width:100%;justify-content:center">${live ? "📲 Bayar via QRIS" : "📲 QRIS menyusul — daftar akses awal"}</a>
+      <a class="btn${live ? "" : " o"}" href="/daftar" style="width:100%;justify-content:center">${iconSvg("payment")} ${live ? "Bayar via QRIS" : "QRIS menyusul — daftar akses awal"}</a>
     </div>
   </div>
 </section>`;
@@ -879,8 +890,8 @@ function payModal(now: Date): string {
     .join("");
   return `<div class="pay-modal" id="payModal" hidden>
   <div class="pay-modal-box" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
-    <button class="pm-close" type="button" data-pay-close aria-label="Tutup">✕</button>
-    <span class="bento-tag">📱 QRIS</span>
+    <button class="pm-close" type="button" data-pay-close aria-label="Tutup">${iconSvg("close")}</button>
+    <span class="bento-tag">${iconSvg("phone")} QRIS</span>
     <h2 id="payModalTitle">Pilih paket</h2>
     <p class="pm-sub">Harga perkenalan grand opening. Setelah paket dipilih, nominal QRIS tampil di halaman bayar.</p>
     ${terms}
@@ -927,8 +938,8 @@ function payPage(): PageMeta {
             <input name="email" type="email" required maxlength="160" placeholder="Email untuk status dan struk" aria-label="Email">
             <input type="hidden" name="plan" value="${p.id}"><input type="hidden" name="amount" value="${amount}">
             <label>Bukti pembayaran (JPG, PNG, WEBP, PDF; maksimal 5 MB)<input name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
-            <button class="btn" type="submit" style="width:100%;justify-content:center">📤 Kirim bukti pembayaran</button><div class="note" data-payment-result role="status"></div>
-          </form>` : `<a class="btn o" href="/daftar" style="width:100%;justify-content:center">📲 QRIS menyusul — daftar akses awal</a>`}
+            <button class="btn" type="submit" style="width:100%;justify-content:center">${iconSvg("upload")} Kirim bukti pembayaran</button><div class="note" data-payment-result role="status"></div>
+          </form>` : `<a class="btn o" href="/daftar" style="width:100%;justify-content:center">${iconSvg("payment")} QRIS menyusul — daftar akses awal</a>`}
         </div>
       </div>
     </div>
@@ -942,14 +953,14 @@ function payPage(): PageMeta {
     activeNav: "/harga",
     noindex: true,
     body: `<section id="bayar">
-  <span class="eyebrow">📱 Pembayaran QRIS</span>
+  <span class="eyebrow">${iconSvg("phone")} Pembayaran QRIS</span>
   <h1>Pilih paket, bayar sekali <span class="grad-text">lewat QRIS</span>.</h1>
   <p class="sub">Harga perkenalan grand opening. Pilih paket di bawah untuk melihat nominal dan langkah pembayarannya.</p>
   <div class="pay-choose">${opts}</div>
   ${details}
   <div class="actions" style="margin-top:26px">
-    <a class="btn o" href="/harga">💎 Lihat semua paket</a>
-    <a class="btn o" href="/daftar">🚀 Daftar akses awal</a>
+    <a class="btn o" href="/harga">${iconSvg("gem")} Lihat semua paket</a>
+    <a class="btn o" href="/daftar">${iconSvg("rocket")} Daftar akses awal</a>
   </div>
 </section>
 ${payModal(now)}`
@@ -970,7 +981,7 @@ function pricingPage(): PageMeta {
       <ul class="plan-list">${p.benefits.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
       <div class="actions" style="margin-top:auto;padding-top:12px">
         <a class="btn${p.featured ? "" : " o"}" href="/studio?plan=${p.id}" style="width:100%;justify-content:center">${iconSvg("sliders")} Coba demo ${escapeHtml(p.name)}</a>
-        ${p.price > 0 ? `<button class="btn o" type="button" data-pay-open style="width:100%;justify-content:center">💳 Pilih paket</button>` : ""}
+        ${p.price > 0 ? `<button class="btn o" type="button" data-pay-open style="width:100%;justify-content:center">${iconSvg("payment")} Pilih paket</button>` : ""}
       </div>
     </article>`
   ).join("");
@@ -981,21 +992,21 @@ function pricingPage(): PageMeta {
     description: "Daftar paket Swink: Free hanya demo, XRV 7 layar dan XLV 10 layar.",
     activeNav: "/harga",
     body: `<section>
-  <span class="eyebrow">💎 Daftar Paket Swink</span>
+  <span class="eyebrow">${iconSvg("gem")} Daftar Paket Swink</span>
   <h1>Pilih panggung: <span class="grad-text">free, xrv, atau xlv</span>.</h1>
   <p class="sub">${subPriceSentence(now)}</p>
   <div class="plans-grid">${planCards}</div>
   ${qrisBlock(now)}
   <div class="actions" style="margin-top:26px">
-    <a class="btn" href="/daftar">🚀 Daftar akses awal</a>
-    <a class="btn o" href="/fitur">⚡ Cek status fitur</a>
+    <a class="btn" href="/daftar">${iconSvg("rocket")} Daftar akses awal</a>
+    <a class="btn o" href="/fitur">${iconSvg("bolt")} Cek status fitur</a>
   </div>
 </section>`
   };
 }
 
 function signupPage(): PageMeta {
-  const options = NICHES.map((n) => `<option value="${n.key}">${n.emoji} ${escapeHtml(n.name)}</option>`).join("");
+  const options = NICHES.map((n) => `<option value="${n.key}">${iconSvg(({dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"} as const)[n.key])} ${escapeHtml(n.name)}</option>`).join("");
   return {
     path: "/daftar",
     title: "Daftar Akses Awal",
@@ -1003,7 +1014,7 @@ function signupPage(): PageMeta {
     activeNav: "/daftar",
     noindex: true,
     body: `<section id="mulai" class="center-sec">
-  <span class="eyebrow">🚀 Akses Awal Kreator</span>
+  <span class="eyebrow">${iconSvg("rocket")} Akses Awal Kreator</span>
   <h1>Jadi yang pertama <span class="grad-text">naik panggung</span>.</h1>
   <p class="sub">Masuk atau buat akun dengan Google. Pratinjau tidak membutuhkan akun; akun Free tidak dapat menerbitkan panggung.</p>
   <div class="form" id="frm">
@@ -1030,7 +1041,7 @@ function privacyPage(): PageMeta {
     description: "Kebijakan Privasi resmi Swink (swink.my.id): penggunaan data Google OAuth, cookie fungsional, kepatuhan UU PDP No. 27/2022, dan hak ekspor/hapus data.",
     activeNav: "/privasi",
     body: `<section class="prose" style="max-width:780px">
-  <span class="eyebrow">🔒 Privasi &amp; Data · Privacy Policy</span>
+  <span class="eyebrow">${iconSvg("lock")} Privasi &amp; Data · Privacy Policy</span>
   <h1>Kebijakan Privasi <span class="grad-text">Swink</span>.</h1>
   <p class="meta">Berlaku untuk seluruh layanan swink.my.id, swink-ai.my.id, dan swink-xrvlv.my.id · Efektif Desember 2026.</p>
 
@@ -1067,7 +1078,7 @@ function termsPage(): PageMeta {
     description: "Ketentuan Layanan resmi Swink (swink.my.id): kepemilikan konten, aturan slug & domain, konten yang dilarang, dan moderasi layanan.",
     activeNav: "/ketentuan",
     body: `<section class="prose" style="max-width:780px">
-  <span class="eyebrow">📜 Ketentuan Layanan · Terms of Service</span>
+  <span class="eyebrow">${iconSvg("book")} Ketentuan Layanan · Terms of Service</span>
   <h1>Aturan main di <span class="grad-text">Swink</span>.</h1>
   <p class="meta">Berlaku untuk seluruh pengguna swink.my.id, swink-ai.my.id, dan swink-xrvlv.my.id · Efektif Desember 2026.</p>
 
@@ -1104,7 +1115,7 @@ function reportPage(): PageMeta {
     activeNav: "/lapor",
     noindex: true,
     body: `<section class="center-sec">
-  <span class="eyebrow">🛡️ Keamanan &amp; Moderasi</span>
+  <span class="eyebrow">${iconSvg("shield")} Keamanan &amp; Moderasi</span>
   <h1>Laporkan halaman <span class="grad-text">bermasalah</span>.</h1>
   <p class="sub">Bantu jaga ekosistem Swink tetap aman dari phishing, penipuan, dan spam. Formulir ini saat ini mencatat laporan secara lokal hingga endpoint moderasi server aktif.</p>
   <div class="form" id="reportForm">
@@ -1164,7 +1175,7 @@ function guidePage(): PageMeta {
     description: "Panduan lengkap Swink: cara pakai, perbandingan Plan Type, Galeri Model, Galeri Elemen, Galeri Kotak Section, dan Routing Map jalur domain otomatis.",
     activeNav: "/panduan",
     body: `<section id="mulai" data-story-sec>
-  <span class="eyebrow">📚 Panduan Lengkap swink.my.id</span>
+  <span class="eyebrow">${iconSvg("book")} Panduan Lengkap swink.my.id</span>
   <h1>Semua komponen, paket, dan <span class="grad-text">jalur domain otomatis</span>.</h1>
   <p class="sub">Referensi cepat untuk memahami cara kerja Swink dari memilih panggung, menyusun kotak section, sampai halamanmu otomatis tayang tanpa campur tangan admin.</p>
   <div class="guide-grid">
@@ -1176,7 +1187,7 @@ function guidePage(): PageMeta {
 </section>
 
 <section id="plan-type" data-story-sec>
-  <span class="eyebrow">💎 Plan Type</span>
+  <span class="eyebrow">${iconSvg("gem")} Plan Type</span>
   <h2>Tiga tingkat panggung: <span class="grad-text">free, xrv, dan xlv</span>.</h2>
   <div class="plans-grid">${PLANS.map(
     (p) => `<article class="bento-card plan-card${p.featured ? " featured" : ""}" style="--c1:${p.c1};--c2:${p.c2}">
@@ -1189,12 +1200,12 @@ function guidePage(): PageMeta {
 </section>
 
 <section id="galeri-model" data-story-sec>
-  <span class="eyebrow">🎭 Galeri Model Panggung</span>
+  <span class="eyebrow">${iconSvg("layers")} Galeri Model Panggung</span>
   <h2>Lima model niche + <span class="grad-text">2 mode layar</span>.</h2>
   <p class="sub">Setiap model bisa dijalankan dalam Mode Layar Penuh (scroll-snap) atau Mode Ringkas (tidak full, minimalis).</p>
   <div class="bento-grid">${NICHES.map(
     (n) => `<article class="bento-card span-4" style="--c1:${n.c1};--c2:${n.c2}">
-      <div class="bento-head"><span class="bento-tag">${n.emoji} ${escapeHtml(n.shortName)}</span></div>
+      <div class="bento-head"><span class="bento-tag">${iconSvg(({dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"} as const)[n.key])} ${escapeHtml(n.shortName)}</span></div>
       <h3>${escapeHtml(n.name)}</h3>
       <p>${escapeHtml(n.description)}</p>
       <div class="actions" style="margin-top:auto">
@@ -1206,7 +1217,7 @@ function guidePage(): PageMeta {
 </section>
 
 <section id="galeri-elemen" data-story-sec>
-  <span class="eyebrow">🧩 Galeri Elemen &amp; 10 Blok Baku</span>
+  <span class="eyebrow">${iconSvg("layers")} Galeri Elemen &amp; 10 Blok Baku</span>
   <h2>Elemen siap pakai yang bisa dipasang di panggungmu.</h2>
   <p class="sub">Selain 10 blok utama di bawah, Layar 1 juga mendukung Baris Ikon Sosial (IG, TT, YT, X, SP, GH), Jadwal Tayang Tautan, Impor Linktree, QR Code SVG, dan Ekspor JSON v1.</p>
   <div class="bento-grid">${blocks
@@ -1220,7 +1231,7 @@ function guidePage(): PageMeta {
 </section>
 
 <section id="galeri-kotak" data-story-sec>
-  <span class="eyebrow">🧱 Galeri Kotak Section &amp; Pembungkus</span>
+  <span class="eyebrow">${iconSvg("layers")} Galeri Kotak Section &amp; Pembungkus</span>
   <h2>6 Preset Tata Letak + <span class="grad-text">5 Gaya Pembungkus</span>.</h2>
   <p class="sub">Pilih pembungkus <b>Kosong (Tanpa Kotak)</b>, <b>Solid Matte (Tanpa Glass)</b>, <b>Kaca Halus</b>, <b>Kaca Neon Glow</b>, atau <b>Garis Putus Minimal</b> di Studio.</p>
   <div class="bento-grid">${sectionPresets
@@ -1234,7 +1245,7 @@ function guidePage(): PageMeta {
 </section>
 
 <section id="routing-map" data-story-sec>
-  <span class="eyebrow">🗺️ Routing Map &amp; Jalur Domain Otomatis</span>
+  <span class="eyebrow">${iconSvg("globe")} Routing Map &amp; Jalur Domain Otomatis</span>
   <h2>Dua jalur domain, <span class="grad-text">aktif otomatis tanpa campur tangan admin</span>.</h2>
   <p class="sub">Sama seperti Linktree: begitu pengguna menyimpan &amp; menerbitkan halaman di Studio, sistem langsung memvalidasi skema dan menayangkan halaman di server tepi dalam hitungan detik.</p>
   <div class="bento-grid">
@@ -1265,7 +1276,7 @@ function guidePage(): PageMeta {
 </section>
 
 <section id="hosting-gratis" data-story-sec>
-  <span class="eyebrow">🌐 Domain &amp; Hosting Gratis · Arsitektur Nyata</span>
+  <span class="eyebrow">${iconSvg("globe")} Domain &amp; Hosting Gratis · Arsitektur Nyata</span>
   <h2>Cara dapat <span class="grad-text">domain &amp; hosting gratis</span> + alur fluktuasi sistem.</h2>
   <p class="sub">Setiap landing page terbit pada paket aktif mendapatkan hosting tepi global plus dua alamat publik. Pilih skenario di bawah untuk menyimulasikan alur &amp; fluktuasi arsitektur nyatanya.</p>
 
@@ -1332,7 +1343,7 @@ function dashboardPage(): PageMeta {
     activeNav: "/dashboard",
     noindex: true,
     body: `<section id="dashboardRoot">
-  <span class="eyebrow">📊 Dashboard Kreator Real-Time</span>
+  <span class="eyebrow">${iconSvg("sliders")} Dashboard Kreator Real-Time</span>
   <h1>Kelola panggung &amp; <span class="grad-text">domainmu</span>.</h1>
   <div class="bento-card" id="dashAuthCard" style="--c1:#22d3ee;--c2:#8b5cf6;margin-bottom:24px">
     <div class="bento-head"><span class="bento-tag" id="dashPlanBadge">Memuat sesi...</span><span class="st" id="dashBillingMode">Mode Billing</span></div>
@@ -1340,6 +1351,7 @@ function dashboardPage(): PageMeta {
     <div class="act-bar" style="margin-top:8px">
       <a class="btn" href="/auth/google" id="dashLoginBtn" hidden>${iconSvg("rocket")}<span>Login Google</span></a>
       <a class="btn" href="/studio" id="dashStudioBtn" hidden>${iconSvg("sliders")}<span>Buka Studio</span></a>
+      <a class="btn o" href="/dev/" id="dashDevBtn" hidden>${iconSvg("sliders")}<span>Panel Developer</span></a>
       <button type="button" class="act-btn btn-cancel" id="dashLogoutBtn" hidden>${iconSvg("close")}<span>Keluar</span></button>
     </div>
   </div>
@@ -1348,6 +1360,13 @@ function dashboardPage(): PageMeta {
     <article class="bento-card span-12" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <div class="bento-head"><span class="bento-tag">Panggung Terbit &amp; Analitik 7 Hari</span></div>
       <div id="dashPagesList" style="display:grid;gap:10px"></div>
+      <p class="note" id="dashPageStatus" role="status"></p>
+    </article>
+
+    <article class="bento-card span-12" id="dashDraftsPanel" hidden style="--c1:#8b5cf6;--c2:#22d3ee">
+      <div class="bento-head"><span class="bento-tag">Draf privat (belum terbit)</span></div>
+      <div id="dashDraftsList" style="display:grid;gap:10px"></div>
+      <p class="note" id="dashDraftsStatus" role="status"></p>
     </article>
 
     <article class="bento-card span-6" style="--c1:#10b981;--c2:#22d3ee">
@@ -1364,12 +1383,12 @@ function dashboardPage(): PageMeta {
     </article>
 
     <article class="bento-card span-6" style="--c1:#f59e0b;--c2:#ec4899">
-      <div class="bento-head"><span class="bento-tag">Upgrade Paket &amp; Billing</span><span class="st ok" id="billBadge">Sandbox</span></div>
+      <div class="bento-head"><span class="bento-tag">Upgrade Paket &amp; Billing</span><span class="st" id="billBadge">Memeriksa</span></div>
       <h3>Aktifkan swink.xrv atau swink.xlv</h3>
-      <p id="billDesc" style="margin:0">Mode Sandbox aktif untuk uji coba alur upgrade real-time di database sebelum payment gateway live diaktifkan.</p>
+      <p id="billDesc" style="margin:0">Memeriksa ketersediaan pembayaran. Demo tetap tersedia tanpa transaksi.</p>
       <div class="act-bar">
-        <button type="button" class="btn" data-upgrade="xrv">Upgrade ke swink.xrv (2/5 Zero-Coding)</button>
-        <button type="button" class="btn o" data-upgrade="xlv">Upgrade ke swink.xlv (5/5 Penuh)</button>
+        <button type="button" class="btn" data-upgrade="xrv" disabled>Upgrade ke swink.xrv (2/5 Zero-Coding)</button>
+        <button type="button" class="btn o" data-upgrade="xlv" disabled>Upgrade ke swink.xlv (5/5 Penuh)</button>
         <a class="act-btn btn-cancel" href="/studio">Lihat demo gratis</a>
       </div>
       <div class="note" id="billResult" style="margin:0"></div>

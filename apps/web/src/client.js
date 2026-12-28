@@ -5,54 +5,103 @@
   const esc = (s) =>
     String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  // Sidebar toggle + Phone hardware Back button (popstate) & Web Back button synchronization
+  // Responsive sidebar: desktop remains non-modal; mobile gets a real focus-contained drawer.
   const sbToggle = document.getElementById("sbToggle");
   const sbClose = document.getElementById("sbClose");
   const sbBg = document.getElementById("sbBg");
-  const isDesktop = () => matchMedia("(min-width: 980px)").matches;
-  let drawerHistoryPushed = false;
-
-  const setDrawer = (open, fromPop = false) => {
-    if (isDesktop()) {
-      document.body.classList.toggle("sb-collapsed", !open);
-    } else {
-      const wasOpen = document.body.classList.contains("sb-open");
-      document.body.classList.toggle("sb-open", open);
-      if (open && !wasOpen && !fromPop) {
-        history.pushState({ swinkDrawer: true }, "");
-        drawerHistoryPushed = true;
-      } else if (!open && wasOpen && drawerHistoryPushed && !fromPop) {
-        drawerHistoryPushed = false;
-        history.back();
-      }
-    }
-    if (sbToggle) sbToggle.setAttribute("aria-expanded", String(open));
+  const sidebar = document.getElementById("sidebar");
+  const desktopQuery = matchMedia("(min-width: 980px)");
+  const isDesktop = () => desktopQuery.matches;
+  const drawerOpen = () => !isDesktop() && document.body.classList.contains("sb-open");
+  const focusable = () => Array.from(sidebar?.querySelectorAll("a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex='-1'])") || []).filter(el=>!el.hidden);
+  const drawerState = () => history.state?.swinkDrawer === true;
+  const stripDrawerState = () => {
+    if(!drawerState())return;
+    const state={...(history.state || {})};delete state.swinkDrawer;history.replaceState(state,"");
   };
-  if (sbToggle) {
-    sbToggle.addEventListener("click", () => {
-      if (isDesktop()) setDrawer(document.body.classList.contains("sb-collapsed"));
-      else setDrawer(!document.body.classList.contains("sb-open"));
-    });
-  }
-  if (sbClose) sbClose.addEventListener("click", () => setDrawer(false));
-  if (sbBg) sbBg.addEventListener("click", () => setDrawer(false));
-  document.querySelectorAll(".sidebar a").forEach((link) => link.addEventListener("click", () => {
-    if (!isDesktop()) setDrawer(false);
-  }));
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && !isDesktop()) setDrawer(false); });
-  addEventListener("popstate", () => {
-    if (!isDesktop() && document.body.classList.contains("sb-open")) {
-      drawerHistoryPushed = false;
-      setDrawer(false, true);
+  let desktopCollapsed=false, historyClosing=false;
+  const syncDrawerA11y=()=>{
+    const modal=drawerOpen(), visible=isDesktop()?!desktopCollapsed:modal;
+    if(sidebar){
+      sidebar.inert=!visible;
+      sidebar.setAttribute("aria-hidden",String(!visible));
+      if(modal){sidebar.setAttribute("role","dialog");sidebar.setAttribute("aria-modal","true");}
+      else{sidebar.removeAttribute("role");sidebar.removeAttribute("aria-modal");}
+    }
+    for(const el of document.querySelectorAll(".top-bar,.content,#cookieBanner"))el.inert=modal;
+    sbToggle?.setAttribute("aria-expanded",String(visible));
+    sbToggle?.setAttribute("aria-label",visible?"Tutup menu navigasi":"Buka menu navigasi");
+  };
+  const setDrawer=(open,reason="user")=>{
+    if(isDesktop()){
+      desktopCollapsed=!open;document.body.classList.toggle("sb-collapsed",!open);
+      syncDrawerA11y();
+      if(reason==="user")(open?sbClose:sbToggle)?.focus();
+      return;
+    }
+    const previous=drawerOpen();
+    if(open===previous)return;
+    if(open){
+      if(reason==="user"&&!drawerState()){history.pushState({...(history.state||{}),swinkDrawer:true},"");}
+      document.body.classList.add("sb-open");
+      syncDrawerA11y();sbClose?.focus();
+    }else{
+      document.body.classList.remove("sb-open");syncDrawerA11y();
+      if(reason!=="navigation")sbToggle?.focus();
+      if(reason==="user"&&drawerState()){historyClosing=true;history.back();}
+      else if(reason==="navigation")stripDrawerState();
+    }
+  };
+  sbToggle?.addEventListener("click",()=>{if(historyClosing)return;setDrawer(isDesktop()?desktopCollapsed:!drawerOpen());});
+  sbClose?.addEventListener("click",()=>setDrawer(false));
+  sbBg?.addEventListener("click",()=>setDrawer(false));
+  sidebar?.addEventListener("click",e=>{
+    const link=e.target.closest("a[href]");
+    if(link&&!isDesktop()&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0){
+      // Replace only the synthetic drawer entry, not the original page, so Back
+      // returns from the destination to the previous page in one press.
+      if(drawerState()&&link.target!=="_blank"&&link.origin===location.origin){e.preventDefault();setDrawer(false,"navigation");location.replace(link.href);}
+      else setDrawer(false,"navigation");
     }
   });
+  addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&drawerOpen()){e.preventDefault();setDrawer(false);return;}
+    if(e.key==="Tab"&&drawerOpen()){
+      const list=focusable(),first=list[0],last=list[list.length-1];
+      if(!first)return;
+      if(e.shiftKey&&(document.activeElement===first||!sidebar.contains(document.activeElement))){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&(document.activeElement===last||!sidebar.contains(document.activeElement))){e.preventDefault();first.focus();}
+    }
+  });
+  addEventListener("popstate",()=>{
+    historyClosing=false;
+    if(!isDesktop())setDrawer(drawerState(),"popstate");
+    else stripDrawerState();
+  });
+  const onResize=()=>{
+    if(isDesktop()){
+      document.body.classList.remove("sb-open");stripDrawerState();
+      document.body.classList.toggle("sb-collapsed",desktopCollapsed);
+    }else{
+      document.body.classList.remove("sb-collapsed");
+      // Crossing a breakpoint does not leave a pseudo-history entry or an invisible active modal.
+      document.body.classList.remove("sb-open");stripDrawerState();
+      if(sidebar?.contains(document.activeElement))sbToggle?.focus();
+    }
+    syncDrawerA11y();
+  };
+  desktopQuery.addEventListener?.("change",onResize);
+  if(!desktopQuery.addEventListener)desktopQuery.addListener?.(onResize);
+  syncDrawerA11y();
+  if(!isDesktop()&&drawerState())setDrawer(true,"popstate");
 
   // Web Back buttons synced with browser/phone history (defaults to "/" Beranda if no in-app history)
   document.addEventListener("click", (e) => {
     const backBtn = e.target.closest("[data-web-back]");
     if (backBtn) {
       e.preventDefault();
-      const sameOriginRef = document.referrer && document.referrer.startsWith(location.origin);
+      if(drawerOpen()){setDrawer(false);return;}
+      let sameOriginRef=false;try{sameOriginRef=!!document.referrer&&new URL(document.referrer).origin===location.origin;}catch{}
       if (sameOriginRef && history.length > 1) history.back();
       else location.href = "/";
       return;
@@ -68,13 +117,15 @@
     }
   });
 
+  const uiIcon=(path)=>`<svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${path}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const uiIcons={check:"M5 12l4 4 10-10",upload:"M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5",download:"M12 4v12m-5-5 5 5 5-5M4 16v4h16v-4",image:"M3 4h18v16H3Zm3 13 5-5 4 4 3-2M15 8h.01",chevron:"m9 6 6 6-6 6",grip:"M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01",lock:"M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5Zm7 4v2",bolt:"M13 3 5 14h6l-1 7 9-12h-7Z",phone:"M7 3h10v18H7Zm3 15h4",play:"m9 5 12 7-12 7Z"};
   // Theme toggle (dark default -> light)
   const themeBtn = document.getElementById("themeBtn");
   const applyTheme = (mode) => {
     if (mode === "light") root.setAttribute("data-theme", "light");
     else root.removeAttribute("data-theme");
     if (themeBtn) {
-      themeBtn.textContent = "🌗 Tema: " + (mode === "light" ? "Terang" : "Gelap (Stage)");
+      themeBtn.querySelector("span").textContent = "Tema: " + (mode === "light" ? "Terang" : "Gelap (Stage)");themeBtn.setAttribute("aria-pressed",String(mode==="light"));
     }
   };
   let themeMode = localStorage.getItem("swink_theme") || "dark";
@@ -97,7 +148,7 @@
   const savedLite = localStorage.getItem("swink_lite");
   const setLite = (v) => {
     root.classList.toggle("lite", v);
-    if (lt) lt.textContent = "⚡ Mode hemat: " + (v ? "Aktif" : "Mati");
+    if (lt) {lt.querySelector("span").textContent = "Mode hemat: " + (v ? "Aktif" : "Mati");lt.setAttribute("aria-pressed",String(Boolean(v)));}
   };
   setLite(savedLite === null ? lowEnd : savedLite === "1");
   if (lt) {
@@ -264,7 +315,7 @@
       } else if (a === "remind") {
         if (!b.dataset.o) b.dataset.o = b.textContent;
         const on = b.classList.toggle("on2");
-        b.textContent = on ? "✓ Pengingat aktif (demo)" : b.dataset.o;
+        b.textContent = on ? "Pengingat aktif (demo)" : b.dataset.o;
       } else if (a === "yf") {
         setActive(b.parentNode, b);
         el.querySelectorAll(".yv").forEach((r) => { r.hidden = !(v === "all" || r.dataset.c === v); });
@@ -762,7 +813,7 @@
       },
       yt: {
         badge: "Horizontal Video 16:9 Showcase",
-        row2: `<div class="h-scroll"><div class="m-card"><b>▶ 24 Jam Keliling Bandung</b><small>12:40 · 48 rb tayangan · Vlog</small></div><div class="m-card"><b>▶ Review Kamera Murah</b><small>09:15 · 31 rb tayangan · Review</small></div></div>`,
+        row2: `<div class="h-scroll"><div class="m-card"><b>${uiIcon(uiIcons.play)} 24 Jam Keliling Bandung</b><small>12:40 · 48 rb tayangan · Vlog</small></div><div class="m-card"><b>${uiIcon(uiIcons.play)} Review Kamera Murah</b><small>09:15 · 31 rb tayangan · Review</small></div></div>`,
         row3: `<div class="arch-flow"><span class="arch-node">Vlog</span>·<span class="arch-node">Review</span>·<span class="arch-node">Tutorial</span>·<span class="arch-node">Merch</span></div>`
       },
       sm: {
@@ -814,7 +865,7 @@
               <a class="pb" href="#studio" data-noop style="margin:0;padding:10px 14px;font-size:13px">${esc(c2.title)}</a>
               <a class="pb o" href="#studio" data-noop style="margin:0;padding:10px 14px;font-size:13px">${esc(c3.title)}</a>
             </div>
-            <div class="lp-trust"><span>⚡ Tanpa Coding</span><span>🔒 HTTPS Aktif</span><span>📱 Siap Mobile</span></div>
+            <div class="lp-trust"><span>${uiIcon(uiIcons.bolt)} Tanpa Coding</span><span>${uiIcon(uiIcons.lock)} HTTPS Aktif</span><span>${uiIcon(uiIcons.phone)} Siap Mobile</span></div>
           </div>`;
         }
         if (layout === "lp-pricing") {
@@ -911,7 +962,7 @@
         ${renderTile(c1, "m-accent t1", isPaid, "Utama")}
         ${renderTile(c2, "t2", isPaid)}
         ${renderTile(c3, "t3", isPaid)}
-        <div class="m-card t4"><div class="m-num">⚡</div><small>Ringan</small></div>
+        <div class="m-card t4"><div class="m-num">${uiIcon(uiIcons.bolt)}</div><small>Ringan</small></div>
         <div class="m-card t5"><b>${esc(fallbackTitle)}</b><small>${safeTiles.length} kotak aktif · rasio penuh 1 layar.</small></div>
       </div>`;
     };
@@ -930,7 +981,7 @@
           </div>`;
         case "media":
           return `<div class="m-gal">
-            <div class="vid" style="margin:0">▶</div>
+            <div class="vid" style="margin:0">${uiIcon(uiIcons.play)}</div>
             <div class="m-card"><b>${t}</b><small>Cuplikan karya terbaru berdurasi singkat untuk pengunjung baru.</small></div>
           </div>`;
         case "social":
@@ -1083,7 +1134,7 @@
                 <b style="font-size:11.5px;min-width:60px">${isXrv && editable ? "⠿ " : ""}Kotak ${ti + 1}</b>
                 <input type="text" data-scope="${scope}" data-t-title="${ti}" value="${esc(tile.title)}" maxlength="28" style="flex:1;min-width:84px"${editable ? "" : " disabled"} aria-label="Judul Kotak ${ti + 1}">
                 <input type="color" data-scope="${scope}" data-t-color="${ti}" value="${esc(tile.color)}"${editable ? "" : " disabled"} title="Warna teks Kotak ${ti + 1}">
-                <label class="tile-img-btn${isXrv && editable ? "" : " locked"}" title="${isXrv ? "Unggah gambar latar kotak" : "Gambar di dalam kotak butuh swink.xrv+"}">🖼️ ${tile.img ? "Ganti" : "Gambar"}${isXrv ? "" : " (xrv+)"}<input type="file" accept="image/*" hidden data-scope="${scope}" data-t-img="${ti}"${isXrv && editable ? "" : " disabled"}></label>
+                <label class="tile-img-btn${isXrv && editable ? "" : " locked"}" title="${isXrv ? "Unggah gambar latar kotak" : "Gambar di dalam kotak butuh swink.xrv+"}">${uiIcon(uiIcons.image)} ${tile.img ? "Ganti" : "Gambar"}${isXrv ? "" : " (xrv+)"}<input type="file" accept="image/*" hidden data-scope="${scope}" data-t-img="${ti}"${isXrv && editable ? "" : " disabled"}></label>
                 ${editable && tiles.length > 1 ? `<button type="button" class="act-btn btn-del ico-only" data-scope="${scope}" data-t-del="${ti}" title="Hapus kotak" aria-label="Hapus kotak"><svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14l-1.1 12.2a2 2 0 0 1-2 1.8H8.1a2 2 0 0 1-2-1.8L5 7Z" fill="#f43f5e" fill-opacity=".28" stroke="#fb7185" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.5 7h17M9.2 7V5a1.8 1.8 0 0 1 1.8-1.8h2A1.8 1.8 0 0 1 14.8 5v2M10 11.5v5M14 11.5v5" stroke="#fda4af" stroke-width="1.8" stroke-linecap="round"/></svg></button>` : ""}
               </div>
               <input type="text" data-scope="${scope}" data-t-desc="${ti}" value="${esc(tile.desc)}" maxlength="90"${editable ? "" : " disabled"} placeholder="Markdown: **tebal**, *miring*, \`kode\`" aria-label="Teks Kotak ${ti + 1}">
@@ -1120,7 +1171,7 @@
           const unlocked = idx < meta.customCount;
           const reqLabel = idx < 3 ? "xrv+" : "xlv";
           return `<details class="slot-card${unlocked ? "" : " locked-slot"}">
-            <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Layar ${slideNo} · Custom #${idx + 1} (${c.tiles.length} kotak) <span class="lock-tag${unlocked ? " open" : ""}">${unlocked ? "edit kotak" : reqLabel}</span></b><button type="button" class="slot-jump" data-jump="${slideNo - 1}">${unlocked ? "Lihat" : "Terkunci"}</button></summary>
+            <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${uiIcon(uiIcons.chevron)} Layar ${slideNo} · Custom #${idx + 1} (${c.tiles.length} kotak) <span class="lock-tag${unlocked ? " open" : ""}">${unlocked ? "edit kotak" : reqLabel}</span></b><button type="button" class="slot-jump" data-jump="${slideNo - 1}">${unlocked ? "Lihat" : "Terkunci"}</button></summary>
             <div class="row2" style="margin-top:6px">
               <select data-c-preset="${idx}"${unlocked ? "" : " disabled"} aria-label="Preset Layar ${slideNo}">${customPresetOpts(c.preset, isXrv, isXlv)}</select>
               <input type="text" data-c-title="${idx}" value="${esc(c.title)}" maxlength="36"${unlocked ? "" : " disabled"} aria-label="Judul Layar ${slideNo}">
@@ -1134,7 +1185,7 @@
       const footerSlideIdx = isXrv ? meta.max - 1 : 2;
       $("secList").innerHTML = `
         <details class="slot-card">
-          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Layar 1 · Profil, Ikon Sosial &amp; Jadwal Tautan <span class="lock-tag open">permanen</span></b><button type="button" class="slot-jump" data-jump="0">Lihat</button></summary>
+          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${uiIcon(uiIcons.chevron)} Layar 1 · Profil, Ikon Sosial &amp; Jadwal Tautan <span class="lock-tag open">permanen</span></b><button type="button" class="slot-jump" data-jump="0">Lihat</button></summary>
           <div class="tile-grid" style="margin-top:6px">
             ${st.s1Links
               .map(
@@ -1162,7 +1213,7 @@
           </div>
         </details>
         <details class="slot-card" open>
-          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Layar 2 · Body Bento &amp; Kanvas (${st.s2Tiles.length} kotak) <span class="lock-tag open">permanen · 5 opsi</span></b><button type="button" class="slot-jump" data-jump="1">Lihat</button></summary>
+          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${uiIcon(uiIcons.chevron)} Layar 2 · Body Bento &amp; Kanvas (${st.s2Tiles.length} kotak) <span class="lock-tag open">permanen · 5 opsi</span></b><button type="button" class="slot-jump" data-jump="1">Lihat</button></summary>
           <div class="row2" style="margin-top:6px">
             <select data-bind="s2Layout" aria-label="Layout Section 2">${customPresetOpts(st.s2Layout, isXrv, isXlv)}</select>
             <input type="text" data-bind="s2Title" value="${esc(st.s2Title)}" maxlength="36" aria-label="Judul Section 2">
@@ -1172,7 +1223,7 @@
           ${renderTileEditor("s2", st.s2Tiles, isXrv, true)}
         </details>
         <details class="slot-card">
-          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>▸ Layar 3 · Projects / Ekspresi Niche (${st.s3Tiles.length} kotak) <span class="lock-tag open">edit kotak</span></b><button type="button" class="slot-jump" data-jump="2">Lihat</button></summary>
+          <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${uiIcon(uiIcons.chevron)} Layar 3 · Projects / Ekspresi Niche (${st.s3Tiles.length} kotak) <span class="lock-tag open">edit kotak</span></b><button type="button" class="slot-jump" data-jump="2">Lihat</button></summary>
           <div class="row2" style="margin-top:6px">
             <select data-bind="s3Style" aria-label="Layout Section 3">${customPresetOpts(st.s3Style, isXrv, isXlv)}</select>
             <input type="text" data-bind="s3Title" value="${esc(st.s3Title)}" maxlength="36" aria-label="Judul Section 3">
@@ -2006,6 +2057,118 @@
       },seo:{indexable:Boolean(st.seo.indexable),metaDescription:(st.seo.desc.trim()||$("sb").value.trim()).slice(0,155)},blocks};
     };
 
+    // Private draft persistence uses the same canonical PageDocument as publication.
+    // Never overwrite a newer server revision; an explicit load is required.
+    let draftEnabled=false,draftBusy=false;
+    const draftRevisions=new Map();
+    const draftSlug=()=>String($("su").value||"").trim().toLowerCase();
+    const validDraftSlug=s=>/^[a-z0-9-]{3,24}$/.test(s)&&!RES.has(s);
+    const draftError=(data,status)=>({
+      draft_conflict_slug_or_limit:"Draf berubah, alamat dipakai, atau batas draf tercapai. Muat ulang draf dari server sebelum mencoba lagi.",
+      draft_conflict_or_not_found:"Draf telah berubah atau dihapus. Muat versi terbaru.",
+      invalid_media_owner_or_scope:"Media pada halaman bukan milik akun/draf ini atau belum siap.",
+      draft_too_large:"Draf melebihi batas 64 KB.",
+      plan_required:"Paket berbayar aktif dibutuhkan.",
+      plan_limit_exceeded:"Konten melebihi batas paket aktif.",
+      invalid_page_doc:"Lengkapi dan periksa konten, termasuk tautan dan media sebelum menyimpan.",
+      drafts_disabled:"Penyimpanan draf belum aktif.",
+      reserved_slug:"Alamat ini tidak tersedia.",
+      draft_not_found:"Draf belum ditemukan."
+    }[data?.error]||"Permintaan draf gagal ("+status+").");
+    const draftRefreshControls=()=>{$("draftDeleteBtn").disabled=!draftRevisions.has(draftSlug());};
+    const imageForDraft=id=>id?"/api/drafts/_image?key="+encodeURIComponent(id):"";
+    const stableJSON=value=>JSON.stringify(value,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+    // Restore only the current Studio format. Unknown blocks are never discarded.
+    // Verify exact canonical reserialization before committing editor state.
+    const hydrateDraft=(doc,slug)=>{
+      const count=PLAN_META[st.plan].customCount;
+      if(!doc||doc.version!==1||!NICHE_LINKS[doc.niche]||!Array.isArray(doc.blocks)||doc.blocks.length!==4+count)
+        throw new Error("Format draf ini tidak cocok dengan paket/versi Studio aktif. Draf aman di server.");
+      const blocks=doc.blocks,links=blocks[0],story=blocks[1],niche=blocks[2],footer=blocks.at(-1);
+      if(links.id!=="links-main"||links.type!=="links"||story.id!=="story"||story.type!=="section"||niche.id!=="niche"||niche.type!=="section"||footer.id!=="footer"||footer.type!=="section")
+        throw new Error("Struktur draf belum didukung editor ini; tidak ada perubahan disimpan.");
+      const ids=["sk","sn","su","sb","sbg","sfont","sglass","sradius","linkLayout","studioVideo","videoAutoplay","videoSlot","photoSlot","seoIndex","seoDesc","djTitle","djVariant","unitName","unitLocation","unitPrice","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"];
+      const controls=ids.map(id=>[$(id),$(id).value,$(id).checked]);
+      const before={...st}; // original mutable nested objects are not modified until verification
+      const border=(target,style)=>{if(style?.border)st.borders[target]={...style.border};};
+      const tiles=(items)=>items.map((it,i)=>({title:it.title,desc:it.desc||"",assetId:it.assetId||"",img:imageForDraft(it.assetId),color:i===0?"#ffffff":"#5eead4",col:i===0?4:2,row:i===0?2:1}));
+      const record=(assetId,kind,title)=>({assetId,kind,preview:kind==="tile"||kind==="logo"?imageForDraft(assetId):"",file:{name:title||assetId.split("/").at(-1),size:0}});
+      try{
+        $("sk").value=doc.niche;$("sn").value=doc.profile.name;$("su").value=slug;$("sb").value=doc.profile.bio||"";
+        st.aKey=doc.profile.avatarAssetId||"";st.cKey=doc.profile.coverAssetId||"";st.bgKey=doc.theme.backgroundAssetId||"";
+        st.a=imageForDraft(st.aKey);st.c=imageForDraft(st.cKey);st.bgImg=imageForDraft(st.bgKey);
+        st.aPos={x:50,y:50};st.cPos={x:50,y:50};st.aZoom=1;st.cZoom=1;
+        st.template=doc.theme.template||"";st.surface=doc.theme.surface||"";st.accent=doc.theme.accent||"";
+        $("sbg").value=doc.theme.canvas||"none";$("sfont").value=doc.theme.font||"system";
+        $("sglass").value=links.style?.glass===false?"none":"soft";
+        st.socials={...(doc.profile.socials||{})};st.seo={indexable:!!doc.seo?.indexable,desc:doc.seo?.metaDescription||""};
+        $("seoIndex").checked=st.seo.indexable;$("seoDesc").value=st.seo.desc;
+        st.borders={};border("links",links.style);st.linkLayout=links.layout||"list";$("linkLayout").value=st.linkLayout;
+        st.s1Links=links.items.map((it,i)=>{border("link-"+i,it.style);return {label:it.label,url:it.url,from:it.showFrom?.slice(0,10)||"",until:it.showUntil?.slice(0,10)||""};});
+        st.s2Title=story.title;st.s2Layout=story.layout==="list"?"cards":"bento";st.s2Tiles=tiles(story.items);border("s2",story.style);
+        st.s3Title=niche.title;st.s3Style=niche.layout==="list"?"cards":"bento";st.s3Tiles=tiles(niche.items);border("s3",niche.style);
+        st.s6Title=footer.title;st.s6Footer=footer.layout==="grid"?"pro-split":"basic-cta";border("footer",footer.style);
+        st.customs=before.customs.map(c=>({...c,tiles:c.tiles.map(t=>({...t,img:"",assetId:""}))}));
+        st.video="";st.gallery=[];st.nicheFiles=[];st.djLogo=null;st.units=[];st.unitPhotos=[];st.gigs=[];st.durations=[];
+        st.videoSlot=0;st.photoSlot=1;st.autoplay=true;
+        $("djTitle").value="Showcase DJ";$("djVariant").value="vinyl";
+        for(const id of ["unitName","unitLocation","unitPrice","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";
+        for(let i=0;i<count;i++){
+          const b=blocks[i+3],c=st.customs[i];border("c"+i,b.style);
+          if(b.id==="custom-"+i&&b.type==="section"){c.title=b.title;c.preset=b.layout==="list"?"cards":"bento";c.tiles=tiles(b.items);}
+          else if(b.id==="landing-"+i&&b.type==="landing"){c.title=b.title;c.preset=b.variant;c.tiles=tiles(b.items);}
+          else if(b.id==="video-main"&&b.type==="video"){st.video=b.url;st.videoSlot=i;st.autoplay=!!b.autoplay;c.title=b.title;}
+          else if(b.id==="photos-main"&&b.type==="photos"){st.photoSlot=i;st.gallery=b.items.map(x=>({...x,preview:imageForDraft(x.assetId)}));}
+          else if(b.id==="dj-showcase"&&b.type==="dj-showcase"&&i===0){$("djTitle").value=b.title;$("djVariant").value=b.variant;
+            if(b.logoAssetId)st.djLogo=record(b.logoAssetId,"logo");
+            for(const item of b.items)for(const kind of ["audio","video","pdf"])if(item[kind+"AssetId"])st.nicheFiles.push(record(item[kind+"AssetId"],kind,item.title));}
+          else if(b.id==="gig-schedule"&&b.type==="gig-schedule"&&i===1)st.gigs=b.items.map(x=>({...x}));
+          else if(b.id==="apartment-catalog"&&b.type==="apartment-catalog"&&i===0)st.units=b.units.map(({photoAssetIds,...u})=>({...u,photos:(photoAssetIds||[]).map(k=>record(k,"tile"))}));
+          else if(b.id==="media-main"&&b.type==="media"&&i===2)st.nicheFiles=b.items.map(x=>record(x.assetId,x.kind,x.title));
+          else throw new Error("Ada blok yang belum bisa dipetakan Studio. Draf tetap aman; tidak ada konten dibuang.");
+        }
+        $("studioVideo").value=st.video;$("videoAutoplay").checked=st.autoplay;$("videoSlot").value=String(st.videoSlot);$("photoSlot").value=String(st.photoSlot);
+        if(stableJSON(buildPageDocV1())!==stableJSON(doc))throw new Error("Draf tidak dapat dipulihkan tanpa mengubah isi. Draf tetap aman di server.");
+      }catch(error){Object.assign(st,before);for(const [el,value,checked] of controls){el.value=value;el.checked=checked;}throw error;}
+      updateTemplatePicker();renderSecControls();renderStudio();updateGallery();updateNicheMedia();
+    };
+    const draftAction=async(fn)=>{
+      if(!draftEnabled||draftBusy||!requireEditor())return;
+      const slug=draftSlug();
+      if(!validDraftSlug(slug)){$("draftStatus").textContent="Gunakan alamat 3–24 huruf kecil, angka, atau tanda hubung.";return;}
+      if(uploadPending){$("draftStatus").textContent="Tunggu penyiapan media selesai.";return;}
+      draftBusy=true;$("studioEditor").inert=true;
+      try{await fn(slug);}catch(e){$("draftStatus").textContent=e instanceof Error?e.message:"Server draf tidak tersedia.";}
+      finally{draftBusy=false;if(canEdit())$("studioEditor").inert=false;draftRefreshControls();}
+    };
+    const fetchDraft=async(path,options={})=>{const response=await fetch(path,{credentials:"include",cache:"no-store",...options});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(draftError(data,response.status));return data;};
+    const loadDraft=slug=>draftAction(async()=>{
+      $("draftStatus").textContent="Memuat draf privat...";
+      const data=await fetchDraft("/api/drafts/"+encodeURIComponent(slug));if(!canEdit())return;
+      hydrateDraft(data.doc,slug);draftRevisions.set(slug,data.revision);$("draftStatus").textContent="Draf dimuat. Belum diterbitkan.";
+    });
+    $("draftSaveBtn").addEventListener("click",()=>draftAction(async slug=>{
+      // Validate basic schema-compatible fields before initiating private uploads.
+      if(st.s1Links.some(l=>!httpsUrl(l.url)))throw new Error("Lengkapi tautan HTTPS terlebih dahulu.");
+      $("draftStatus").textContent="Memeriksa alamat dan menyiapkan media privat...";
+      const available=await fetchDraft("/api/slugs/"+encodeURIComponent(slug)+"/availability");
+      if(!available.available)throw new Error("Alamat ini sudah dipakai. Gunakan alamat lain.");
+      if(!canEdit())return;
+      await uploadMissingMedia(slug);
+      if(!canEdit())return;
+      const data=await fetchDraft("/api/drafts/"+encodeURIComponent(slug),{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({doc:buildPageDocV1(),revision:draftRevisions.get(slug)||null})});
+      if(!canEdit())return;
+      draftRevisions.set(slug,data.revision);$("draftStatus").textContent="Draf privat tersimpan. Tidak ada halaman diterbitkan.";
+    }));
+    $("draftLoadBtn").addEventListener("click",()=>{if(!confirm("Muat draf dan ganti isi editor yang belum tersimpan?"))return;loadDraft(draftSlug());});
+    $("draftDeleteBtn").addEventListener("click",()=>{if(!confirm("Hapus draf server ini? Halaman terbit dan file media tidak dihapus."))return;draftAction(async slug=>{
+      const revision=draftRevisions.get(slug);if(!revision)throw new Error("Muat draf terlebih dahulu.");
+      await fetchDraft("/api/drafts/"+encodeURIComponent(slug)+"?revision="+encodeURIComponent(revision),{method:"DELETE"});
+      draftRevisions.delete(slug);$("draftStatus").textContent="Draf server dihapus. Halaman terbit tidak berubah.";
+    });});
+    $("slugCheckBtn").addEventListener("click",()=>draftAction(async slug=>{const data=await fetchDraft("/api/slugs/"+encodeURIComponent(slug)+"/availability");$("draftStatus").textContent=data.available?"Alamat tersedia saat ini; belum dipesan.":"Alamat ini tidak tersedia.";}));
+    $("su").addEventListener("input",draftRefreshControls);
+
     // The public demo never fetches a session; only explicit "Masuk Studio" does.
     $("studioEnterBtn").addEventListener("click", async () => {
       $("studioEnterBtn").disabled = true;
@@ -2031,6 +2194,9 @@
         paidExpiry=expiry; st.plan = plan; authorized = true;
         streamEnabled=false;
         try{const capabilities=await fetch("/api/media/capabilities",{credentials:"include",cache:"no-store"});if(capabilities.ok)streamEnabled=(await capabilities.json()).streamEnabled===true;}catch{}
+        draftEnabled=false;draftRevisions.clear();$("draftPanel").hidden=true;
+        try{const response=await fetch("/api/drafts/_capabilities",{credentials:"include",cache:"no-store"});if(response.ok)draftEnabled=(await response.json()).enabled===true;}catch{}
+        $("draftPanel").hidden=!draftEnabled;
         clearTimeout(expiryTimer);
         const checkExpiry = () => {
           if(Date.now()<paidExpiry) {
@@ -2045,12 +2211,15 @@
         $("studioEnterBtn").hidden = true; $("studioDemoBtn").hidden = false;
         $("authStatus").textContent = `Paket swink.${plan} aktif. Studio siap digunakan.`;
         syncPlanLocks(); updateTemplatePicker(); updateNicheMedia(); renderSecControls(); renderStudio(); showWizardStep(wizardStep); updateGallery();
+        const opening=qs.get("draft");
+        if(draftEnabled&&opening&&validDraftSlug(opening)){ $("su").value=opening;await loadDraft(opening); }
       } catch {
         $("authStatus").textContent = "Akun belum dapat diverifikasi. Studio tetap terkunci.";
       } finally { $("studioEnterBtn").disabled = false; }
     });
     if ($("publishBtn")) {
       $("publishBtn").addEventListener("click", async () => {
+        if (draftBusy) return;
         if (!requireEditor() || wizardStep !== 5) return;
         if (uploadPending) { $("secMsg").textContent = "Tunggu proses unggah foto selesai."; return; }
         const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
@@ -2083,7 +2252,7 @@
             $("secMsg").textContent = `Gagal terbit (${res.status}): ${data.error || "backend API belum aktif di Render"}`;
             return;
           }
-          $("secMsg").innerHTML = `🎉 Aktif! <a href="https://swink.my.id/${esc(slug)}" target="_blank" rel="noopener" style="color:var(--aq);font-weight:700">https://swink.my.id/${esc(slug)}</a>`;
+          $("secMsg").innerHTML = `${uiIcon(uiIcons.check)} Aktif! <a href="https://swink.my.id/${esc(slug)}" target="_blank" rel="noopener" style="color:var(--aq);font-weight:700">https://swink.my.id/${esc(slug)}</a>`;
           const liveBanner = $("liveShareBanner");
           if (liveBanner) {
             const liveUrl = `https://swink.my.id/${slug}`;
@@ -2459,6 +2628,8 @@
       const panels = document.getElementById("dashPanels");
       const billMode = document.getElementById("dashBillingMode");
       const billBadge = document.getElementById("billBadge");
+      const billDesc = document.getElementById("billDesc");
+      dashRoot.querySelectorAll("[data-upgrade]").forEach(b=>b.disabled=true);
       try {
         const res = await fetch("/api/dashboard", { credentials: "include" });
         if (res.status === 401) {
@@ -2470,11 +2641,21 @@
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || "gagal memuat");
         const plan = data.plan || "free";
-        const mode = data.billing_mode === "live" ? "CHECKOUT" : "MANUAL REVIEW";
-        badge.textContent = `swink.${plan}`;
-        billMode.textContent = `Billing: ${mode}`;
-        if (billBadge) billBadge.textContent = `Mode ${mode}`;
-        userLine.innerHTML = `Masuk sebagai <b>${esc(data.user.email)}</b> · Paket aktif: <code>swink.${esc(plan)}</code>`;
+        const isDeveloper = data.role === "developer";
+        let paymentEnabled = false;
+        try {
+          const capability = await fetch("/api/billing/capabilities", {cache:"no-store"});
+          if (capability.ok) paymentEnabled = (await capability.json()).paymentEnabled === true;
+        } catch { /* fail closed */ }
+        const mode = paymentEnabled ? "CHECKOUT" : "BELUM AKTIF";
+        badge.textContent = isDeveloper ? "Developer · XLV permanen" : `swink.${plan}`;
+        const devButton = document.getElementById("dashDevBtn");
+        if (devButton) devButton.hidden = !isDeveloper;
+        billMode.textContent = isDeveloper ? "Akses operator · tanpa langganan" : `Billing: ${mode}`;
+        if (billBadge) billBadge.textContent = isDeveloper ? "Permanen" : mode;
+        if (billDesc) billDesc.textContent = isDeveloper ? "Developer mendapatkan fitur XLV permanen tanpa membeli paket." : paymentEnabled ? "Pilih paket. Pembayaran hanya mengaktifkan akses setelah review terverifikasi." : "Pembayaran belum tersedia. Kamu tetap bisa melihat demo dan informasi paket.";
+        dashRoot.querySelectorAll("[data-upgrade]").forEach(b=>b.disabled = isDeveloper || !paymentEnabled);
+        userLine.innerHTML = `Masuk sebagai <b>${esc(data.user.email)}</b> · Paket aktif: <code>swink.${esc(plan)}</code>${isDeveloper ? " · Developer (permanen)" : ""}`;
         studioBtn.hidden = false;
         studioBtn.querySelector("span").textContent = plan==="xrv"||plan==="xlv" ? "Buka Studio" : "Lihat demo (Free)";
         logoutBtn.hidden = false;
@@ -2488,7 +2669,7 @@
                 (p) => `<div class="metric-row" style="flex-wrap:wrap;gap:10px;padding:12px;border-radius:14px;border:1px solid var(--line)">
                   <div><b><a href="https://swink.my.id/${esc(p.slug)}" target="_blank" rel="noopener" style="color:var(--cyan)">swink.my.id/${esc(p.slug)}</a></b><small style="display:block;color:var(--mut)">Niche: ${esc(p.niche)} · ${Number(p.clicks7d || 0)} klik (7 hari) · ${Number(p.fansCount || 0)} fans</small></div>
                   <div class="act-bar" style="margin:0">
-                    <a class="act-btn" href="/api/fans/${esc(p.slug)}/export.csv">⬇ CSV Fans</a>
+                    <a class="act-btn" href="/api/fans/${esc(p.slug)}/export.csv">${uiIcon(uiIcons.download)} CSV Fans</a>
                     <button type="button" class="act-btn btn-del" data-del-slug="${esc(p.slug)}">Hapus</button>
                   </div>
                 </div>`
@@ -2496,6 +2677,22 @@
               .join("")
           : `<p class="note" style="margin:0">Belum ada panggung yang diterbitkan. ${plan==="xrv"||plan==="xlv"?'<a href="/studio">Buka Studio Editor</a>.':'<a href="/harga">Pilih paket aktif</a> untuk menerbitkan.'}</p>`;
 
+        const draftsPanel=document.getElementById("dashDraftsPanel"),draftList=document.getElementById("dashDraftsList"),draftStatus=document.getElementById("dashDraftsStatus");
+        if(draftsPanel&&draftList&&draftStatus){
+          draftsPanel.hidden=true;
+          if(plan==="xrv"||plan==="xlv"){
+            try{
+              const cap=await fetch("/api/drafts/_capabilities",{credentials:"include",cache:"no-store"});
+              if(cap.ok&&(await cap.json()).enabled===true){
+                draftsPanel.hidden=false;
+                const r=await fetch("/api/drafts",{credentials:"include",cache:"no-store"}),d=await r.json();
+                if(!r.ok||!d.ok)throw new Error("Draf belum tersedia.");
+                draftStatus.textContent="";
+                draftList.innerHTML=d.drafts.length?d.drafts.map(x=>`<div class="metric-row"><b>${esc(x.slug)} <small>(${esc(x.niche)})</small></b><div class="act-bar"><a class="act-btn" href="/studio?draft=${encodeURIComponent(x.slug)}">Muat di Studio</a><button type="button" class="act-btn btn-del" data-draft-delete="${esc(x.slug)}" data-draft-revision="${esc(x.revision)}">Hapus draf</button></div></div>`).join(""):"<p class='note'>Belum ada draf tersimpan.</p>";
+              }
+            }catch{draftStatus.textContent="Draf privat belum dapat dimuat.";}
+          }
+        }
         const dList = document.getElementById("dashDomainsList");
         const doms = data.domains || [];
         dList.innerHTML = doms
@@ -2514,12 +2711,29 @@
       location.reload();
     });
 
+    document.getElementById("dashDraftsList")?.addEventListener("click",async e=>{
+      const b=e.target.closest("[data-draft-delete]");if(!b||!confirm("Hapus draf privat? Halaman terbit tidak dihapus."))return;
+      b.disabled=true;const status=document.getElementById("dashDraftsStatus");
+      try{const r=await fetch("/api/drafts/"+encodeURIComponent(b.dataset.draftDelete)+"?revision="+encodeURIComponent(b.dataset.draftRevision),{method:"DELETE",credentials:"include"});
+      if(r.ok)await loadDashboard();else status.textContent="Draf berubah atau tidak dapat dihapus. Muat ulang dashboard.";}catch{status.textContent="Server draf belum terhubung.";}finally{b.disabled=false;}
+    });
     document.getElementById("dashPagesList")?.addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-del-slug]");
       if (!btn) return;
       const slug = btn.dataset.delSlug;
-      const res = await fetch(`/api/pages/${encodeURIComponent(slug)}`, { method: "DELETE", credentials: "include" });
-      if (res.ok) loadDashboard();
+      if (!slug || !window.confirm(`Hapus panggung swink.my.id/${slug}? Halaman tidak akan tersedia lagi.`)) return;
+      btn.disabled = true;
+      const status = document.getElementById("dashPageStatus");
+      if (status) status.textContent = "Menghapus panggung…";
+      try {
+        const res = await fetch(`/api/pages/${encodeURIComponent(slug)}`, {method:"DELETE",credentials:"include"});
+        if (!res.ok) throw new Error("delete_failed");
+        if (status) status.textContent = "Panggung dihapus.";
+        await loadDashboard();
+      } catch {
+        if (status) status.textContent = "Panggung belum berhasil dihapus. Coba lagi.";
+        btn.disabled = false;
+      }
     });
 
     document.getElementById("verifyDomBtn")?.addEventListener("click", async () => {
@@ -2539,14 +2753,14 @@
         return;
       }
       out.textContent = data.status === "active"
-        ? `✅ Domain ${data.hostname} AKTIF (CNAME terverifikasi)!`
-        : `⏳ Status: pending_dns. CNAME terbaca: ${(data.observedCnames || []).join(", ") || "belum ada"}. Arahkan ke ${data.cnameTarget}.`;
+        ? `Domain ${data.hostname} AKTIF (CNAME terverifikasi)!`
+        : `Status: pending_dns. CNAME terbaca: ${(data.observedCnames || []).join(", ") || "belum ada"}. Arahkan ke ${data.cnameTarget}.`;
       loadDashboard();
     });
 
     dashRoot.addEventListener("click", async (e) => {
       const up = e.target.closest("[data-upgrade]");
-      if (!up) return;
+      if (!up || up.disabled) return;
       const plan = up.dataset.upgrade;
       const out = document.getElementById("billResult");
       out.textContent = `Memproses swink.${plan}...`;
@@ -2562,7 +2776,7 @@
         return;
       }
       if (res.ok && data.ok) {
-        out.textContent = `✅ Berhasil (${data.mode}): paket aktif kini swink.${data.plan} (ref: ${data.ref || "-"}).`;
+        out.textContent = `Berhasil (${data.mode}): paket aktif kini swink.${data.plan} (ref: ${data.ref || "-"}).`;
         loadDashboard();
       } else {
         out.textContent = `Gagal: ${data.error || res.status}`;

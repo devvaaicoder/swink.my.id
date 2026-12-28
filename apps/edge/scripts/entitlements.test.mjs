@@ -230,3 +230,102 @@ test("AI provider budget is paid-only, persistent, atomic and globally capped",a
   assert.ok(all.every(a=>a.filter(Boolean).length<=3));
   assert.equal(f.db.prepare("SELECT SUM(calls) total FROM ai_request_budget").get().total,30);
 });
+
+test("developer lifetime plan and unlimited stage access are server-role bound",async()=>{
+  const f=fixture();
+  const dev={email:"developer@example.invalid",googleSub:"gdev-full"};
+  const id=f.addUser(dev.email,dev.googleSub,"xlv");
+  f.db.prepare("UPDATE users SET role='developer' WHERE id=?").run(id);
+  assert.throws(()=>f.db.prepare("UPDATE users SET plan='free' WHERE id=?").run(id),/developer_lifetime_plan_required/);
+  assert.throws(()=>f.db.prepare("UPDATE users SET plan_expires_at='2030-01-01' WHERE id=?").run(id),/developer_lifetime_plan_required/);
+  const acct=await f.call("/internal/account",dev);
+  assert.equal((await acct.json()).user.role,"developer");
+  for(let n=0;n<7;n++) assert.equal((await f.publish(dev,"dev-stage-"+n)).status,200);
+  assert.equal((await f.pay(dev.email,dev.googleSub)).status,409);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM payment_orders").get().n,0);
+  const creator={email:"fake-role@example.invalid",googleSub:"gfake"};f.addUser(creator.email,creator.googleSub,"free");
+  assert.equal((await f.publish({...creator,role:"developer"},"fake-dev-stage")).status,403);
+  assert.throws(()=>f.db.prepare("UPDATE users SET role='developer' WHERE email=?").run(creator.email),/developer_lifetime_plan_required/);
+});
+
+test("public billing capability tells dashboard the actual payment gate",async()=>{
+  const f=fixture();f.env.QRIS_PAYMENT_ENABLED="false";
+  let r=await edge.fetch(new Request(origin+"/api/billing/capabilities"),f.env,f.ctx);
+  assert.equal(r.status,200);assert.deepEqual(await r.json(),{paymentEnabled:false});
+  f.env.QRIS_PAYMENT_ENABLED="true";
+  r=await edge.fetch(new Request(origin+"/api/billing/capabilities"),f.env,f.ctx);
+  assert.deepEqual(await r.json(),{paymentEnabled:true});
+});
+
+function draftFetch(f,actor,path,method="GET",body,originHeader){
+  const headers={"content-type":"application/json"};
+  if(actor)headers.cookie=f.cookie(actor.email,actor.googleSub);
+  if(originHeader)headers.origin=originHeader;
+  return edge.fetch(new Request(origin+path,{method,headers,...(body!==undefined?{body:JSON.stringify(body)}:{})}),f.env,f.ctx);
+}
+test("paid drafts are private, capped, CAS versioned and never published by saving",async()=>{
+  const f=fixture(),a={email:"draft-owner@example.invalid",googleSub:"gdraftowner"},b={email:"draft-other@example.invalid",googleSub:"gdraftother"},fr={email:"draft-free@example.invalid",googleSub:"gdraftfree"};
+  f.addUser(a.email,a.googleSub,"xrv");f.addUser(b.email,b.googleSub,"xlv");f.addUser(fr.email,fr.googleSub);
+  const path="/api/drafts/private-stage",payload={doc:document(),revision:null};
+  assert.equal((await draftFetch(f,a,path,"PUT",payload)).status,503);
+  f.env.DRAFTS_ENABLED="true";
+  assert.equal((await draftFetch(f,null,path)).status,401);
+  assert.equal((await draftFetch(f,fr,path,"PUT",payload)).status,403);
+  assert.equal((await draftFetch(f,a,path,"PUT",payload,"https://elsewhere.invalid")).status,403);
+  assert.equal((await draftFetch(f,a,"/api/drafts/admin","PUT",payload)).status,400);
+  assert.equal((await draftFetch(f,a,"/api/drafts/no","PUT",payload)).status,400);
+  assert.equal((await draftFetch(f,a,path,"PUT",{doc:{...document(),evil:"x"},revision:null})).status,422);
+  const first=await draftFetch(f,a,path,"PUT",payload);assert.equal(first.status,200);const rev=(await first.json()).revision;
+  assert.equal((await draftFetch(f,b,path)).status,404);
+  assert.equal((await draftFetch(f,a,path)).status,200);
+  const listing=await (await draftFetch(f,a,"/api/drafts")).json();assert.equal(listing.drafts.length,1);assert.equal("doc" in listing.drafts[0],false);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM pages").get().n,0);
+  assert.equal((await edge.fetch(new Request(origin+"/private-stage"),f.env,f.ctx)).status,404);
+  assert.equal((await draftFetch(f,a,"/api/drafts/other-stage","PUT",payload)).status,409);
+  assert.equal((await draftFetch(f,b,path,"PUT",payload)).status,200); // drafts do not reserve public names
+  const tabs=await Promise.all([draftFetch(f,a,path,"PUT",{doc:document(),revision:rev}),draftFetch(f,a,path,"PUT",{doc:document(),revision:rev})]);
+  assert.deepEqual(tabs.map(x=>x.status).sort(),[200,409]);
+  const latest=(await(await draftFetch(f,a,path)).json()).revision;
+  assert.equal((await draftFetch(f,a,path+"?revision="+rev,"DELETE")).status,409);
+  assert.equal((await draftFetch(f,b,path+"?revision="+latest,"DELETE")).status,409);
+  assert.equal((await draftFetch(f,a,path+"?revision="+latest,"DELETE")).status,200);
+  const newer=(await(await draftFetch(f,a,path,"PUT",payload)).json()).revision;
+  assert.notEqual(newer,rev);
+  assert.equal((await draftFetch(f,a,path+"?revision="+latest,"DELETE")).status,409);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM creator_drafts").get().n,2);
+  f.db.prepare("UPDATE users SET plan_expires_at='2000-01-01T00:00:00Z' WHERE email=?").run(a.email);
+  assert.equal((await draftFetch(f,a,path)).status,403);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM creator_drafts").get().n,2);
+});
+test("slug advisory and publish agree with alias ownership; concurrent distinct drafts honor count",async()=>{
+  const f=fixture(),a={email:"check-a@example.invalid",googleSub:"gchecka"},b={email:"check-b@example.invalid",googleSub:"gcheckb"};f.addUser(a.email,a.googleSub,"xrv");f.addUser(b.email,b.googleSub,"xrv");f.env.DRAFTS_ENABLED="true";
+  const availability=slug=>draftFetch(f,b,"/api/slugs/"+slug+"/availability");
+  assert.equal((await (await availability("fresh-slug")).json()).available,true);
+  assert.equal((await f.publish(a,"published-slug")).status,200);
+  assert.equal((await (await availability("published-slug")).json()).available,false);
+  const id=f.db.prepare("SELECT id FROM pages WHERE slug='published-slug'").get().id;
+  f.db.prepare("INSERT INTO slug_aliases(old_slug,page_id) VALUES (?,?)").run("alias-slug",id);
+  assert.equal((await (await availability("alias-slug")).json()).available,false);
+  assert.equal((await f.publish(b,"alias-slug")).status,409);
+  assert.equal((await draftFetch(f,b,"/api/drafts/alias-slug","PUT",{doc:document(),revision:null})).status,409);
+  assert.equal((await draftFetch(f,b,"/api/slugs/fresh-slug/availability","PUT",{doc:document(),revision:null})).status,405);
+  const attempts=await Promise.all([draftFetch(f,b,"/api/drafts/fresh-slug","PUT",{doc:document(),revision:null}),draftFetch(f,b,"/api/drafts/next-slug","PUT",{doc:document(),revision:null})]);
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
+});
+test("drafts protect owned media references privately; reject foreign media and byte oversize",async()=>{
+  const f=fixture(),a={email:"draft-media@example.invalid",googleSub:"gdraftmedia"},b={email:"draft-foreign@example.invalid",googleSub:"gdraftforeign"};f.addUser(a.email,a.googleSub,"xrv");f.addUser(b.email,b.googleSub,"xrv");f.env.DRAFTS_ENABLED="true";
+  const upload=await f.media(a.email,a.googleSub,"draft-media");assert.equal(upload.status,200);const {key}=await upload.json();
+  const doc=document({profile:{name:"Synthetic",avatarAssetId:key}}),path="/api/drafts/draft-media";
+  assert.equal((await draftFetch(f,b,path,"PUT",{doc,revision:null})).status,403);
+  const saved=await draftFetch(f,a,path,"PUT",{doc,revision:null});assert.equal(saved.status,200);const {revision}=await saved.json();
+  assert.equal((await edge.fetch(new Request(origin+"/media/"+key),f.env,f.ctx)).status,404);
+  const preview="/api/drafts/_image?key="+encodeURIComponent(key);
+  assert.equal((await draftFetch(f,b,preview)).status,404);
+  const privatePhoto=await draftFetch(f,a,preview);assert.equal(privatePhoto.status,200);
+  assert.equal(privatePhoto.headers.get("cache-control"),"private, no-store");
+  assert.equal((await f.call("/internal/media/remove",{...a,key})).status,409);
+  assert.equal((await draftFetch(f,a,path,"PUT",{doc:{...doc,junk:"x".repeat(70_000)},revision})).status,413);
+  assert.equal((await draftFetch(f,a,path+"?revision="+revision,"DELETE")).status,200);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM creator_draft_media_refs").get().n,0);
+  assert.equal((await f.call("/internal/media/remove",{...a,key})).status,200);
+});

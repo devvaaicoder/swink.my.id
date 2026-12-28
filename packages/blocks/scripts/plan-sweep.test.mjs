@@ -14,7 +14,8 @@ const SCHEMA = `
   CREATE TABLE users (
     id INTEGER PRIMARY KEY,
     plan TEXT NOT NULL DEFAULT 'free',
-    plan_expires_at TEXT
+    plan_expires_at TEXT,
+    role TEXT NOT NULL DEFAULT 'creator'
   );
   CREATE TABLE plan_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -133,4 +134,10 @@ test("is idempotent across repeated runs", async () => {
   assert.equal(await reapExpiredPlans(env), 0);
   assert.equal(events(db, 8).length, 1);
   assert.equal(events(db, 9).length, 1);
+});
+
+test("expiry sweep does not downgrade an explicit developer", async()=>{
+  const {db,env}=makeDb();seedUsers(db,[{id:501,plan:"xlv",plan_expires_at:iso(-HOUR)}]);
+  db.prepare("UPDATE users SET role='developer' WHERE id=501").run();
+  assert.equal(await reapExpiredPlans(env),0);assert.equal(userRow(db,501).plan,"xlv");
 });

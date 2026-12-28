@@ -18,12 +18,60 @@ export type IconName =
   | "camera"
   | "headphones"
   | "code"
-  | "video";
+  | "video"
+  | "globe"
+  | "building"
+  | "gamepad"
+  | "moon"
+  | "sun"
+  | "lock"
+  | "shield"
+  | "check"
+  | "chevron"
+  | "upload"
+  | "download"
+  | "image"
+  | "payment"
+  | "phone"
+  | "spark"
+  | "cursor"
+  | "clock"
+  | "link"
+  | "external"
+  | "mail"
+  | "grip"
+  | "plus"
+  | "minus";
 
+const lineIcon = (d: string) => `<svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ICONS: Record<IconName, string> = {
-  menu: `<svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="3.2" rx="1.6" fill="#22d3ee" fill-opacity=".28" stroke="#67e8f9" stroke-width="1.7"/><rect x="3" y="10.4" width="13" height="3.2" rx="1.6" fill="#a855f7" fill-opacity=".35" stroke="#e879f9" stroke-width="1.7"/><rect x="3" y="15.8" width="18" height="3.2" rx="1.6" fill="#ff3e8a" fill-opacity=".3" stroke="#ff7eb3" stroke-width="1.7"/></svg>`,
-  back: `<svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#38bdf8" fill-opacity=".18" stroke="#38bdf8" stroke-width="1.7"/><path d="M13.8 8.2L9.6 12l4.2 3.8M10 12h6.2" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  close: `<svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fb7185" fill-opacity=".2" stroke="#fb7185" stroke-width="1.7"/><path d="M9 9l6 6M15 9l-6 6" stroke="#ffe4e6" stroke-width="2" stroke-linecap="round"/></svg>`,
+  globe: lineIcon("M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0c-4 4-4 14 0 18m0-18c4 4 4 14 0 18"),
+  building: lineIcon("M4 21V6l8-3 8 3v15M2 21h20M8 8h2m4 0h2M8 12h2m4 0h2M10 21v-5h4v5"),
+  gamepad: lineIcon("M7 8h10c3 0 4 3 4 6s-2 5-4 3l-3-3h-4l-3 3c-2 2-4 0-4-3s1-6 4-6Zm1 2v4m-2-2h4m6-1h.01m2 2h.01"),
+  moon: lineIcon("M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"),
+  sun: lineIcon("M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10Zm0-4v1m0 16v1M3 12h1m16 0h1M5.6 5.6l.7.7m11.4 11.4.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"),
+  lock: lineIcon("M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5Zm7 4v2"),
+  shield: lineIcon("M12 3 3 7v5c0 5 5 8 9 10 4-2 9-5 9-10V7Zm-4 9 3 3 5-6"),
+  check: lineIcon("M5 12l4 4 10-10"),
+  chevron: lineIcon("m9 6 6 6-6 6"),
+  upload: lineIcon("M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"),
+  download: lineIcon("M12 4v12m-5-5 5 5 5-5M4 16v4h16v-4"),
+  image: lineIcon("M3 4h18v16H3Zm3 13 5-5 4 4 3-2M15 8h.01"),
+  payment: lineIcon("M3 6h18v13H3Zm0 4h18M6 15h3m3 0h2"),
+  phone: lineIcon("M7 3h10v18H7Zm3 15h4"),
+  spark: lineIcon("M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5Zm6 14 1 3 3 1-3 1-1 2-1-2-3-1 3-1Z"),
+  cursor: lineIcon("M7 13V8a2 2 0 0 1 4 0v4-7a2 2 0 0 1 4 0v6-4a2 2 0 0 1 4 0v7c0 5-3 7-7 7H9l-5-7a2 2 0 0 1 3-2l2 2"),
+  clock: lineIcon("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l4 2"),
+  link: lineIcon("m10 13 4-4M8 16l-2 2a4 4 0 0 1-5-5l5-5a4 4 0 0 1 5 0m2 8a4 4 0 0 0 5 0l5-5a4 4 0 0 0-5-5l-2 2"),
+  external: lineIcon("M14 4h6v6m0-6-9 9m0-9H4v16h16v-7"),
+  mail: lineIcon("M3 5h18v14H3Zm0 0 9 8 9-8"),
+  grip: lineIcon("M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01"),
+  plus: lineIcon("M12 5v14M5 12h14"),
+  minus: lineIcon("M5 12h14"),
+
+  menu: lineIcon("M4 6h16M4 12h12M4 18h16"),
+  back: lineIcon("m10 5-7 7 7 7M3 12h17"),
+  close: lineIcon("M6 6l12 12M18 6 6 18"),
   trash: `<svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14l-1.1 12.2a2 2 0 0 1-2 1.8H8.1a2 2 0 0 1-2-1.8L5 7Z" fill="#f43f5e" fill-opacity=".24" stroke="#fb7185" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.5 7h17M9.2 7V5a1.8 1.8 0 0 1 1.8-1.8h2A1.8 1.8 0 0 1 14.8 5v2M10 11.5v5M14 11.5v5" stroke="#fda4af" stroke-width="1.8" stroke-linecap="round"/></svg>`,
   cancel: `<svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#f59e0b" fill-opacity=".2" stroke="#fbbf24" stroke-width="1.7"/><path d="M9.2 9.5H6.5V6.8M7 9.5a5.8 5.8 0 1 1-.6 4.8" stroke="#fde68a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   home: `<svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10.8L12 4l8 6.8V19a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 19v-8.2Z" fill="#ff3e8a" fill-opacity=".26" stroke="#ff7eb3" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 20.8V14.5h5v6.3" stroke="#fbcfe8" stroke-width="1.8" stroke-linecap="round"/></svg>`,

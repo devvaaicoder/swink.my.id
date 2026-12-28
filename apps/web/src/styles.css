@@ -2000,3 +2000,26 @@ html.story-seen [data-story-sec] {
 .studio-auth-gate .note{margin:6px 0}
 .ai-bio-options{display:grid;gap:6px;margin:8px 0}
 .ai-bio-options button{text-align:left;white-space:normal;line-height:1.5}
+
+/* Sidebar and toolbar: mouse + keyboard and narrow-screen safe areas. */
+.sidebar{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:16px}
+.sidebar>*{flex:0 0 auto;min-width:0}.sidebar .sb-foot{padding-bottom:4px}
+.sb-chip,.sb-ctl,.ft-col a,.ck-body>b{display:flex;align-items:center;gap:7px}.sb-chip .ico,.sb-ctl .ico,.ft-col .ico{width:17px;height:17px;flex:none}
+.sb-close{display:grid;place-items:center;width:44px;height:44px;flex:none}.sb-link{min-height:44px}.sb-ctl,.sb-sublink{min-height:40px}
+.ico{display:inline-block;vertical-align:middle;flex-shrink:0}.eyebrow .ico,.bento-tag .ico,.slot-top .ico{width:18px;height:18px}
+.sb-link .ico,.sb-chip .ico,.act-btn .ico,.sb-btn .ico,.sb-close .ico{transition:transform .16s ease}
+@media(hover:hover){.sb-link:hover .ico,.sb-chip:hover .ico,.act-btn:hover .ico,.sb-btn:hover .ico,.sb-close:hover .ico{transform:scale(1.08)}}
+:where(.sidebar,.top-bar,.site-footer,.ck-banner) :is(a,button):focus-visible{outline:2px solid var(--cyan,#67e8f9);outline-offset:2px}
+.js .sidebar[aria-hidden="true"]{visibility:hidden}.js .sidebar[aria-hidden="false"]{visibility:visible}
+@media(max-width:979px){
+  .sidebar{inset:max(10px,env(safe-area-inset-top)) auto max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));width:min(300px,calc(100% - 20px));max-height:none}
+  .sb-foot{margin-top:0}.sb-btn,.top-bar .act-btn,.top-bar .sb-pill{min-height:44px}
+  .top-bar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.top-left{display:flex;align-items:center;gap:5px;min-width:0}
+  .top-bar .sb-pill{display:flex;align-items:center;gap:4px}
+  .top-bar .logo{white-space:nowrap}
+}
+@media(max-width:460px){.top-bar{gap:6px;padding:7px 8px}.top-bar .sb-btn,.top-bar .act-btn,.top-bar .sb-pill{padding:7px;min-width:44px;justify-content:center}.top-bar .sb-btn span,.top-bar .act-btn span,.top-bar .sb-pill span{display:none}.top-bar .logo{font-size:22px}}
+@media(min-width:980px){.sidebar{inset:max(14px,env(safe-area-inset-top)) auto max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}}
+@media(prefers-reduced-motion:reduce){.ico{animation:none!important;transition:none!important}}
+
+.av>.ico{width:42px;height:42px}.m-card b>.ico{width:16px;height:16px;vertical-align:-3px}
