@@ -92,10 +92,10 @@ function block(v: unknown): v is Block {
       return has("title", "items") && optional(v.title, label) && list(v.items, 50, (i) => obj(i, ["assetId", "url", "alt"], (a) =>
         textOpt(a.alt, 140) && ((imageId(a.assetId) && a.url === undefined) || (a.assetId === undefined && url(a.url)))), 1);
     case "section":
-      return has("title", "items", "layout") && optional(v.title, label) && optional(v.layout, layout) &&
-        list(v.items, 50, (i) => obj(i, ["title", "desc", "url", "assetId", "imageUrl"], (a) =>
+      return has("title", "items", "layout", "design") && optional(v.title, label) && optional(v.layout, layout) && optional(v.design,x=>typeof x==="string"&&["bento","editorial","gallery","horizontal","cards","custom"].includes(x)) &&
+        list(v.items, 50, (i) => obj(i, ["title", "desc", "url", "assetId", "imageUrl", "color", "col", "row"], (a) =>
           label(a.title) && textOpt(a.desc, 600) && optional(a.url, url) &&
-          optional(a.assetId, imageId) && optional(a.imageUrl, url) && !(a.assetId !== undefined && a.imageUrl !== undefined)));
+          optional(a.color,hex) && optional(a.col,x=>x===2||x===3||x===4||x===6) && optional(a.row,x=>x===1||x===2) && optional(a.assetId, imageId) && optional(a.imageUrl, url) && !(a.assetId !== undefined && a.imageUrl !== undefined)));
     case "media":
       return has("title","items") && optional(v.title,label) && list(v.items,20,i=>obj(i,["kind","assetId","title","posterAssetId"],a=>
         (a.kind==="audio"||a.kind==="video"||a.kind==="pdf") && isTypedAssetId(a.assetId,a.kind) && label(a.title) &&
@@ -112,14 +112,17 @@ function block(v: unknown): v is Block {
 }
 
 /** Schema-aligned, pure runtime validator. Reject unknown fields, unsafe URLs and duplicate block IDs. */
+const crop = (v: unknown) => obj(v, ["x", "y", "zoom"], c => Number.isInteger(c.x) && Number(c.x)>=0 && Number(c.x)<=100 && Number.isInteger(c.y) && Number(c.y)>=0 && Number(c.y)<=100 && Number.isInteger(c.zoom) && Number(c.zoom)>=100 && Number(c.zoom)<=240);
+
 export function validatePageDoc(doc: unknown): doc is PageDocument {
   if (!isObj(doc) || !only(doc, ["version", "niche", "profile", "theme", "seo", "blocks"]) || doc.version !== 1 ||
       typeof doc.niche !== "string" || !NICHES.has(doc.niche as Niche)) return false;
-  if (!obj(doc.profile, ["name", "bio", "avatarAssetId", "coverAssetId", "socials"], (p) =>
+  if (!obj(doc.profile, ["name", "bio", "avatarAssetId", "coverAssetId", "avatarCrop", "coverCrop", "socials"], (p) =>
       str(p.name, 40, 1) && textOpt(p.bio, 155) && optional(p.avatarAssetId, imageId) &&
-      optional(p.coverAssetId, imageId) && optional(p.socials, socials))) return false;
-  if (!obj(doc.theme, ["preset", "accent", "lite", "backgroundAssetId", "canvas", "font", "template", "surface"], (t) =>
+      optional(p.coverAssetId, imageId) && optional(p.avatarCrop, crop) && optional(p.coverCrop, crop) && optional(p.socials, socials))) return false;
+  if (!obj(doc.theme, ["preset", "accent", "lite", "backgroundAssetId", "canvas", "font", "template", "surface", "layout", "buttonShape", "sectionShape"], (t) =>
       str(t.preset, 32) && optional(t.template,x=>!!getTemplate(x)) && optional(t.surface,x=>SURFACES.some(s=>s===x)) && optional(t.accent, hex) && optional(t.lite, bool) && optional(t.backgroundAssetId, imageId) &&
+      optional(t.layout, x => x==="full" || x==="flow") && optional(t.buttonShape, x=>typeof x==="string" && ["rounded","pill","square"].includes(x)) && optional(t.sectionShape, x=>typeof x==="string" && ["soft","square","round"].includes(x)) &&
       optional(t.canvas, (c) => typeof c === "string" && ["aurora","prism","borealis","sunset","silk"].includes(c)) &&
       optional(t.font, (f) => typeof f === "string" && ["system","mono","serif","rounded"].includes(f)))) return false;
   if (!optional(doc.seo, (s) => obj(s, ["indexable", "metaDescription"], (a) => optional(a.indexable, bool) && textOpt(a.metaDescription, 155)))) return false;

@@ -554,7 +554,7 @@
         { b: "Booking langsung", s: "Hubungi pengelola untuk jadwal survei" }
       ] }
     };
-    const RES = new Set(["admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar", "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "bayar"]);
+    const RES = new Set(["admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar", "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "bayar", "preview", "panduan", "dashboard", "media", "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname", "health", "dev", "contoh"]);
     const PLAN_META = {
       free: { max: 0, customCount: 0, label: "Demo saja", hint: "swink.free: hanya demo tanpa akses edit, ekspor, unggah, atau terbit." },
       xrv: { max: 7, customCount: 3, label: "6+1 layar", hint: "swink.xrv: 6+1 layar penuh (3 Custom Section + 1 Footer khusus dari 7 template), sampul modern, BG kustom, bebas watermark." },
@@ -658,7 +658,7 @@
     const st = {
       plan: "free", // never derived from preview/query string
       linkLayout: "list",
-      template: "", surface: "", djLogo: null, nicheFiles: [], unitPhotos: [], units: [], gigs: [], durations: [],
+      template: "", surface: "", layoutExplicit: true, sectionVisualExplicit:true, buttonShape:"", sectionShape:"", djLogo: null, nicheFiles: [], unitPhotos: [], units: [], gigs: [], durations: [],
       videoSlot: 0,
       photoSlot: 1,
       video: "",
@@ -751,12 +751,12 @@
       gm:["xrv-niche-gm","Arena HUD","doodle","flow","grid"],
       apartment:["xrv-niche-apartment","Residence Journal","clay","flow","list"]
     };
-    const templatesFor=(plan,k)=>plan==="free"?TEMPLATE_COLLECTION.free:[NICHE_EDITION[k],...(TEMPLATE_COLLECTION[plan]||[])].filter(Boolean);
+    const templatesFor=(plan,k)=>plan==="free"?TEMPLATE_COLLECTION.free:[NICHE_EDITION[k],...TEMPLATE_COLLECTION.xrv,...(plan==="xlv"?TEMPLATE_COLLECTION.xlv:[])].filter(Boolean);
     const demoOptions=(plan,k)=>plan==="free"?TEMPLATE_COLLECTION.free:[["classic-niche","Template klasik","original","full","list"],...templatesFor(plan,k)];
     const editionTheme=k=>th[k]+({dj:";--tb:#100b13;--ti:#fff4f8;--ta:#ff529d;--tai:#24101e",dev:";--tb:#0a1515;--ti:#e2f3e9;--ta:#74e2b0;--tai:#071c13",yt:";--tb:#191218;--ti:#fff2ee;--ta:#ff6459;--tai:#190b0a",sm:";--tb:#f4dccd;--ti:#381c33;--ta:#9d3b65;--tai:#fff",gm:";--tb:#0b1724;--ti:#edfaff;--ta:#44eaff;--tai:#0b1724",apartment:";--tb:#e7dcca;--ti:#293e34;--ta:#385948;--tai:#fff"})[k];
     const frameAspect=(raw,explicit="")=>explicit || (/tiktok\.com|youtube\.com\/shorts\//i.test(raw)?"portrait":"landscape");
     const frameMock=(aspect,label)=>`<div class="studio-video-frame ${aspect}">${studioIcon("yt")}<b>${label}</b><small>${aspect==="portrait"?"9:16":"16:9"} · Frame pratinjau</small></div>`;
-    const templateButtons=(rows,active,attribute)=>rows.map(([id,label,surface])=>`<button type="button" class="ot-btn${id===active?" on":""}" data-${attribute}="${id}" aria-pressed="${id===active}"><span class="template-thumb surface-${surface} template-${id}"><i></i><i></i><i></i></span><b>${label}</b><small>${surface}</small></button>`).join("");
+    const templateButtons=(rows,active,attribute,k)=>rows.map(([id,label,surface,flow,links])=>`<button type="button" class="ot-btn${id===active?" on":""}" data-${attribute}="${id}" aria-pressed="${id===active}"><span class="template-thumb surface-${surface} template-${id} thumb-${links}"><img src="/assets/niche-${k}.svg" alt="" width="140" height="60"><i></i><i></i><i></i></span><b>${label}</b><small>${surface} · ${flow==="full"?"Layar penuh":"Ringkas"} · ${links==="grid"?"Grid":"List"}</small></button>`).join("");
     let demoPlan=urlPlan==="free"?"free":urlPlan==="xlv"?"xlv":"xrv";
     let demoTemplate=demoOptions(demoPlan,initNiche)[0][0];
     $("demoNiche").value = initNiche;
@@ -765,7 +765,7 @@
       const n = demoPlan === "xlv" ? 10 : demoPlan === "free" ? 3 : 7;
       const options=demoOptions(demoPlan,k);
       const tpl=options.find(t=>t[0]===demoTemplate)||options[0];demoTemplate=tpl[0];
-      $("demoLayouts").innerHTML=templateButtons(options,tpl[0],"demo-template");
+      $("demoLayouts").innerHTML=templateButtons(options,tpl[0],"demo-template",k);
       const classic=tpl[0]==="classic-niche"?$("classic-studio-"+k):null;
       $("demoScr").className=classic?classic.dataset.stageClass+" studio-classic-preview":"scr scr-snap template-"+tpl[0]+(tpl[0].startsWith("xrv-niche-")?"":" surface-"+tpl[2]);
       const labels = (demoPlan==="free"?["Profil kreator","Kumpulan tautan", "Kontak"]: [
@@ -777,7 +777,7 @@
       $("demoScr").innerHTML = labels.map((label,i) => {
         let body;
         if(i===0) {
-          body=`<div class="av">${EM[k]}</div><h3>${esc(({dj:"DJ Nova",dev:"rizky.dev",yt:"Ruang Frame",sm:"Naya Studio",gm:"RakaGame",apartment:"Ruang & Rupa"})[k])}</h3><p class="s-sub">Panggung contoh Swink • bukan website terbit</p><div class="social-row">${["ig","tt","yt","x"].map(key=>`<span class="soc-btn">${studioIcon(key)}</span>`).join("")}</div><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`;
+          body=`<div class="cover-modern sample-cover"><img src="/assets/niche-${k}.svg" alt="" width="300" height="120"></div><div class="av"><img src="/assets/niche-${k}.svg" alt="Avatar contoh" width="80" height="80"></div><h3>${esc(({dj:"DJ Nova",dev:"rizky.dev",yt:"Ruang Frame",sm:"Naya Studio",gm:"RakaGame",apartment:"Ruang & Rupa"})[k])}</h3><p class="s-sub">Panggung contoh Swink • bukan website terbit</p><div class="social-row">${["ig","tt","yt","x"].map(key=>`<span class="soc-btn">${studioIcon(key)}</span>`).join("")}</div><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`;
         } else if(demoPlan==="free"){
           body=i===1?`<h3>${esc(label)}</h3><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`:`<h3>Kontak kreator</h3><p>Hubungi kreator dari profilnya.</p><span class="st">Demo Swink</span>`;
         } else if(i===2) {
@@ -1113,6 +1113,8 @@
     const syncPlanLocks = () => {
       const isXrv = st.plan === "xrv" || st.plan === "xlv";
       const isXlv = st.plan === "xlv";
+      for(const id of ["fa","studioSurface","buttonShape","sectionShape"])$(id).disabled=!isXrv;
+      $("faWrap").classList.toggle("locked",!isXrv);
       $("sbg").disabled = !isXrv;
       $("fc").disabled = !isXrv;
       $("fb").disabled = !isXrv;
@@ -1153,7 +1155,7 @@
 
     };
 
-    const customPresetOpts = (selected, isXrv, isXlv = false) =>
+    const customPresetOpts = (selected, isXrv, isXlv = false, sectionOnly=false) =>
       [
         ["bento", "1. Bento Abstrak Full", false],
         ["editorial", "2. Editorial Magazine Full", false],
@@ -1167,6 +1169,7 @@
         ["lp-testi", "10. Testimoni & Bukti Sosial (xlv)", !isXlv],
         ["lp-lead", "11. Formulir Lead & Booking (xlv)", !isXlv]
       ]
+        .filter(([val])=>!sectionOnly||!val.startsWith("lp-"))
         .map(([val, lbl, dis]) => `<option value="${val}"${selected === val ? " selected" : ""}${dis ? " disabled" : ""}>${lbl}</option>`)
         .join("");
 
@@ -1260,7 +1263,7 @@
         <details class="slot-card" open>
           <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${uiIcon(uiIcons.chevron)} Layar 2 · Body Bento &amp; Kanvas (${st.s2Tiles.length} kotak) <span class="lock-tag open">permanen · 5 opsi</span></b><button type="button" class="slot-jump" data-jump="1">Lihat</button></summary>
           <div class="row2" style="margin-top:6px">
-            <select data-bind="s2Layout" aria-label="Layout Section 2">${customPresetOpts(st.s2Layout, isXrv, isXlv)}</select>
+            <select data-bind="s2Layout" aria-label="Layout Section 2">${customPresetOpts(st.s2Layout, isXrv, isXlv,true)}</select>
             <input type="text" data-bind="s2Title" value="${esc(st.s2Title)}" maxlength="36" aria-label="Judul Section 2">
           </div>
           <p class="note" style="margin:4px 0 0">${isXrv ? "<b>Kanvas Terkunci (xrv+):</b> seret (drag ⠿) kotak untuk tukar urutan, atur rasio lebar/tinggi di grid 6×3, dan tulis isi memakai Markdown (<code>**tebal**</code>, <code>*miring*</code>, <code>`kode`</code>)." : "Edit teks &amp; warna kotak di bawah. Upgrade ke <b>swink.xrv / swink.xlv</b> untuk drag-and-drop, rasio bebas, dan gambar kotak."}</p>
@@ -1270,7 +1273,7 @@
         <details class="slot-card">
           <summary class="slot-top" style="cursor:pointer;list-style:none"><b>${uiIcon(uiIcons.chevron)} Layar 3 · Projects / Ekspresi Niche (${st.s3Tiles.length} kotak) <span class="lock-tag open">edit kotak</span></b><button type="button" class="slot-jump" data-jump="2">Lihat</button></summary>
           <div class="row2" style="margin-top:6px">
-            <select data-bind="s3Style" aria-label="Layout Section 3">${customPresetOpts(st.s3Style, isXrv, isXlv)}</select>
+            <select data-bind="s3Style" aria-label="Layout Section 3">${customPresetOpts(st.s3Style, isXrv, isXlv,true)}</select>
             <input type="text" data-bind="s3Title" value="${esc(st.s3Title)}" maxlength="36" aria-label="Judul Section 3">
           </div>
           ${borderControls("s3")}
@@ -1321,21 +1324,20 @@
       const glassKey = isXlv ? $("sglass").value : "soft";
       const radiusVal = isXlv ? $("sradius").value : "13px";
 
-      const bgImgStyle = isXrv && st.bgImg ? `;background-image:url('${st.bgImg}');background-size:cover;background-position:center` : "";
+      const bgImgStyle = isXrv && st.bgImg ? `;background-image:linear-gradient(color-mix(in srgb,var(--tb) 65%,transparent),color-mix(in srgb,var(--tb) 65%,transparent)),url('${st.bgImg}');background-size:cover;background-position:center` : "";
       const fontStyle = `;--tf:${FONTS[fontKey] || FONTS.system};--cr:${radiusVal}`;
       const flowClass = $("slayout").value === "flow" ? "scr-flow" : "scr-snap";
       stScr.className = `scr ${flowClass} gl-${glassKey}` + (bgPreset !== "none" && !st.bgImg ? ` bg-${bgPreset}` : "");
-      if(st.template){stScr.classList.add("template-"+st.template);if(!st.template.startsWith("xrv-niche-"))stScr.classList.add("surface-"+st.surface);}
+      if(st.template)stScr.classList.add("template-"+st.template);const effectiveSurface=st.surface||templatesFor(st.plan,k).find(t=>t[0]===st.template)?.[2];if(effectiveSurface&&(!st.template.startsWith("xrv-niche-")||effectiveSurface!==NICHE_EDITION[k]?.[2]))stScr.classList.add("surface-"+effectiveSurface);if(st.buttonShape)stScr.classList.add("buttons-"+st.buttonShape);if(st.sectionShape)stScr.classList.add("sections-"+st.sectionShape);
       stScr.setAttribute("style", (st.template.startsWith("xrv-niche-")?editionTheme(k):th[k]) + (st.accent ? `;--ta:${st.accent}` : "") + fontStyle + bgImgStyle);
 
       const hasCoverImg = isXrv && Boolean(st.c);
-      const coverBg = hasCoverImg
-        ? `background-image:url('${st.c}');background-position:${st.cPos.x}% ${st.cPos.y}%;background-size:${Math.round(st.cZoom * 100)}%`
-        : "background:linear-gradient(125deg,var(--ta),#6d28d9 60%,#0ea5e9)";
-      const coverHtml = `<div class="cover-modern${hasCoverImg ? " drag-img" : ""}"${hasCoverImg ? ' data-pan="cover" title="Seret untuk atur posisi sampul"' : ""} style="${coverBg}"></div>`;
+      const cropCss=(pos,zoom)=>`object-position:${pos.x}% ${pos.y}%;transform-origin:${pos.x}% ${pos.y}%;transform:scale(${zoom})`;
+      const coverHtml = `<div class="cover-modern${hasCoverImg ? " drag-img" : ""}"${hasCoverImg ? ' data-pan="cover" title="Seret untuk atur posisi sampul"' : ""}>${hasCoverImg?`<img src="${esc(st.c)}" alt="" style="${cropCss(st.cPos,st.cZoom)}">`:""}</div>`;
       const avatarHtml = st.a
-        ? `<div class="av drag-img" data-pan="avatar" title="Seret untuk atur posisi foto profil"><img src="${st.a}" alt="Foto profil" style="object-position:${st.aPos.x}% ${st.aPos.y}%;transform:scale(${st.aZoom})"></div>`
+        ? `<div class="av drag-img" data-pan="avatar" title="Seret untuk atur posisi foto profil"><img src="${esc(st.a)}" alt="Foto profil" style="${cropCss(st.aPos,st.aZoom)}"></div>`
         : `<div class="av">${EM[k]}</div>`;
+      for(const b of document.querySelectorAll("[data-remove-photo]"))b.disabled=!isXrv||!({avatar:st.a,cover:st.c,background:st.bgImg}[b.dataset.removePhoto]);
       const cropBar = $("cropBar");
       if (cropBar) cropBar.hidden = !(st.a || hasCoverImg);
       const todayStr = new Date().toISOString().slice(0, 10);
@@ -1528,6 +1530,7 @@
         return;
       }
       const tc = e.target.closest("[data-t-color]");
+      if(tc)st.sectionVisualExplicit=true;
       if (tc) {
         const bucket = getTileBucket(tc.dataset.scope || "s2");
         const idx = Number(tc.dataset.tColor);
@@ -1536,6 +1539,7 @@
         return;
       }
       const tcol = e.target.closest("[data-t-col]");
+      if(tcol)st.sectionVisualExplicit=true;
       if (tcol) {
         const scope = tcol.dataset.scope || "s2";
         const bucket = getTileBucket(scope);
@@ -1551,6 +1555,7 @@
         return;
       }
       const trow = e.target.closest("[data-t-row]");
+      if(trow)st.sectionVisualExplicit=true;
       if (trow) {
         const scope = trow.dataset.scope || "s2";
         const bucket = getTileBucket(scope);
@@ -1580,6 +1585,7 @@
         return;
       }
       const el = e.target.closest("[data-bind]");
+      if(el&&["s2Layout","s3Style"].includes(el.dataset.bind))st.sectionVisualExplicit=true;
       if (!el) return;
       st[el.dataset.bind] = el.value;
       renderStudio();
@@ -1673,9 +1679,9 @@
         const sug = SMART_SUGGEST[k] || SMART_SUGGEST.dj;
         const isXrv = st.plan === "xrv" || st.plan === "xlv";
         const isXlv = st.plan === "xlv";
-        $("slayout").value = sug.flow || "full";
-        st.s2Layout = sug.s2;
-        st.s3Style = sug.s3;
+        $("slayout").value = sug.flow || "full";st.layoutExplicit=true;
+        st.s2Layout = sug.s2.startsWith("lp-")?"bento":sug.s2;
+        st.s3Style = sug.s3.startsWith("lp-")?"cards":sug.s3;st.sectionVisualExplicit=true;
         if (isXrv) {
           $("sbg").value = sug.bg;
           st.s6Footer = sug.footerPaid;
@@ -1734,9 +1740,11 @@
         if(!canEdit()){finish(false);return;}
         try {
           const r=Math.min(1,max/Math.max(im.width,im.height));
-          const c=document.createElement("canvas"); c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);
+          const c=document.createElement("canvas"); c.width=Math.max(1,Math.round(im.width*r));c.height=Math.max(1,Math.round(im.height*r));
           c.getContext("2d").drawImage(im,0,0,c.width,c.height);
-          const d=c.toDataURL("image/webp",0.78);
+          let d=c.toDataURL("image/webp",0.78);
+          for(const q of [.65,.5,.35])if(d.length>1600000)d=c.toDataURL("image/webp",q);
+          if(d.length>1600000||!/^data:image\/(webp|png|jpeg);base64,/.test(d)){note("Foto hasil kompres melebihi 1,2 MB atau format tidak didukung.");finish(false);return;}
           cb(d); note(`Siap: ${c.width}×${c.height} px, sekitar ${Math.round(d.length*0.75/1024)} KB. Unggah saat terbitkan.`);
           finish(true);
         } catch {note("Gagal mempersiapkan gambar.");finish(false);}
@@ -1745,9 +1753,9 @@
     });
     const uploadMediaReal = async (slug,kind,dataUrl) => {
       if (!requireEditor()) throw new Error("Paket aktif diperlukan.");
-      const res=await fetch("/api/media/upload",{
+      const res=await fetch("/api/media/photo",{
         method:"POST", credentials:"include",headers:{"content-type":"application/json"},
-        body:JSON.stringify({slug,kind,dataUrl})
+        body:JSON.stringify({slug,niche:$("sk").value,kind,dataUrl})
       });
       const data=await res.json().catch(()=>({}));
       if (!res.ok || !data.ok || !data.key) throw new Error(data.error || "Unggah foto ditolak server.");
@@ -1860,14 +1868,36 @@
       for (const tile of activeTileBuckets().flat()) if(tile.img&&!tile.assetId)tile.assetId=await uploadMediaReal(slug,"tile",tile.img);
       for (const g of st.gallery) if(g.preview&&!g.assetId)g.assetId=await uploadMediaReal(slug,"tile",g.preview);
     };
-    const setPhoto = (id,field,key,max) => $(id).addEventListener("change", e=>{
+    const photoVersions={a:0,c:0,bgImg:0};
+    const setPhoto = (id,field,key,max) => $(id).addEventListener("change", async e=>{
       if (!requireEditor()) return;
+      const file=e.target.files[0], seq=++photoVersions[field];e.target.value="";
       if (!st[field] && !st[key] && photoCount()>=photoLimit()) {$("upn").textContent="Batas foto per halaman tercapai.";return;}
-      prepImage(e.target.files[0],max,d=>{st[field]=d;st[key]="";if(field==="bgImg")$("sbg").value="none";renderStudio();updateGallery();});
+      await prepImage(file,max,d=>{
+        if(seq!==photoVersions[field]||(!st[field]&&!st[key]&&photoCount()>=photoLimit()))return;
+        st[field]=d;st[key]="";
+        if(field==="bgImg")$("sbg").value="none";
+        if(field==="a"){st.aPos={x:50,y:50};st.aZoom=1;$("azoom").value="1";}
+        if(field==="c"){st.cPos={x:50,y:50};st.cZoom=1;$("czoom").value="1";}
+        renderStudio();updateGallery();
+      });
     });
     setPhoto("fa","a","aKey",512);
     setPhoto("fc","c","cKey",1200);
     setPhoto("fb","bgImg","bgKey",1200);
+    const clearProfilePhoto=(field,key)=>{
+      ++photoVersions[field];st[field]="";st[key]="";
+      if(field==="a"){st.aPos={x:50,y:50};st.aZoom=1;$("azoom").value="1";}
+      if(field==="c"){st.cPos={x:50,y:50};st.cZoom=1;$("czoom").value="1";}
+    };
+    document.querySelectorAll("[data-remove-photo]").forEach(b=>b.addEventListener("click",()=>{
+      if(!requireEditor())return;
+      const [field,key]=({avatar:["a","aKey"],cover:["c","cKey"],background:["bgImg","bgKey"]})[b.dataset.removePhoto];
+      clearProfilePhoto(field,key);renderStudio();updateGallery();
+    }));
+    $("sbg").addEventListener("change",()=>{if(requireEditor()&&$("sbg").value!=="none"){clearProfilePhoto("bgImg","bgKey");renderStudio();updateGallery();}});
+    for(const [id,key] of [["studioSurface","surface"],["buttonShape","buttonShape"],["sectionShape","sectionShape"]])$(id).addEventListener("change",()=>{if(requireEditor()){st[key]=$(id).value;renderStudio();}});
+    $("slayout").addEventListener("change",()=>{if(requireEditor())st.layoutExplicit=true;});
     $("galleryInput").addEventListener("change", async e=>{
       if(!requireEditor())return;
       for(const file of Array.from(e.target.files||[])){
@@ -1906,7 +1936,7 @@
     const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
     stScr.addEventListener("pointerdown", (e) => {
       const target = e.target.closest("[data-pan]");
-      if (!target) return;
+      if (!target||!requireEditor()) return;
       e.preventDefault();
       const kind = target.dataset.pan;
       const pos = kind === "cover" ? st.cPos : st.aPos;
@@ -1922,11 +1952,11 @@
       const ny = clamp(panState.origY - dy);
       if (panState.kind === "cover") {
         st.cPos = { x: nx, y: ny };
-        panState.target.style.backgroundPosition = `${nx}% ${ny}%`;
+        const img=panState.target.querySelector("img");if(img){img.style.objectPosition=`${nx}% ${ny}%`;img.style.transformOrigin=`${nx}% ${ny}%`;}
       } else {
         st.aPos = { x: nx, y: ny };
         const img = panState.target.querySelector("img");
-        if (img) img.style.objectPosition = `${nx}% ${ny}%`;
+        if (img){img.style.objectPosition=`${nx}% ${ny}%`;img.style.transformOrigin=`${nx}% ${ny}%`; }
       }
     });
     const endPan = () => {
@@ -1946,8 +1976,8 @@
       $("sn").value = "Nama Kamu";
       $("su").value = "namakamu";
       $("sb").value = "Tulis satu kalimat tentangmu";
-      clearNicheRecords();st.template="";st.surface="";updateTemplatePicker();
-      st.a = ""; st.c = ""; st.bgImg = ""; st.aKey=""; st.cKey=""; st.bgKey=""; st.gallery=[]; st.video=""; st.borders={};
+      clearNicheRecords();st.template="";st.surface="";st.buttonShape="";st.sectionShape="";st.layoutExplicit=true;st.sectionVisualExplicit=true;[$("studioSurface"),$("buttonShape"),$("sectionShape")].forEach(e=>e.value="");updateTemplatePicker();
+      clearProfilePhoto("a","aKey");clearProfilePhoto("c","cKey");clearProfilePhoto("bgImg","bgKey");st.gallery=[]; st.video=""; st.borders={};
       $("studioVideo").value=""; st.videoAspect="";$("videoAspect").value="";$("djEnabled").checked=false;$("djVariant").value="vinyl";$("djTitle").value="Showcase DJ"; $("linkLayout").value="list"; st.linkLayout="list";
       for(const t of [st.s2Tiles,st.s3Tiles,...st.customs.map(c=>c.tiles)].flat()){t.img="";t.assetId="";}
       updateGallery();
@@ -1969,7 +1999,7 @@
     if ($("clearMediaBtn")) {
       $("clearMediaBtn").addEventListener("click", () => {
         clearNicheRecords();updateNicheMedia();
-        st.a = ""; st.c = ""; st.bgImg = ""; st.aKey=""; st.cKey=""; st.bgKey=""; st.gallery=[];
+        clearProfilePhoto("a","aKey");clearProfilePhoto("c","cKey");clearProfilePhoto("bgImg","bgKey");st.gallery=[];
         for(const t of [st.s2Tiles,st.s3Tiles,...st.customs.map(c=>c.tiles)].flat()){t.img="";t.assetId="";}
         updateGallery();
         st.aPos = { x: 50, y: 50 }; st.aZoom = 1;
@@ -2067,7 +2097,8 @@
       }
       const section = (id, title, tiles, mode, styleKey) => ({
         id,type:"section",title,layout:mode==="cards"?"list":"grid",
-        items:tiles.map(tile=>({title:String(tile.title||"Sorotan"),desc:String(tile.desc||""),...(tile.assetId?{assetId:tile.assetId}:{})})),
+        ...(st.sectionVisualExplicit?{design:["bento","editorial","gallery","horizontal","cards","custom"].includes(mode)?mode:"bento"}:{}),
+        items:tiles.map(tile=>({title:String(tile.title||"Sorotan"),desc:String(tile.desc||""),...(tile.assetId?{assetId:tile.assetId}:{}),...(st.sectionVisualExplicit?{...(tile.color&&tile.color!=="#ffffff"?{color:tile.color}:{}),col:[2,3,4,6].includes(tile.col)?tile.col:3,row:tile.row===2?2:1}:{})})),
         ...docStyle(styleKey)
       });
       const items=st.s1Links.map((lk,idx)=>{
@@ -2119,10 +2150,12 @@
         }else blocks.push(section("custom-"+i,c.title,c.tiles,c.preset,"c"+i));
       }
       blocks.push({id:"footer",type:"section",title:st.s6Title,layout:st.s6Footer==="pro-split"?"grid":"list",items:items.slice(0,2).map(l=>({title:l.label,desc:"Buka tautan",url:l.url})),...docStyle("footer")});
+      const crop=(pos,zoom)=>({x:pos.x,y:pos.y,zoom:Math.round(zoom*100)});
+      const hasCrop=(pos,zoom)=>pos.x!==50||pos.y!==50||zoom!==1;
       return {version:1,niche:$("sk").value,profile:{
         name:($("sn").value.trim()||"Nama Kamu").slice(0,40),bio:$("sb").value.trim().slice(0,155),
-        ...(st.aKey?{avatarAssetId:st.aKey}:{}),...(st.cKey?{coverAssetId:st.cKey}:{}),...(Object.keys(cleanSocials).length?{socials:cleanSocials}:{})
-      },theme:{...(st.template?{template:st.template,surface:st.surface}:{}),preset:`${$("sk").value}-default`,accent:/^#[0-9a-fA-F]{6}$/.test(st.accent||"")?st.accent:({"dj":"#ff2fa3","dev":"#3ddc97","yt":"#e62117","sm":"#ff7aa5","gm":"#2be6ff","apartment":"#f3b63f"}[$("sk").value] || "#ff2fa3"),
+        ...(st.aKey?{avatarAssetId:st.aKey,...(hasCrop(st.aPos,st.aZoom)?{avatarCrop:crop(st.aPos,st.aZoom)}:{})}:{}),...(st.cKey?{coverAssetId:st.cKey,...(hasCrop(st.cPos,st.cZoom)?{coverCrop:crop(st.cPos,st.cZoom)}:{})}:{}),...(Object.keys(cleanSocials).length?{socials:cleanSocials}:{})
+      },theme:{...(st.template?{template:st.template}:{}),...(st.surface?{surface:st.surface}:{}),...(st.layoutExplicit?{layout:$("slayout").value}:{}),...(st.buttonShape?{buttonShape:st.buttonShape}:{}),...(st.sectionShape?{sectionShape:st.sectionShape}:{}),preset:`${$("sk").value}-default`,accent:/^#[0-9a-fA-F]{6}$/.test(st.accent||"")?st.accent:({"dj":"#ff2fa3","dev":"#3ddc97","yt":"#e62117","sm":"#ff7aa5","gm":"#2be6ff","apartment":"#f3b63f"}[$("sk").value] || "#ff2fa3"),
         ...(st.bgKey?{backgroundAssetId:st.bgKey}:{}),
         ...(["aurora","prism","borealis","sunset","silk"].includes($("sbg").value)&&!st.bgKey?{canvas:$("sbg").value}:{}),
         ...(st.plan==="xlv"?{font:$("sfont").value}:{})
@@ -2159,26 +2192,26 @@
       const blocks=doc.blocks,links=blocks[0],story=blocks[1],niche=blocks[2],footer=blocks.at(-1);
       if(links.id!=="links-main"||links.type!=="links"||story.id!=="story"||story.type!=="section"||niche.id!=="niche"||niche.type!=="section"||footer.id!=="footer"||footer.type!=="section")
         throw new Error("Struktur draf belum didukung editor ini; tidak ada perubahan disimpan.");
-      const ids=["sk","sn","su","sb","sbg","sfont","sglass","sradius","linkLayout","studioVideo","videoAspect","videoAutoplay","videoSlot","photoSlot","seoIndex","seoDesc","djTitle","djVariant","djEnabled","unitName","unitLocation","unitPrice","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"];
+      const ids=["sk","sn","su","sb","sbg","sfont","sglass","sradius","slayout","studioSurface","buttonShape","sectionShape","azoom","czoom","linkLayout","studioVideo","videoAspect","videoAutoplay","videoSlot","photoSlot","seoIndex","seoDesc","djTitle","djVariant","djEnabled","unitName","unitLocation","unitPrice","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"];
       const controls=ids.map(id=>[$(id),$(id).value,$(id).checked]);
       const before={...st}; // original mutable nested objects are not modified until verification
       const border=(target,style)=>{if(style?.border)st.borders[target]={...style.border};};
-      const tiles=(items)=>items.map((it,i)=>({title:it.title,desc:it.desc||"",assetId:it.assetId||"",img:imageForDraft(it.assetId),color:i===0?"#ffffff":"#5eead4",col:i===0?4:2,row:i===0?2:1}));
+      const tiles=(items)=>items.map((it,i)=>({title:it.title,desc:it.desc||"",assetId:it.assetId||"",img:imageForDraft(it.assetId),color:it.color||"#ffffff",col:it.col??(i===0?4:2),row:it.row??(i===0?2:1)}));
       const record=(assetId,kind,title)=>({assetId,kind,preview:kind==="tile"||kind==="logo"?imageForDraft(assetId):"",file:{name:title||assetId.split("/").at(-1),size:0}});
       try{
         $("sk").value=doc.niche;$("sn").value=doc.profile.name;$("su").value=slug;$("sb").value=doc.profile.bio||"";
         st.aKey=doc.profile.avatarAssetId||"";st.cKey=doc.profile.coverAssetId||"";st.bgKey=doc.theme.backgroundAssetId||"";
         st.a=imageForDraft(st.aKey);st.c=imageForDraft(st.cKey);st.bgImg=imageForDraft(st.bgKey);
-        st.aPos={x:50,y:50};st.cPos={x:50,y:50};st.aZoom=1;st.cZoom=1;
-        st.template=doc.theme.template||"";st.surface=doc.theme.surface||"";st.accent=doc.theme.accent||"";
+        st.aPos=doc.profile.avatarCrop?{x:doc.profile.avatarCrop.x,y:doc.profile.avatarCrop.y}:{x:50,y:50};st.cPos=doc.profile.coverCrop?{x:doc.profile.coverCrop.x,y:doc.profile.coverCrop.y}:{x:50,y:50};st.aZoom=(doc.profile.avatarCrop?.zoom||100)/100;st.cZoom=(doc.profile.coverCrop?.zoom||100)/100;$("azoom").value=String(st.aZoom);$("czoom").value=String(st.cZoom);
+        st.template=doc.theme.template||"";st.surface=doc.theme.surface||"";st.accent=doc.theme.accent||"";st.layoutExplicit=Boolean(doc.theme.layout);st.sectionVisualExplicit=doc.blocks.some(b=>b.type==="section"&&b.design!==undefined);$("slayout").value=doc.theme.layout||"full";st.buttonShape=doc.theme.buttonShape||"";st.sectionShape=doc.theme.sectionShape||"";$("studioSurface").value=st.surface;$("buttonShape").value=st.buttonShape;$("sectionShape").value=st.sectionShape;
         $("sbg").value=doc.theme.canvas||"none";$("sfont").value=doc.theme.font||"system";
         $("sglass").value=links.style?.glass===false?"none":"soft";
         st.socials={...(doc.profile.socials||{})};st.seo={indexable:!!doc.seo?.indexable,desc:doc.seo?.metaDescription||""};
         $("seoIndex").checked=st.seo.indexable;$("seoDesc").value=st.seo.desc;
         st.borders={};border("links",links.style);st.linkLayout=links.layout||"list";$("linkLayout").value=st.linkLayout;
         st.s1Links=links.items.map((it,i)=>{border("link-"+i,it.style);return {label:it.label,url:it.url,from:it.showFrom?.slice(0,10)||"",until:it.showUntil?.slice(0,10)||""};});
-        st.s2Title=story.title;st.s2Layout=story.layout==="list"?"cards":"bento";st.s2Tiles=tiles(story.items);border("s2",story.style);
-        st.s3Title=niche.title;st.s3Style=niche.layout==="list"?"cards":"bento";st.s3Tiles=tiles(niche.items);border("s3",niche.style);
+        st.s2Title=story.title;st.s2Layout=story.design||(story.layout==="list"?"cards":"bento");st.s2Tiles=tiles(story.items);border("s2",story.style);
+        st.s3Title=niche.title;st.s3Style=niche.design||(niche.layout==="list"?"cards":"bento");st.s3Tiles=tiles(niche.items);border("s3",niche.style);
         st.s6Title=footer.title;st.s6Footer=footer.layout==="grid"?"pro-split":"basic-cta";border("footer",footer.style);
         st.customs=before.customs.map(c=>({...c,tiles:c.tiles.map(t=>({...t,img:"",assetId:""}))}));
         st.video="";st.gallery=[];st.nicheFiles=[];st.djLogo=null;st.units=[];st.unitPhotos=[];st.gigs=[];st.durations=[];
@@ -2187,7 +2220,7 @@
         for(const id of ["unitName","unitLocation","unitPrice","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";
         for(let i=0;i<count;i++){
           const b=blocks[i+3],c=st.customs[i];border("c"+i,b.style);
-          if(b.id==="custom-"+i&&b.type==="section"){c.title=b.title;c.preset=b.layout==="list"?"cards":"bento";c.tiles=tiles(b.items);}
+          if(b.id==="custom-"+i&&b.type==="section"){c.title=b.title;c.preset=b.design||(b.layout==="list"?"cards":"bento");c.tiles=tiles(b.items);}
           else if(b.id==="landing-"+i&&b.type==="landing"){c.title=b.title;c.preset=b.variant;c.tiles=tiles(b.items);}
           else if(b.id==="video-main"&&b.type==="video"){st.video=b.url;st.videoSlot=i;st.autoplay=!!b.autoplay;st.videoAspect=b.aspect||"";c.title=b.title;}
           else if(b.id==="photos-main"&&b.type==="photos"){st.photoSlot=i;st.gallery=b.items.map(x=>({...x,preview:imageForDraft(x.assetId)}));}
@@ -2305,7 +2338,7 @@
         if(nicheMediaAllowed()&&((($("sk").value==="dj"&&hasDJ())||($("sk").value==="apartment"&&hasUnit()))&&((st.video.trim()&&st.videoSlot===0)||(st.gallery.length&&st.photoSlot===0))||($("sk").value==="dj"&&hasGig()&&((st.video.trim()&&st.videoSlot===1)||(st.gallery.length&&st.photoSlot===1)))||($("sk").value==="apartment"&&st.nicheFiles.length&&((st.video.trim()&&st.videoSlot===2)||(st.gallery.length&&st.photoSlot===2))))){$("secMsg").textContent="Pilih layar berbeda untuk galeri/video eksternal dan konten niche.";return;}
         if(st.video.trim()&&st.gallery.length&&st.videoSlot===st.photoSlot) {$("secMsg").textContent="Pilih layar custom berbeda untuk video dan foto.";return;}
         if(st.s1Links.some(l=>!httpsUrl(l.url))||Object.entries(st.socials).some(([k,v])=>String(v).trim()&&!socialUrl(k,v))) {$("secMsg").textContent="Periksa tautan HTTPS dan akun sosial.";return;}
-        $("publishBtn").disabled=true;
+        $("publishBtn").disabled=true;$("studioEditor").inert=true;
         $("secMsg").textContent = `Menyiapkan media dan menerbitkan swink.my.id/${slug}...`;
         try {
           await uploadMissingMedia(slug);
@@ -2334,7 +2367,7 @@
           }
         } catch(error) {
           $("secMsg").textContent = error instanceof Error ? error.message : "Server belum terhubung.";
-        } finally {$("publishBtn").disabled=false;}
+        } finally {$("publishBtn").disabled=false;if(canEdit())$("studioEditor").inert=false;}
       });
     }
 
@@ -2347,20 +2380,21 @@
       "apartment-stage":["apartment","full","none","soft","gallery","cards","#f3b63f"]
     };
     const updateTemplatePicker=()=>{
-      $("oneTapGrid").innerHTML=templateButtons(templatesFor(st.plan,$("sk").value),st.template,"ot")+`<button type="button" class="ot-btn${!st.template?" on":""}" data-ot="legacy"><b>Tema lama</b><small>Palet niche asli</small></button>`+Object.keys(OLD_TEMPLATES).map(id=>`<button type="button" class="ot-btn" data-ot="${id}"><b>${id.replaceAll("-"," ")}</b><small>Preset lama</small></button>`).join("");
+      $("oneTapGrid").innerHTML=templateButtons(templatesFor(st.plan,$("sk").value),st.template,"ot",$("sk").value)+`<button type="button" class="ot-btn${!st.template?" on":""}" data-ot="legacy"><b>Tema lama</b><small>Palet niche asli</small></button>`+Object.keys(OLD_TEMPLATES).map(id=>`<button type="button" class="ot-btn" data-ot="${id}"><b>${id.replaceAll("-"," ")}</b><small>Preset lama</small></button>`).join("");
     };
     $("oneTapGrid").addEventListener("click",e=>{
       const b=e.target.closest("[data-ot]");if(!b||!requireEditor())return;
-      if(b.dataset.ot==="legacy"){st.template="";st.surface="";}else if(OLD_TEMPLATES[b.dataset.ot]){
+      if(b.dataset.ot==="legacy"){st.template="";st.surface="";st.buttonShape="";st.sectionShape="";}else if(OLD_TEMPLATES[b.dataset.ot]){
         const [niche,flow,bg,glass,s2,s3,accent]=OLD_TEMPLATES[b.dataset.ot];
-        st.template="";st.surface="";$("slayout").value=flow;$("sbg").value=bg;if(st.plan==="xlv")$("sglass").value=glass;st.s2Layout=s2;st.s3Style=s3;st.accent=accent;
+        st.template="";st.surface="";st.buttonShape="";st.sectionShape="";$("slayout").value=flow;$("sbg").value=bg;if(st.plan==="xlv")$("sglass").value=glass;st.s2Layout=s2.startsWith("lp-")?"bento":s2;st.s3Style=s3.startsWith("lp-")?"cards":s3;st.accent=accent;
       }else{
         const t=templatesFor(st.plan,$("sk").value).find(x=>x[0]===b.dataset.ot);if(!t)return;
-        [st.template,,st.surface]=t;$("slayout").value=t[3];st.linkLayout=t[4];$("linkLayout").value=t[4];
+        [st.template,,st.surface]=t;$("slayout").value=t[3];st.linkLayout=t[4];$("linkLayout").value=t[4];st.buttonShape=t[2]==="matte"?"square":t[2]==="clay"?"rounded":t[2]==="pastel"?"pill":"";st.sectionShape=t[2]==="matte"?"square":t[2]==="clay"?"round":"soft";st.s2Layout=t[4]==="grid"?"bento":"cards";st.s3Style=st.s2Layout;
         if(t[0].startsWith("xrv-niche-")){st.accent=({dj:"#ff529d",dev:"#74e2b0",yt:"#ff6459",sm:"#9d3b65",gm:"#44eaff",apartment:"#385948"})[$("sk").value];$("sbg").value="none";}
-        if(t[0]==="xrv-niche-dj"&&!hasDJ()){$("djEnabled").checked=true;if(st.videoSlot===0){st.videoSlot=2;$("videoSlot").value="2";}}
+        // Visual preset never inserts content or moves a user-selected video slot.
       }
-      updateTemplatePicker();renderSecControls();renderStudio();$("secMsg").textContent="Template siap. Konten dan niche tidak diubah.";
+      st.layoutExplicit=true;st.sectionVisualExplicit=true;$("studioSurface").value=st.surface;$("buttonShape").value=st.buttonShape;$("sectionShape").value=st.sectionShape;
+      updateTemplatePicker();renderSecControls();renderStudio();$("secMsg").textContent="Template diterapkan. Foto, tautan dan konten tetap utuh.";
     });
     if ($("liveCopyBtn")) {
       $("liveCopyBtn").addEventListener("click", () => {

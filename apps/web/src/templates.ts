@@ -36,9 +36,11 @@ const permanentSection1 = (
   links: [string, string, string],
   coverGrad: string,
   modeNote: string
-) => `<section class="slide slide-1" data-slide="0">
-  <div class="cover-modern" style="background:${coverGrad}"></div>
-  <div class="av" aria-hidden="true">${iconSvg(nicheIcon)}</div>
+) => {
+  const sampleKey: NicheKey = ({headphones:"dj",code:"dev",video:"yt",spark:"sm",gamepad:"gm",building:"apartment"} as Record<string,NicheKey>)[nicheIcon] || "dj";
+  return `<section class="slide slide-1" data-slide="0">
+  <div class="cover-modern sample-cover" style="background:${coverGrad}"><img src="/assets/niche-${sampleKey}.svg" width="640" height="320" alt="" decoding="async"></div>
+  <div class="av"><img src="/assets/niche-${sampleKey}.svg" alt="Avatar contoh ${name}" width="84" height="84" decoding="async"></div>
   <h3>${name}</h3>
   <div class="handle-pill">@${handle}</div>
   <p class="s-sub">${bio}</p>
@@ -50,6 +52,7 @@ const permanentSection1 = (
   </div>
   <div class="hint" style="margin-top:auto">${modeNote}</div>
 </section>`;
+};
 
 export function renderNicheInner(key: NicheKey): string {
   switch (key) {

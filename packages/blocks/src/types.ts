@@ -2,11 +2,14 @@
 
 export type Niche = "dj" | "dev" | "yt" | "sm" | "gm" | "apartment";
 
+export interface ImageCrop { x: number; y: number; zoom: number; }
 export interface Profile {
   name: string;
   bio?: string;
   avatarAssetId?: string;
   coverAssetId?: string;
+  avatarCrop?: ImageCrop;
+  coverCrop?: ImageCrop;
   socials?: Record<string, string>;
 }
 
@@ -15,6 +18,9 @@ export type TemplateId = "free-portrait" | "free-stack" | "free-grid" | "xrv-pas
 export interface Theme {
   template?: TemplateId;
   surface?: SurfaceId;
+  layout?: "full" | "flow";
+  buttonShape?: "rounded" | "pill" | "square";
+  sectionShape?: "soft" | "square" | "round";
   preset: string;
   accent?: string;
   lite?: boolean;
@@ -215,6 +221,9 @@ export interface SectionItem {
   url?: string;
   assetId?: string;
   imageUrl?: string;
+  color?: string;
+  col?: 2 | 3 | 4 | 6;
+  row?: 1 | 2;
 }
 
 export interface SectionBlock {
@@ -222,6 +231,7 @@ export interface SectionBlock {
   type: "section";
   title?: string;
   layout?: BlockLayout;
+  design?: "bento" | "editorial" | "gallery" | "horizontal" | "cards" | "custom";
   style?: BlockStyle;
   items: SectionItem[];
 }

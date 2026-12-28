@@ -100,3 +100,21 @@ test("video orientation safe enum survives schema, renderer and provider allowli
  assert.deepEqual(collectPageAssetRefs(dj),[{id:"test/tile-abc.png",kind:"image",pngOnly:true}]);
  assert.match(renderPublicPage(dj,"test",origin),/class="dj-visual dj-cassette"/);
 });
+
+test("Studio three photos, crop, theme and section geometry are canonical and paid-only",()=>{
+  const doc=make("dev",{template:"xrv-matte",surface:"clay",layout:"full",buttonShape:"pill",sectionShape:"round",backgroundAssetId:"fixture/background.webp"},[
+    {id:"links",type:"links",layout:"grid",items:[{label:"Link",url:"https://example.invalid"}]},
+    {id:"custom",type:"section",title:"Example",layout:"grid",design:"custom",items:[{title:"Tile",color:"#bada55",col:4,row:2,assetId:"fixture/tile.webp"}]}
+  ]);
+  doc.profile={name:"Studio fixture",avatarAssetId:"fixture/avatar.webp",coverAssetId:"fixture/cover.webp",avatarCrop:{x:12,y:65,zoom:145},coverCrop:{x:80,y:23,zoom:200}};
+  valid(doc);assert.equal(countPagePhotos(doc),4);
+  assert.equal(enforcePlanOnDoc(doc,"free").ok,false);assert.equal(enforcePlanOnDoc(doc,"xrv").ok,true);assert.equal(enforcePlanOnDoc(doc,"xlv").ok,true);
+  const html=renderPublicPage(doc,"fixture",origin,{plan:"xrv"});
+  assert.match(html,/layout-full buttons-pill sections-round/);assert.match(html,/page-background.*background\.webp/);
+  assert.match(html,/cov.*cover\.webp.*object-position:80% 23%;transform-origin:80% 23%;transform:scale\(2\)/);
+  assert.match(html,/avatar\.webp.*object-position:12% 65%;transform-origin:12% 65%;transform:scale\(1\.45\)/);
+  assert.match(html,/section-grid design-custom/);assert.match(html,/--item-color:#bada55;--item-col:4;--item-row:2/);
+  for(const mutate of [d=>d.profile.avatarCrop.x=-1,d=>d.profile.coverCrop.zoom=241,d=>d.theme.buttonShape=["pill"],d=>d.theme.layout="overflow",d=>d.blocks[1].items[0].col=99,d=>d.blocks[1].design="script"]) {
+    const copy=structuredClone(doc);mutate(copy);reject(copy);
+  }
+});
