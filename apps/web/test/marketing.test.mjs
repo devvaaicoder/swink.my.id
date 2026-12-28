@@ -180,3 +180,13 @@ test("private draft controls are inside paid Studio and Dashboard and do not pub
   assert.match(client,/revision:draftRevisions\.get\(slug\)\|\|null/);
   assert.match(client,/Tidak ada halaman diterbitkan/);
 });
+
+test("gated dashboard controls cannot be exposed by author display rules",()=>{
+ const dashboard=readFileSync(htmlPath("/dashboard"),"utf8");
+ const css=readFileSync(join(distDir,"styles.css"),"utf8");
+ const client=readFileSync(join(distDir,"client.js"),"utf8");
+ for(const id of ["dashDevBtn","dashDraftsPanel","dashDomainPanel","dashPanels"]) assert.match(dashboard,new RegExp('id="'+id+'" hidden'));
+ assert.ok(css.includes('[hidden]:not([hidden="until-found"]) { display: none !important; }'));
+ assert.ok(client.includes('devButton.hidden = !isDeveloper'));
+ assert.ok(client.includes('domainPanel.hidden = !(isDeveloper || plan==="xrv" || plan==="xlv")'));
+});

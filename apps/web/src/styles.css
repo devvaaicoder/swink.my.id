@@ -13,6 +13,9 @@
   font-display: swap;
 }
 
+/* Author display rules must never expose gated controls. */
+[hidden]:not([hidden="until-found"]) { display: none !important; }
+
 :root {
   --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
   --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;

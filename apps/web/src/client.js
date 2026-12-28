@@ -2650,6 +2650,8 @@
         const mode = paymentEnabled ? "CHECKOUT" : "BELUM AKTIF";
         badge.textContent = isDeveloper ? "Developer · XLV permanen" : `swink.${plan}`;
         const devButton = document.getElementById("dashDevBtn");
+        const domainPanel = document.getElementById("dashDomainPanel");
+        if (domainPanel) domainPanel.hidden = !(isDeveloper || plan==="xrv" || plan==="xlv");
         if (devButton) devButton.hidden = !isDeveloper;
         billMode.textContent = isDeveloper ? "Akses operator · tanpa langganan" : `Billing: ${mode}`;
         if (billBadge) billBadge.textContent = isDeveloper ? "Permanen" : mode;
