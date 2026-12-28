@@ -19,7 +19,7 @@
     if(!drawerState())return;
     const state={...(history.state || {})};delete state.swinkDrawer;history.replaceState(state,"");
   };
-  let desktopCollapsed=false, historyClosing=false;
+  let desktopCollapsed=document.body.classList.contains("editorial-home"), historyClosing=false;
   const syncDrawerA11y=()=>{
     const modal=drawerOpen(), visible=isDesktop()?!desktopCollapsed:modal;
     if(sidebar){
@@ -159,6 +159,29 @@
     });
   }
 
+  // Homepage editorial exhibit: no network, detached templates and one live mock at a time.
+  const edHost = document.getElementById("edExhibitHost");
+  const edButtons = [...document.querySelectorAll("[data-ed-niche]")];
+  if(edHost && edButtons.length){
+    const status = document.getElementById("edPreviewStatus");
+    const selectExhibit=(button)=>{
+      const template=document.getElementById("ed-template-"+button.dataset.edNiche);
+      if(!template?.content)return;
+      edHost.replaceChildren(template.content.cloneNode(true));
+      edButtons.forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+      if(status)status.textContent="Pratinjau "+button.querySelector("b").textContent+" ditampilkan pada tiga perangkat.";
+    };
+    edButtons.forEach((button,index)=>{
+      button.addEventListener("click",()=>selectExhibit(button));
+      button.addEventListener("keydown",event=>{
+        if(!["ArrowRight","ArrowLeft","Home","End"].includes(event.key))return;
+        event.preventDefault();
+        const next=event.key==="Home"?0:event.key==="End"?edButtons.length-1:(index+(event.key==="ArrowRight"?1:-1)+edButtons.length)%edButtons.length;
+        edButtons[next].focus();selectExhibit(edButtons[next]);
+      });
+    });
+  }
+
   // Interactive phone mockup wiring (reusable for SSR & live switched stages)
   const DV = {
     whoami: "rizky.dev\nengineer open source, 8 tahun\nfokus: Rust, TypeScript, Go",
@@ -206,11 +229,14 @@
 
   function wirePhone(el) {
     const niche = el.dataset.niche;
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.target.classList.toggle("in", e.isIntersecting)),
-      { root: el, threshold: niche === "dj" ? 0.4 : 0.25 }
-    );
-    el.querySelectorAll(".pan").forEach((p) => io.observe(p));
+    const panels=el.querySelectorAll(".pan");
+    if(typeof IntersectionObserver==="function"){
+      const io = new IntersectionObserver(
+        (entries) => entries.forEach((e) => e.target.classList.toggle("in", e.isIntersecting)),
+        { root: el, threshold: niche === "dj" ? 0.4 : 0.25 }
+      );
+      panels.forEach(p=>io.observe(p));
+    } else panels.forEach(p=>p.classList.add("in"));
 
     if (niche === "dj") {
       const bm = el.querySelector("[data-beam]");
@@ -2822,9 +2848,10 @@
   const activateSmFrame = (storyEl, idx) => {
     storyEl.querySelectorAll(".sm-frame").forEach((img, i) => img.classList.toggle("on", i === idx));
     storyEl.querySelectorAll("[data-sm-idx]").forEach((b, i) => b.classList.toggle("on", i === idx));
-    storyEl.querySelectorAll("[data-sm-step]").forEach((s, i) => s.classList.toggle("on", i === idx));
+    storyEl.querySelectorAll("[data-sm-step]").forEach((s, i) => {s.classList.toggle("on", i === idx);s.setAttribute("aria-pressed",String(i===idx));});
   };
   smStories.forEach((storyEl) => {
+    storyEl.addEventListener("keydown", e => { const step=e.target.closest("[data-sm-step]"); if(step && (e.key==="Enter" || e.key===" ")){e.preventDefault();activateSmFrame(storyEl,Number(step.dataset.smStep));} });
     storyEl.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-sm-idx]");
       if (btn) { activateSmFrame(storyEl, Number(btn.dataset.smIdx)); return; }
@@ -2835,7 +2862,7 @@
 
   if (storySecs.length) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches || root.classList.contains("lite");
-    if (hasStoryCookie() || reduced) {
+    if (hasStoryCookie() || reduced || typeof IntersectionObserver !== "function") {
       root.classList.add("story-seen");
     } else {
       root.classList.add("story-active");
@@ -2845,6 +2872,7 @@
           entries.forEach((entry) => {
             if (entry.isIntersecting && !entry.target.classList.contains("story-in")) {
               entry.target.classList.add("story-in");
+              secIo.unobserve(entry.target);
               seenCount++;
               if (seenCount >= Math.max(2, storySecs.length - 1)) setStoryCookie();
             }
@@ -2861,7 +2889,7 @@
           entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
             const storyEl = entry.target.closest(".sm-story");
-            if (storyEl) activateSmFrame(storyEl, Number(entry.target.dataset.smStep));
+            if (storyEl && !root.classList.contains("lite") && !matchMedia("(prefers-reduced-motion: reduce)").matches) activateSmFrame(storyEl, Number(entry.target.dataset.smStep));
           });
         },
         { threshold: 0.55, rootMargin: "-15% 0px -25% 0px" }

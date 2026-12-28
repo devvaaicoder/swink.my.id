@@ -12,6 +12,7 @@ import {
 import { iconSvg } from "./icons.js";
 import { escapeHtml, PageMeta } from "./layout.js";
 import { renderPhoneMockup } from "./templates.js";
+import { renderEditorialHero } from "./editorial.js";
 
 function nicheTabs(activeSlug: string, interactive = false): string {
   return `<div class="tabs" role="${interactive ? "tablist" : "navigation"}" aria-label="Pilih template niche">${NICHES.map((n) =>
@@ -46,38 +47,26 @@ function homePage(): PageMeta {
     title: "Panggung kreator berbasis blok, bukan sekadar link di bio",
     description: "Swink adalah pembuat halaman link-in-bio khusus niche untuk kreator Indonesia: 6 panggung interaktif, 10 blok terstruktur, dan render ringan di browser IG/TikTok.",
     activeNav: "/",
-    body: `<section id="beranda" data-story-sec><div class="hero">
-  <div>
-    <span class="eyebrow">${iconSvg("spark")} swink.my.id · Arsitektur Panggung Kreator</span>
-    <h1>Satu alamat bio. <span class="grad-text">Enam panggung kreator.</span></h1>
-    <p class="sub">Swink mengganti daftar tombol seragam dengan halaman berbasis 10 blok terstruktur—mulai dari jadwal gig DJ, terminal repo developer, sampai jadwal live gaming—dirender ringan untuk browser Instagram dan TikTok.</p>
-    <div class="actions">
-      <a class="btn" href="/studio">${iconSvg("sliders")} Rakit di Studio</a>
-      <a class="btn o" href="/contoh/dj">${iconSvg("globe")} Lihat Output Publik</a>
-      <a class="btn o" href="/template">${iconSvg("layers")} 6 Panggung Niche</a>
-    </div>
-  </div>
-  <div>${renderPhoneMockup("gm")}</div>
-</div></section>
+    body: `${renderEditorialHero()}
 
 <section id="story-evolusi" class="sm-story" data-story-sec data-sm="story1">
-  <span class="eyebrow">${iconSvg("video")} Babak 1 · Evolusi Panggung (Stop-Motion)</span>
-  <h2>Dari daftar link seragam ke <span class="grad-text">panggung 5 niche</span>.</h2>
-  <p class="sub">Geser ke bawah pada kunjungan pertamamu untuk melihat transformasi bingkai demi bingkai. Kunjungan berikutnya tampil langsung statis, tombol bingkai tetap interaktif.</p>
+  <span class="eyebrow">${iconSvg("video")} 01 / Cerita Swink</span>
+  <h2>Dari sekadar tautan menjadi <span>ruang milikmu.</span></h2>
+  <p class="sub">Ikuti perubahan panggung saat kamu menggulir. Pilih langkah untuk melihat ceritanya kembali.</p>
   <div class="sm-layout">
     <div class="sm-visual">
       <div class="sm-stage">
-        <img class="sm-frame on" src="/assets/story1-f1.svg" alt="Frame 1: Daftar link datar seragam" loading="eager" decoding="sync">
-        <img class="sm-frame" src="/assets/story1-f2.svg" alt="Frame 2: Transformasi ke blok modular neon glass" loading="eager" decoding="sync">
-        <img class="sm-frame" src="/assets/story1-f3.svg" alt="Frame 3: Lima niche kreator mengorbit" loading="eager" decoding="sync">
-        <img class="sm-frame" src="/assets/story1-f4.svg" alt="Frame 4: Panggung kreator utuh siap tayang" loading="eager" decoding="sync">
+        <img class="sm-frame on" src="/assets/story1-f1.svg" alt="Frame 1: Daftar link datar seragam" loading="lazy" decoding="async">
+        <img class="sm-frame" src="/assets/story1-f2.svg" alt="Frame 2: Transformasi ke blok modular neon glass" loading="lazy" decoding="async">
+        <img class="sm-frame" src="/assets/story1-f3.svg" alt="Frame 3: Lima niche kreator mengorbit" loading="lazy" decoding="async">
+        <img class="sm-frame" src="/assets/story1-f4.svg" alt="Frame 4: Panggung kreator utuh siap tayang" loading="lazy" decoding="async">
       </div>
     </div>
     <div class="sm-steps">
-      <article class="sm-step on" style="--sc:#ff3e8a" data-sm-step="0"><b>01 · Masalah link-in-bio lama</b><p>Daftar tombol polos membuat DJ, developer, dan gamer terlihat identik. Fans klik sekali lalu langsung pergi.</p></article>
-      <article class="sm-step" style="--sc:#8b5cf6" data-sm-step="1"><b>02 · Pecah jadi blok terstruktur</b><p>Swink memecah halaman jadi blok nyata: jadwal gig, repo kode, video unggulan, lookbook afiliasi, dan countdown live.</p></article>
-      <article class="sm-step" style="--sc:#22d3ee" data-sm-step="2"><b>03 · Lima karakter panggung siap pakai</b><p>Pilih mode Layar Penuh yang teatrikal atau Mode Ringkas tanpa kotak agar pas dengan identitas karyamu.</p></article>
-      <article class="sm-step" style="--sc:#10b981" data-sm-step="3"><b>04 · Satu alamat, siap dibagikan</b><p>Tersedia di <code>swink.my.id/namamu</code> dan subdomain gratis, ringan dibuka langsung dari bio Instagram &amp; TikTok.</p></article>
+      <article class="sm-step on" style="--sc:#ff3e8a" data-sm-step="0" role="button" tabindex="0" aria-pressed="true"><b>01 · Masalah link-in-bio lama</b><p>Daftar tombol polos membuat DJ, developer, dan gamer terlihat identik. Fans klik sekali lalu langsung pergi.</p></article>
+      <article class="sm-step" style="--sc:#8b5cf6" data-sm-step="1" role="button" tabindex="0" aria-pressed="false"><b>02 · Pecah jadi blok terstruktur</b><p>Swink memecah halaman jadi blok nyata: jadwal gig, repo kode, video unggulan, lookbook afiliasi, dan countdown live.</p></article>
+      <article class="sm-step" style="--sc:#22d3ee" data-sm-step="2" role="button" tabindex="0" aria-pressed="false"><b>03 · Enam karakter panggung siap pakai</b><p>Pilih mode Layar Penuh yang teatrikal atau Mode Ringkas tanpa kotak agar pas dengan identitas karyamu.</p></article>
+      <article class="sm-step" style="--sc:#10b981" data-sm-step="3" role="button" tabindex="0" aria-pressed="false"><b>04 · Satu alamat, siap dibagikan</b><p>Tersedia di <code>swink.my.id/namamu</code> dan subdomain gratis, ringan dibuka langsung dari bio Instagram &amp; TikTok.</p></article>
     </div>
   </div>
 </section>
@@ -167,7 +156,7 @@ function homePage(): PageMeta {
     <div class="step-card" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <span class="step-num">01</span>
       <h3>Pilih karakter panggung</h3>
-      <p>Tentukan niche yang paling dekat dengan karyamu (DJ, Developer, YouTube, TikTok/IG, atau Gaming) untuk melihat blok khasnya.</p>
+      <p>Tentukan niche yang paling dekat dengan karyamu (DJ, Developer, YouTube, TikTok/IG, Gaming, atau Apartment) untuk melihat blok khasnya.</p>
       <a href="/template">Buka Panggung Template →</a>
     </div>
     <div class="step-card" style="--c1:#8b5cf6;--c2:#22d3ee">
@@ -192,21 +181,21 @@ function homePage(): PageMeta {
 </section>
 
 <section id="story-studio" class="sm-story" data-story-sec data-sm="story2">
-  <span class="eyebrow">${iconSvg("sliders")} Babak 2 · Studio Multi-Perangkat &amp; Migrasi (Stop-Motion)</span>
+  <span class="eyebrow">${iconSvg("sliders")} 02 / Dari konsep ke halaman</span>
   <h2>Impor Linktree, susun kanvas 6×3, <span class="grad-text">bagikan lewat QR</span>.</h2>
   <p class="sub">Dirancang mulus di ponsel maupun desktop—dari tarik daftar link lama sampai cetak stiker QR SVG vektor.</p>
   <div class="sm-layout sm-rev">
     <div class="sm-visual">
       <div class="sm-stage">
-        <img class="sm-frame on" src="/assets/story2-f1.svg" alt="Frame 1: Impor Linktree ke Studio desktop dan ponsel" loading="eager" decoding="sync">
-        <img class="sm-frame" src="/assets/story2-f2.svg" alt="Frame 2: Drag-and-drop kanvas 6x3 multi-perangkat" loading="eager" decoding="sync">
-        <img class="sm-frame" src="/assets/story2-f3.svg" alt="Frame 3: Publikasi domain dan QR Code SVG" loading="eager" decoding="sync">
+        <img class="sm-frame on" src="/assets/story2-f1.svg" alt="Frame 1: Impor Linktree ke Studio desktop dan ponsel" loading="lazy" decoding="async">
+        <img class="sm-frame" src="/assets/story2-f2.svg" alt="Frame 2: Drag-and-drop kanvas 6x3 multi-perangkat" loading="lazy" decoding="async">
+        <img class="sm-frame" src="/assets/story2-f3.svg" alt="Frame 3: Publikasi domain dan QR Code SVG" loading="lazy" decoding="async">
       </div>
     </div>
     <div class="sm-steps">
-      <article class="sm-step on" style="--sc:#10b981" data-sm-step="0"><b>01 · Migrasi cepat dari Linktree</b><p>Tempel daftar tautan lamamu langsung di Studio. Semua tombol langsung masuk ke Layar 1 lengkap dengan jadwal tayang.</p></article>
-      <article class="sm-step" style="--sc:#ff3e8a" data-sm-step="1"><b>02 · Kanvas terkunci 6×3 &amp; geser foto</b><p>Seret urutan kotak, atur rasio lebar/tinggi tanpa takut tata letak rusak, dan geser posisi foto profil/sampul langsung di pratinjau.</p></article>
-      <article class="sm-step" style="--sc:#22d3ee" data-sm-step="2"><b>03 · Terbit instan + QR SVG tajam</b><p>Salin tautan kanonik, cek pratinjau kartu share WhatsApp/X, dan unduh QR Code SVG untuk poster acara atau overlay stream.</p></article>
+      <article class="sm-step on" style="--sc:#10b981" data-sm-step="0" role="button" tabindex="0" aria-pressed="true"><b>01 · Migrasi cepat dari Linktree</b><p>Tempel daftar tautan lamamu langsung di Studio. Semua tombol langsung masuk ke Layar 1 lengkap dengan jadwal tayang.</p></article>
+      <article class="sm-step" style="--sc:#ff3e8a" data-sm-step="1" role="button" tabindex="0" aria-pressed="false"><b>02 · Kanvas terkunci 6×3 &amp; geser foto</b><p>Seret urutan kotak, atur rasio lebar/tinggi tanpa takut tata letak rusak, dan geser posisi foto profil/sampul langsung di pratinjau.</p></article>
+      <article class="sm-step" style="--sc:#22d3ee" data-sm-step="2" role="button" tabindex="0" aria-pressed="false"><b>03 · Terbit instan + QR SVG tajam</b><p>Salin tautan kanonik, cek pratinjau kartu share WhatsApp/X, dan unduh QR Code SVG untuk poster acara atau overlay stream.</p></article>
     </div>
   </div>
 </section>
@@ -256,21 +245,21 @@ function homePage(): PageMeta {
 </section>
 
 <section id="story-monetisasi" class="sm-story" data-story-sec data-sm="story3">
-  <span class="eyebrow">${iconSvg("bolt")} Babak 3 · Monetisasi, Kecepatan &amp; Data Milikmu (Stop-Motion)</span>
+  <span class="eyebrow">${iconSvg("bolt")} 03 / Miliki panggungmu</span>
   <h2>Siap terima dukungan, <span class="grad-text">cepat &lt; 100 KB</span>, bebas kunci platform.</h2>
-  <p class="sub">Dukungan QRIS, tiket gig, media kit brand, performa ringan di HP kelas bawah, dan ekspor JSON standar v1.</p>
+  <p class="sub">Tautkan tiket acara dan media kit. Halaman publik ringan; QRIS dan ekspor konfigurasi tetap mengikuti status fitur.</p>
   <div class="sm-layout">
     <div class="sm-visual">
       <div class="sm-stage">
-        <img class="sm-frame on" src="/assets/story3-f1.svg" alt="Frame 1: Monetisasi tiket gig, QRIS, dan media kit" loading="eager" decoding="sync">
-        <img class="sm-frame" src="/assets/story3-f2.svg" alt="Frame 2: Kecepatan render halaman publik di bawah 100 KB" loading="eager" decoding="sync">
-        <img class="sm-frame" src="/assets/story3-f3.svg" alt="Frame 3: Brankas data JSON portabel dan privasi" loading="eager" decoding="sync">
+        <img class="sm-frame on" src="/assets/story3-f1.svg" alt="Frame 1: Monetisasi tiket gig, QRIS, dan media kit" loading="lazy" decoding="async">
+        <img class="sm-frame" src="/assets/story3-f2.svg" alt="Frame 2: Kecepatan render halaman publik di bawah 100 KB" loading="lazy" decoding="async">
+        <img class="sm-frame" src="/assets/story3-f3.svg" alt="Frame 3: Brankas data JSON portabel dan privasi" loading="lazy" decoding="async">
       </div>
     </div>
     <div class="sm-steps">
-      <article class="sm-step on" style="--sc:#f59e0b" data-sm-step="0"><b>01 · Sumber penghasilan kreator</b><p>Arahkan fans ke tiket acara, tip/request via QRIS (Rencana), produk afiliasi bertanda jujur, dan Media Kit resmi untuk brand.</p></article>
-      <article class="sm-step" style="--sc:#22d3ee" data-sm-step="1"><b>02 · Render SSR di bawah 100 KB gzip</b><p>Halaman publik dirender tanpa skrip pelacak iklan sehingga terbuka instan di browser bawaan Instagram, TikTok, dan jaringan 4G padat.</p></article>
-      <article class="sm-step" style="--sc:#10b981" data-sm-step="2"><b>03 · Data 100% portabel milik kreator</b><p>Unduh seluruh konfigurasi halamanmu sebagai <code>page.schema.json</code> v1 kapan saja. Tidak ada vendor lock-in.</p></article>
+      <article class="sm-step on" style="--sc:#f59e0b" data-sm-step="0" role="button" tabindex="0" aria-pressed="true"><b>01 · Sumber penghasilan kreator</b><p>Arahkan fans ke tiket acara, tip/request via QRIS (Rencana), produk afiliasi bertanda jujur, dan Media Kit resmi untuk brand.</p></article>
+      <article class="sm-step" style="--sc:#22d3ee" data-sm-step="1" role="button" tabindex="0" aria-pressed="false"><b>02 · Render SSR di bawah 100 KB gzip</b><p>Halaman publik dirender tanpa skrip pelacak iklan sehingga terbuka instan di browser bawaan Instagram, TikTok, dan jaringan 4G padat.</p></article>
+      <article class="sm-step" style="--sc:#10b981" data-sm-step="2" role="button" tabindex="0" aria-pressed="false"><b>03 · Data 100% portabel milik kreator</b><p>Dokumen halaman memakai skema terstruktur. Ekspor konfigurasi mengikuti ketersediaan fitur.</p></article>
     </div>
   </div>
 </section>
