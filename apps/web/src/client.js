@@ -19,7 +19,7 @@
     if(!drawerState())return;
     const state={...(history.state || {})};delete state.swinkDrawer;history.replaceState(state,"");
   };
-  let desktopCollapsed=document.body.classList.contains("editorial-home"), historyClosing=false;
+  let desktopCollapsed=false, historyClosing=false;
   const syncDrawerA11y=()=>{
     const modal=drawerOpen(), visible=isDesktop()?!desktopCollapsed:modal;
     if(sidebar){
@@ -159,28 +159,61 @@
     });
   }
 
-  // Homepage editorial exhibit: no network, detached templates and one live mock at a time.
+  // One classic stage source for the homepage, live stage, gallery and preview routes.
   const edHost = document.getElementById("edExhibitHost");
+  const stageHost = document.getElementById("liveStageHost");
   const edButtons = [...document.querySelectorAll("[data-ed-niche]")];
-  if(edHost && edButtons.length){
-    const status = document.getElementById("edPreviewStatus");
-    const selectExhibit=(button)=>{
-      const template=document.getElementById("ed-template-"+button.dataset.edNiche);
-      if(!template?.content)return;
-      edHost.replaceChildren(template.content.cloneNode(true));
-      edButtons.forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
-      if(status)status.textContent="Pratinjau "+button.querySelector("b").textContent+" ditampilkan pada tiga perangkat.";
-    };
-    edButtons.forEach((button,index)=>{
-      button.addEventListener("click",()=>selectExhibit(button));
+  const stageTabs = [...document.querySelectorAll("[data-stage-tab]")];
+  const status = document.getElementById("edPreviewStatus");
+  const screenWidths={monitor:800,tablet:600,phone:320};
+  function sizeStage(w){
+    const width=screenWidths[w.dataset.stageWindow];
+    if(width&&w.clientWidth>0)w.style.setProperty("--stage-scale",Math.min(1,w.clientWidth/width));
+  }
+  const stageResize=typeof ResizeObserver==="function"?new ResizeObserver(entries=>entries.forEach(e=>sizeStage(e.target))):null;
+  function wireStage(container){
+    if(!container)return;
+    container.querySelectorAll("[data-stage-window]").forEach(w=>{sizeStage(w);stageResize?.observe(w);});
+    container.querySelectorAll(".scr[data-niche]").forEach(wirePhone);
+  }
+  function replaceStage(host,template){
+    if(!host)return;
+    host.querySelectorAll("[data-stage-window]").forEach(w=>stageResize?.unobserve(w));
+    host.replaceChildren(template.content.cloneNode(true));wireStage(host);
+  }
+  function selectExhibit(key){
+    const template=document.getElementById("ed-template-"+key);
+    if(!template?.content)return;
+    const info=JSON.parse(template.dataset.stageMeta);
+    replaceStage(edHost,template);replaceStage(stageHost,template);tickPreviewClocks();
+    edButtons.forEach(b=>{const active=b.dataset.edNiche===key;b.classList.toggle("on",active);b.setAttribute("aria-pressed",String(active));});
+    stageTabs.forEach(b=>{const active=b.dataset.stageTab===key;b.classList.toggle("on",active);b.setAttribute("aria-selected",String(active));});
+    if(status)status.textContent="Pratinjau "+info.name+" ditampilkan pada tiga perangkat.";
+    const heroLink=document.getElementById("heroFullPreview");if(heroLink)heroLink.href="/preview/"+key;
+    if(stageHost){
+      document.getElementById("liveStageRole").textContent=info.stageRole;
+      document.getElementById("liveStageTitle").textContent=info.name;
+      document.getElementById("liveStageDesc").textContent=info.description;
+      document.getElementById("liveStageCtx").textContent=info.contextNote;
+      document.getElementById("liveStageList").innerHTML=info.highlights.map(h=>`<li>${esc(h)}</li>`).join("");
+      document.getElementById("liveStageTpl").href="/template/"+info.slug;
+      document.getElementById("liveStagePub").href="/preview/"+key;
+      document.getElementById("liveStageStudio").href="/studio?plan=xrv&niche="+key;
+    }
+  }
+  for(const buttons of [edButtons,stageTabs]){
+    buttons.forEach((button,index)=>{
+      const key=b=>b.dataset.edNiche||b.dataset.stageTab;
+      button.addEventListener("click",()=>selectExhibit(key(button)));
       button.addEventListener("keydown",event=>{
         if(!["ArrowRight","ArrowLeft","Home","End"].includes(event.key))return;
         event.preventDefault();
-        const next=event.key==="Home"?0:event.key==="End"?edButtons.length-1:(index+(event.key==="ArrowRight"?1:-1)+edButtons.length)%edButtons.length;
-        edButtons[next].focus();selectExhibit(edButtons[next]);
+        const next=event.key==="Home"?0:event.key==="End"?buttons.length-1:(index+(event.key==="ArrowRight"?1:-1)+buttons.length)%buttons.length;
+        buttons[next].focus();selectExhibit(key(buttons[next]));
       });
     });
   }
+  if(!stageResize)window.addEventListener("resize",()=>document.querySelectorAll("[data-stage-window]").forEach(sizeStage),{passive:true});
 
   // Interactive phone mockup wiring (reusable for SSR & live switched stages)
   const DV = {
@@ -227,10 +260,12 @@
     }
   };
 
+  const wiredStages=new WeakSet();
   function wirePhone(el) {
+    if(wiredStages.has(el))return;wiredStages.add(el);
     const niche = el.dataset.niche;
     const panels=el.querySelectorAll(".pan");
-    if(typeof IntersectionObserver==="function"){
+    if(panels.length&&typeof IntersectionObserver==="function"){
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => e.target.classList.toggle("in", e.isIntersecting)),
         { root: el, threshold: niche === "dj" ? 0.4 : 0.25 }
@@ -254,23 +289,6 @@
       }
     }
 
-    if (niche === "gm") {
-      const n = el.querySelector("[data-cd2]");
-      if (n) {
-        const tick = () => {
-          if (!document.body.contains(n)) return;
-          const now = new Date();
-          const target = new Date(now);
-          target.setHours(20, 0, 0, 0);
-          if (target <= now) target.setDate(target.getDate() + 1);
-          const d = Math.floor((target - now) / 1000);
-          const pad = (x) => String(x).padStart(2, "0");
-          n.textContent = `${pad(Math.floor(d / 3600))}:${pad(Math.floor((d % 3600) / 60))}:${pad(d % 60)}`;
-        };
-        tick();
-        setInterval(tick, 1000);
-      }
-    }
 
     el.addEventListener("click", (e) => {
       const noop = e.target.closest("[data-noop]");
@@ -357,41 +375,18 @@
     });
   }
 
-  document.querySelectorAll(".scr[data-niche]").forEach(wirePhone);
-
-  // Homepage live stage switcher
-  const stageTabs = document.querySelectorAll("[data-stage-tab]");
-  const stageHost = document.getElementById("liveStageHost");
-  if (stageTabs.length && stageHost) {
-    let stagesCache = null;
-    stageTabs.forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const key = btn.dataset.stageTab;
-        stageTabs.forEach((t) => {
-          const active = t === btn;
-          t.classList.toggle("on", active);
-          t.setAttribute("aria-selected", String(active));
-        });
-        if (!stagesCache) {
-          const res = await fetch("/stages.json");
-          stagesCache = await res.json();
-        }
-        const info = stagesCache[key];
-        if (!info) return;
-        stageHost.innerHTML = info.phoneHtml;
-        const scr = stageHost.querySelector(".scr[data-niche]");
-        if (scr) wirePhone(scr);
-        document.getElementById("liveStageRole").textContent = info.stageRole;
-        document.getElementById("liveStageTitle").textContent = info.name;
-        document.getElementById("liveStageDesc").textContent = info.description;
-        document.getElementById("liveStageCtx").textContent = info.contextNote;
-        document.getElementById("liveStageList").innerHTML = info.highlights.map((h) => `<li>${esc(h)}</li>`).join("");
-        document.getElementById("liveStageTpl").setAttribute("href", `/template/${info.slug}`);
-        document.getElementById("liveStagePub").setAttribute("href", `/contoh/${key}`);
-        const studioBtn = document.getElementById("liveStageStudio");
-        if (studioBtn) studioBtn.setAttribute("href", `/studio?plan=xrv&niche=${key}`);
-      });
-    });
+  // One shared clock for every connected preview; detached templates cannot leak intervals.
+  function tickPreviewClocks(){
+    const now=new Date(), parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(now);
+    const get=t=>Number(parts.find(p=>p.type===t)?.value||0);
+    const seconds=(20*3600-get("hour")*3600-get("minute")*60-get("second")+86400)%86400;
+    const pad=v=>String(v).padStart(2,"0");
+    const value=`${pad(Math.floor(seconds/3600))}:${pad(Math.floor(seconds%3600/60))}:${pad(seconds%60)}`;
+    document.querySelectorAll("[data-cd2]").forEach(el=>{el.textContent=value;});
+  }
+  wireStage(document);
+  if(edHost||document.querySelector("[data-classic-preview]")||document.getElementById("studioDemo")){
+    tickPreviewClocks();setInterval(tickPreviewClocks,1000);
   }
 
   // Homepage Bento 10-Block Anatomy Inspector
@@ -757,26 +752,28 @@
       apartment:["xrv-niche-apartment","Residence Journal","clay","flow","list"]
     };
     const templatesFor=(plan,k)=>plan==="free"?TEMPLATE_COLLECTION.free:[NICHE_EDITION[k],...(TEMPLATE_COLLECTION[plan]||[])].filter(Boolean);
+    const demoOptions=(plan,k)=>plan==="free"?TEMPLATE_COLLECTION.free:[["classic-niche","Template klasik","original","full","list"],...templatesFor(plan,k)];
     const editionTheme=k=>th[k]+({dj:";--tb:#100b13;--ti:#fff4f8;--ta:#ff529d;--tai:#24101e",dev:";--tb:#0a1515;--ti:#e2f3e9;--ta:#74e2b0;--tai:#071c13",yt:";--tb:#191218;--ti:#fff2ee;--ta:#ff6459;--tai:#190b0a",sm:";--tb:#f4dccd;--ti:#381c33;--ta:#9d3b65;--tai:#fff",gm:";--tb:#0b1724;--ti:#edfaff;--ta:#44eaff;--tai:#0b1724",apartment:";--tb:#e7dcca;--ti:#293e34;--ta:#385948;--tai:#fff"})[k];
     const frameAspect=(raw,explicit="")=>explicit || (/tiktok\.com|youtube\.com\/shorts\//i.test(raw)?"portrait":"landscape");
     const frameMock=(aspect,label)=>`<div class="studio-video-frame ${aspect}">${studioIcon("yt")}<b>${label}</b><small>${aspect==="portrait"?"9:16":"16:9"} · Frame pratinjau</small></div>`;
     const templateButtons=(rows,active,attribute)=>rows.map(([id,label,surface])=>`<button type="button" class="ot-btn${id===active?" on":""}" data-${attribute}="${id}" aria-pressed="${id===active}"><span class="template-thumb surface-${surface} template-${id}"><i></i><i></i><i></i></span><b>${label}</b><small>${surface}</small></button>`).join("");
     let demoPlan=urlPlan==="free"?"free":urlPlan==="xlv"?"xlv":"xrv";
-    let demoTemplate=templatesFor(demoPlan,initNiche)[0][0];
+    let demoTemplate=demoOptions(demoPlan,initNiche)[0][0];
     $("demoNiche").value = initNiche;
     const renderDemo = () => {
       const k = $("demoNiche").value;
       const n = demoPlan === "xlv" ? 10 : demoPlan === "free" ? 3 : 7;
-      const options=templatesFor(demoPlan,k);
+      const options=demoOptions(demoPlan,k);
       const tpl=options.find(t=>t[0]===demoTemplate)||options[0];demoTemplate=tpl[0];
       $("demoLayouts").innerHTML=templateButtons(options,tpl[0],"demo-template");
-      $("demoScr").className="scr scr-snap template-"+tpl[0]+(tpl[0].startsWith("xrv-niche-")?"":" surface-"+tpl[2]);
+      const classic=tpl[0]==="classic-niche"?$("classic-studio-"+k):null;
+      $("demoScr").className=classic?classic.dataset.stageClass+" studio-classic-preview":"scr scr-snap template-"+tpl[0]+(tpl[0].startsWith("xrv-niche-")?"":" surface-"+tpl[2]);
       const labels = (demoPlan==="free"?["Profil kreator","Kumpulan tautan", "Kontak"]: [
         "Profil & Tautan", "Cerita & Sorotan", NICHE_S3[k].title,
         "Jadwal & Agenda", "Katalog & Rekomendasi", "Media & Portofolio",
         ...(n === 10 ? ["Hero Penawaran", "Harga & Testimoni", "FAQ & Lead"] : []), "Footer Panggung"
       ]);
-      $("demoScr").setAttribute("style", tpl[0].startsWith("xrv-niche-")?editionTheme(k):th[k]);
+      $("demoScr").setAttribute("style", classic?classic.dataset.stageStyle:tpl[0].startsWith("xrv-niche-")?editionTheme(k):th[k]);
       $("demoScr").innerHTML = labels.map((label,i) => {
         let body;
         if(i===0) {
@@ -801,17 +798,26 @@
         }
         return `<section class="slide demo-slide${i===0?" slide-1":""}" data-demo-slide="${i}"><span class="slide-tag">Layar ${i+1}/${n} · ${esc(label)}</span>${body}</section>`;
       }).join("");
+      if(classic){
+        const original=classic.content.cloneNode(true);
+        const slides=[...original.querySelectorAll(".slide")];
+        slides.forEach((slide,i)=>{slide.classList.add("demo-slide");slide.dataset.demoSlide=i;});
+        const rest=[...$("demoScr").querySelectorAll(".demo-slide")].slice(slides.length);
+        $("demoScr").replaceChildren(...slides,...rest);
+        $("demoScr").dataset.niche=k;
+        wirePhone($("demoScr"));tickPreviewClocks();
+      }
       $("demoDots").innerHTML = labels.map((_,i)=>`<button type="button" class="slide-dot${i===0?" on":""}" data-demo-jump="${i}" aria-label="Layar ${i+1}">${i+1}</button>`).join("");
       $("demoTitle").textContent = `Panggung ${demoPlan.toUpperCase()} · ${n} layar`;
       $("demoInfo").textContent = `Contoh niche ${$("demoNiche").selectedOptions[0].textContent.trim()}. Geser atau pilih nomor layar. Hanya-baca.`;
-      $("demoFullLink").href = `/demo/${tpl[0]}/${k}${demoPlan==="xlv"&&tpl[0].startsWith("xrv-niche-")?"/xlv":""}`;
+      $("demoFullLink").href = classic?"/preview/"+k:`/demo/${tpl[0]}/${k}${demoPlan==="xlv"&&tpl[0].startsWith("xrv-niche-")?"/xlv":""}`;
       $("demoDjVariants").hidden = k !== "dj";
       $("demoDjVariants").innerHTML = k === "dj" ? ["vinyl","cassette","deck","waveform","sleeve"].map(v=>`<a class="btn o" href="/demo/dj/${v}" target="_blank" rel="noopener">${esc(v)}</a>`).join("") : "";
       document.querySelectorAll("[data-demo-plan]").forEach(el=>{const active=el.dataset.demoPlan===demoPlan;el.classList.toggle("on",active);el.setAttribute("aria-selected",String(active));});
       $("demoScr").scrollTop = 0;
     };
-    document.querySelectorAll("[data-demo-plan]").forEach(b=>b.addEventListener("click",()=>{demoPlan=b.dataset.demoPlan;demoTemplate=templatesFor(demoPlan,$("demoNiche").value)[0][0];renderDemo();}));
-    $("demoNiche").addEventListener("change",()=>{demoTemplate=templatesFor(demoPlan,$("demoNiche").value)[0][0];renderDemo();});
+    document.querySelectorAll("[data-demo-plan]").forEach(b=>b.addEventListener("click",()=>{demoPlan=b.dataset.demoPlan;demoTemplate=demoOptions(demoPlan,$("demoNiche").value)[0][0];renderDemo();}));
+    $("demoNiche").addEventListener("change",()=>{demoTemplate=demoOptions(demoPlan,$("demoNiche").value)[0][0];renderDemo();});
     $("demoLayouts").addEventListener("click",e=>{const b=e.target.closest("[data-demo-template]");if(b){demoTemplate=b.dataset.demoTemplate;renderDemo();}});
     $("demoDots").addEventListener("click",e=>{const btn=e.target.closest("[data-demo-jump]");if(btn){$("demoDots").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));$("demoScr").querySelector(`[data-demo-slide="${btn.dataset.demoJump}"]`)?.scrollIntoView({behavior:"smooth",block:"start"});}});
     $("studioDemoBtn").addEventListener("click",()=>{$("studioEditor").hidden=true;$("studioEditor").inert=true;$("studioDemo").hidden=false;$("studioDemoBtn").hidden=true;$("studioEnterBtn").hidden=false;$("authStatus").textContent="Mode demo · tanpa aksi pengeditan.";});
