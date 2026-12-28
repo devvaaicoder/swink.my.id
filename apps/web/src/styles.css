@@ -2089,8 +2089,8 @@ html.story-seen [data-story-sec] {
 .stage-window .stage-canvas{position:absolute;inset:0 auto auto 0;width:calc(100% / var(--stage-scale));height:calc(100% / var(--stage-scale));transform:scale(var(--stage-scale));transform-origin:top left;border-radius:0;max-width:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;scroll-behavior:auto}
 .stage-window .stage-canvas .slide,.classic-full-preview .stage-canvas .slide{content-visibility:visible;contain-intrinsic-size:none;max-width:none;width:100%;margin:0;min-width:0}
 .stage-window .stage-phone .slide{height:auto;min-height:560px;overflow:visible}.stage-window .stage-phone.scr-flow .slide{min-height:0}
-.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:start;gap:4px;padding:14px;scroll-snap-type:none}
-.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet) .slide{height:auto;min-height:0;padding:14px;overflow:visible;border-radius:12px;scroll-snap-stop:normal}
+.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;align-items:start;gap:8px;padding:14px;scroll-snap-type:none}
+.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet) .slide{height:auto;min-height:max-content;padding:14px;overflow:visible;border-radius:12px;scroll-snap-stop:normal}.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet) .slide-1 .cover-modern{height:90px}.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet) .slide-1 .av{width:60px;height:60px;margin-bottom:6px}.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet) .slide-1 .pb{padding:8px 10px;margin-bottom:5px}.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet) .slide-1 .s-sub{margin-bottom:8px}
 .stage-window .stage-canvas:is(.stage-monitor,.stage-tablet) .slide .hint{display:none}
 .stage-window .stage-canvas:is(.stage-monitor,.stage-tablet) .slide .bento-full,.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet) .slide .bf-horiz{flex:none;min-height:210px}
 .stage-window .stage-canvas .aptunit,.stage-window .stage-canvas .aptbanner{backdrop-filter:none}
@@ -2099,7 +2099,7 @@ html.story-seen [data-story-sec] {
 .classic-preview-tabs button{min-height:44px;white-space:nowrap}
 .classic-preview-tabs button b{font-weight:700}
 .classic-full-preview{max-width:940px;margin:20px auto 24px;border:1px solid var(--gb);border-radius:26px;overflow:hidden;background:var(--gl)}
-.classic-full-preview .stage-full{height:auto;min-height:0;overflow:visible;scroll-snap-type:none;border-radius:0;padding:16px;display:grid;gap:12px}
+.classic-full-preview .stage-full{height:auto;min-height:0;overflow:visible;scroll-snap-type:none;border-radius:0;padding:16px;display:grid;grid-auto-rows:max-content;gap:12px}
 .classic-full-preview .stage-full .slide{height:auto;min-height:0;overflow:visible;padding:20px;scroll-snap-align:none;scroll-snap-stop:normal}
 .classic-full-preview .stage-full .slide .hint{display:none}
 .classic-full-preview .stage-full .slide .bento-full,.classic-full-preview .stage-full .slide .bf-horiz{flex:none;min-height:260px}
