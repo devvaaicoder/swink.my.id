@@ -132,7 +132,7 @@ test("responsive renderer demo is same CSS and content as public page; preview d
   const publicHtml=renderPublicPage(d,"fixture",origin,{plan:"xrv"});
   const demo=renderPublicPage(d,"preview/apartment",origin,{plan:"xrv",preview:"sample"});
   const style=h=>h.match(/<style>([\s\S]*?)<\/style>/)?.[1];
-  assert.equal(style(demo),style(publicHtml));assert.match(demo,/class="render-preview"/);
+  assert.equal(style(demo),style(publicHtml));assert.match(style(demo),/\.lead\{grid-template-columns:minmax\(0,1fr\);width:100%;min-width:0\}/);assert.match(demo,/swink-cat-icon\.svg/);assert.match(demo,/class="render-preview"/);
   assert.match(demo,/<main>/);assert.match(demo,/id="pv-280"/);assert.match(demo,/id="pv-desktop"/);
   assert.doesNotMatch(demo,/type="submit"|href="https:\/\/example\.invalid"/);
   assert.match(publicHtml,/type="submit"/);
