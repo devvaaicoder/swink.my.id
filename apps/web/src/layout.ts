@@ -105,7 +105,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
 <meta name="twitter:image:alt" content="Swink — Satu alamat bio. Enam panggung kreator.">
 <link rel="stylesheet" href="/styles.css">${jsonLd}
 </head>
-<body>
+<body${page.path === "/" ? ' class="editorial-home sb-collapsed"' : ""}>
 <div class="aurora" aria-hidden="true">
   <div class="blob b1"></div>
   <div class="blob b2"></div>
@@ -113,14 +113,18 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
   <div class="blob b4"></div>
 </div>
 <div class="sb-backdrop" id="sbBg" aria-hidden="true"></div>
-<header class="top-bar" aria-label="Kontrol navigasi">
+ ${page.path === "/" ? `<header class="top-bar editorial-nav" aria-label="Kontrol navigasi">
+  <div class="ed-brand"><button class="sb-btn" id="sbToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebar">${iconSvg("menu")}</button><a class="logo" href="/">swink<b>.</b></a></div>
+  <nav aria-label="Navigasi utama beranda"><a href="/template">Template</a><a href="/studio">Studio</a><a href="/harga">Paket</a><a href="/panduan">Panduan</a></nav>
+  <a class="ed-nav-cta" href="/daftar">Masuk <span aria-hidden="true">↗</span></a>
+</header>` : `<header class="top-bar" aria-label="Kontrol navigasi">
   <div class="top-left">
     <button class="sb-btn" id="sbToggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebar">${iconSvg("menu")}<span>Menu</span></button>
     ${page.path !== "/" ? `<button class="act-btn btn-back" id="webBackBtn" data-web-back type="button" aria-label="Kembali ke halaman sebelumnya">${iconSvg("back")}<span>Kembali</span></button>` : ""}
   </div>
   <a class="logo" href="/">swink<b>.</b></a>
   <a class="sb-pill" href="/studio" aria-label="Studio Editor" style="text-decoration:none">${iconSvg("sliders")}<span>Studio</span></a>
-</header>
+</header>`}
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
     <div class="sb-brand">

@@ -190,3 +190,30 @@ test("gated dashboard controls cannot be exposed by author display rules",()=>{
  assert.ok(client.includes('devButton.hidden = !isDeveloper'));
  assert.ok(client.includes('domainPanel.hidden = !(isDeveloper || plan==="xrv" || plan==="xlv")'));
 });
+
+test("Editorial homepage ships six accessible three-device mock previews and a glass footer",()=>{
+  const html=readFileSync(htmlPath("/"),"utf8");
+  const css=readFileSync(join(distDir,"styles.css"),"utf8");
+  const js=readFileSync(join(distDir,"client.js"),"utf8");
+  assert.match(html,/<body class="editorial-home sb-collapsed">/);
+  assert.match(html,/class="top-bar editorial-nav"/);
+  assert.match(html,/<h1>Buat ruangmu <em>sendiri/);
+  const tokens=["dj","dev","yt","sm","gm","apartment"];
+  for(const key of tokens){
+    assert.ok(html.includes('data-ed-niche="'+key+'"'));
+    const template=html.match(new RegExp('<template id="ed-template-'+key+'">([\\s\\S]*?)</template>'))?.[1];
+    assert.ok(template,key);
+    for(const device of ["monitor","tablet","phone"])assert.ok(template.includes('ed-device ed-'+device));
+    assert.ok(template.includes('href="/contoh/'+key+'"'));
+    assert.ok(existsSync(htmlPath("/contoh/"+key)));
+  }
+  assert.match(html,/id="edPreviewStatus"[^>]*role="status"/);
+  assert.match(css,/\.editorial-home \.site-footer\{[^}]*backdrop-filter:blur/);
+  assert.match(css,/html.story-active \.editorial-home \[data-story-sec\]\{opacity:1/);
+  assert.match(js,/typeof IntersectionObserver !== "function"/);
+  assert.match(js,/edHost\.replaceChildren\(template\.content\.cloneNode\(true\)\)/);
+  assert.match(js,/\["ArrowRight","ArrowLeft","Home","End"\]/);
+  assert.match(html,/data-sm-step="0" role="button" tabindex="0" aria-pressed="true"/);
+  assert.match(css,/\.lite \.editorial-home \.site-footer\{backdrop-filter:none/);
+  assert.match(css,/animation-timeline:scroll\(root block\)/);
+});
