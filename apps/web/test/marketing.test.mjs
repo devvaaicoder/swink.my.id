@@ -217,3 +217,14 @@ test("Editorial homepage ships six accessible three-device mock previews and a g
   assert.match(css,/\.lite \.editorial-home \.site-footer\{backdrop-filter:none/);
   assert.match(css,/animation-timeline:scroll\(root block\)/);
 });
+
+test("marketing HTML references fingerprinted CSS and JS with identical content to stable aliases",()=>{
+  for(const route of EXPECTED_ROUTES){
+    const html=readFileSync(htmlPath(route),"utf8");
+    const css=html.match(/href="\/(styles\.[a-f0-9]{16}\.css)"/)?.[1];
+    const js=html.match(/src="\/(client\.[a-f0-9]{16}\.js)"/)?.[1];
+    assert.ok(css&&js,route);
+    assert.deepEqual(readFileSync(join(distDir,css)),readFileSync(join(distDir,"styles.css")));
+    assert.deepEqual(readFileSync(join(distDir,js)),readFileSync(join(distDir,"client.js")));
+  }
+});

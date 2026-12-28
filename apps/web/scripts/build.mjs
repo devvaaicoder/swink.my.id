@@ -1,5 +1,6 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { NICHES, ORIGIN } from "../.build/data.js";
 import { renderLayout } from "../.build/layout.js";
@@ -18,6 +19,12 @@ rmSync(distDir, { recursive: true, force: true });
 mkdirSync(distDir, { recursive: true });
 copyFileSync(cssSrc, join(distDir, "styles.css"));
 copyFileSync(jsSrc, join(distDir, "client.js"));
+// A new HTML deployment must not load older cached CSS or JS from an unchanged URL.
+const fingerprint = (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0,16);
+const cssFile = `styles.${fingerprint(cssSrc)}.css`;
+const jsFile = `client.${fingerprint(jsSrc)}.js`;
+copyFileSync(cssSrc,join(distDir,cssFile));
+copyFileSync(jsSrc,join(distDir,jsFile));
 const fontsSrc = join(webRoot, "src", "fonts");
 if (existsSync(fontsSrc)) {
   cpSync(fontsSrc, join(distDir, "fonts"), { recursive: true });
@@ -35,7 +42,7 @@ const pages = getAllPages();
 const today = new Date().toISOString().slice(0, 10);
 
 for (const page of pages) {
-  const html = renderLayout(page);
+  const html = renderLayout(page).replace('href="/styles.css"','href="/'+cssFile+'"').replace('src="/client.js"','src="/'+jsFile+'"');
   const outPath =
     page.path === "/"
       ? join(distDir, "index.html")
