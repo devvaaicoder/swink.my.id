@@ -209,6 +209,7 @@ async function handleInternalRoute(path: string, url: URL, req: Request, env: En
   if (req.method === "DELETE" && delMatch) return handleInternalDelete(delMatch[1]!, url.searchParams.get("email") || "", url.searchParams.get("googleSub") || "", env, ctx);
 
   if (req.method === "POST" && path === "/internal/account") return handleInternalAccount(body, env);
+  if (req.method === "POST" && path === "/internal/ai/reserve") return reserveAiCall(body, env);
   if (req.method === "POST" && path === "/internal/media/upload") return handleInternalMediaUpload(body, env);
   if (req.method === "POST" && path === "/internal/media/remove") return handleInternalMediaRemove(body, env);
   if (req.method === "GET" && path === "/internal/dashboard") return handleInternalDashboard(url.searchParams.get("email") || "", url.searchParams.get("googleSub") || "", env);
@@ -220,6 +221,21 @@ async function handleInternalRoute(path: string, url: URL, req: Request, env: En
   if (path === "/internal/billing/upgrade") return Response.json({ ok: false, error: "manual_payment_required" }, { status: 403 });
 
   return Response.json({ error: "not_found" }, { status: 404 });
+}
+
+async function reserveAiCall(body: string, env: Env): Promise<Response> {
+  let p: {email?: string; googleSub?: string};
+  try { p = JSON.parse(body); } catch { return Response.json({allowed:false}, {status:400}); }
+  if (typeof p?.email !== "string" || typeof p?.googleSub !== "string") return Response.json({allowed:false}, {status:400});
+  const user = await resolveUser(env,p.email,p.googleSub);
+  if (!user || !PLAN_ENTITLEMENTS[user.plan].canPublish) return Response.json({allowed:false}, {status:403});
+  // Single SQL statement: max 3 calls/user/day, 30 across the project/day.
+  // A timeout/provider error consumes the reservation too; never retry paid calls.
+  const op = await env.DB.prepare(`INSERT INTO ai_request_budget(day,user_id,calls)
+    SELECT date('now'),?,1 WHERE
+      COALESCE((SELECT SUM(calls) FROM ai_request_budget WHERE day=date('now')),0)<30
+    ON CONFLICT(day,user_id) DO UPDATE SET calls=calls+1 WHERE calls<3`).bind(user.id).run();
+  return Response.json({allowed:op.meta.changes===1});
 }
 
 interface Creator { id: number; email: string; googleSub: string; plan: PlanId; planExpiresAt: string | null }

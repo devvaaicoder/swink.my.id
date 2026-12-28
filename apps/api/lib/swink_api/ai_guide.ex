@@ -1,10 +1,8 @@
 defmodule SwinkApi.AIGuide do
   @moduledoc """
   Free-forever interactive AI guide & model routing contract (Decision D-05).
-  Model chain:
-    1. Primary free-tier LLM: `gemini-2.5-flash` (fast, structured JSON guidance)
-    2. Secondary fallback LLM: `gemini-2.0-flash-lite`
-    3. Guaranteed zero-cost fallback: local deterministic rule-based guide
+  Model chain: one explicitly enabled Gemini call, then zero-cost local fallback.
+  The router reserves one persistent, paid-account budget slot before invoking it.
   Never sends fan contacts (email/WhatsApp) or PII to any external model.
   """
 
@@ -14,11 +12,11 @@ defmodule SwinkApi.AIGuide do
     provider: :gemini,
     gateway_origin: "https://swink-ai.my.id",
     primary_model: "gemini-2.5-flash",
-    fallback_model: "gemini-2.0-flash-lite",
+    fallback_model: "rule-based-fallback",
     endpoint_base: "https://generativelanguage.googleapis.com/v1beta/models",
     max_output_tokens: 420,
     temperature: 0.4,
-    daily_limit_per_user: 15
+    daily_limit_per_user: 3
   }
 
   @guides %{
@@ -54,6 +52,10 @@ defmodule SwinkApi.AIGuide do
         "Layar 3: Katalog Afiliasi + Paket Endorse Brand."
       ]
     },
+    "apartment" => %{
+      title: "Panduan Panggung Apartment / Property",
+      steps: ["Layar 1: Profil dan kontak resmi.", "Layar 2: Tampilkan tipe unit, fasilitas dan lokasi berdasarkan informasi yang kamu isi.", "Layar 3: Galeri, brosur dan kontak booking."]
+    },
     "gm" => %{
       title: "Panduan Panggung Gaming / Streamer",
       steps: [
@@ -88,7 +90,7 @@ defmodule SwinkApi.AIGuide do
               text:
                 "Kamu Pemandu AI Swink (Bahasa Indonesia, singkat, jujur). " <>
                   "Niche: #{niche}. Tujuan kreator: #{clean_goal}. " <>
-                  "Berikan 3 langkah konkret menyusun panggung Swink tanpa mengubah halaman otomatis."
+                  "Berikan 3 langkah konkret Bahasa Indonesia. Jangan mengarang fakta, tautan, nominal, atau hasil kerja; jangan mengubah halaman otomatis."
             }
           ]
         }
@@ -105,36 +107,37 @@ defmodule SwinkApi.AIGuide do
     {:ok, Map.get(@guides, niche, @guides["dj"])}
   end
 
+  def normalize_niche(niche) when is_binary(niche), do: if(Map.has_key?(@guides, niche), do: niche, else: "dj")
+  def provider_enabled?, do: System.get_env("AI_PROVIDER_ENABLED") == "true" and (System.get_env("GEMINI_API_KEY") || "") != ""
+
+  def local(niche) do
+    {:ok, guide} = fallback(normalize_niche(niche))
+    {:ok, Map.put(guide, :source, "rule-based-fallback")}
+  end
+
   @spec suggest_live(String.t(), String.t()) :: {:ok, map()}
   def suggest_live(niche, goal) do
     api_key = System.get_env("GEMINI_API_KEY") || ""
 
-    if api_key == "" do
-      {:ok, fb} = fallback(niche)
-      {:ok, Map.put(fb, :source, "rule-based-fallback")}
-    else
+    if provider_enabled?() do
+      # Only fixed niche/goal categories are sent to the model. No personal brief,
+      # account identity, URLs, payment data or fan contacts leave Swink.
+      niche = normalize_niche(niche)
+      goal = if goal in ["profil", "tautan", "layout", "seo"], do: goal, else: "layout"
       case call_gemini(@model_config.primary_model, api_key, niche, goal) do
-        {:ok, result} ->
-          {:ok, result}
-
-        :error ->
-          case call_gemini(@model_config.fallback_model, api_key, niche, goal) do
-            {:ok, result} ->
-              {:ok, result}
-
-            :error ->
-              {:ok, fb} = fallback(niche)
-              {:ok, Map.put(fb, :source, "rule-based-fallback")}
-          end
+        {:ok, result} -> {:ok, result}
+        :error -> local(niche)
       end
+    else
+      local(niche)
     end
   end
 
   defp call_gemini(model, api_key, niche, goal) do
-    url = "#{@model_config.endpoint_base}/#{model}:generateContent?key=#{api_key}"
+    url = "#{@model_config.endpoint_base}/#{model}:generateContent"
     payload = build_gemini_payload(niche, goal)
 
-    case Req.post(url, json: payload, receive_timeout: 12_000) do
+    case Req.post(url, json: payload, headers: [{"x-goog-api-key", api_key}], receive_timeout: 8_000, retry: false) do
       {:ok,
        %Req.Response{
          status: 200,
@@ -144,10 +147,11 @@ defmodule SwinkApi.AIGuide do
           text
           |> String.split(~r/\r?\n/, trim: true)
           |> Enum.map(&String.trim/1)
-          |> Enum.reject(&(&1 == ""))
+          |> Enum.reject(&(&1 == "" or Regex.match?(~r/https?:\/\/|www\./i, &1)))
+          |> Enum.map(&String.slice(&1, 0, 300))
           |> Enum.take(4)
 
-        {:ok, %{title: "Saran AI Swink (#{String.upcase(niche)})", steps: steps, source: model}}
+        if steps == [], do: :error, else: {:ok, %{title: "Saran AI Swink (#{String.upcase(niche)})", steps: steps, source: model}}
 
       _ ->
         :error

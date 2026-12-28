@@ -2013,7 +2013,8 @@
       authorized = false;
       try {
         const response = await fetch("/auth/me", { credentials: "include", cache: "no-store" });
-        const data = response.ok ? await response.json() : null;
+        if (!response.ok) throw new Error("account_unavailable");
+        const data = await response.json();
         const plan = data?.user?.plan;
         if (!data?.authenticated) {
           $("authStatus").textContent = "Silakan login terlebih dahulu. Demo masih bisa dilihat. ";
@@ -2250,6 +2251,12 @@
             "Layar 3: Galeri & Afiliasi (tambah Custom Booking + Footer Media Kit di swink.xrv+)."
           ]
         },
+        apartment: {
+          title: "Panduan Panggung Apartment / Property",
+          bio: "Temukan katalog unit, fasilitas, galeri dan kontak booking.",
+          s2Title: "Profil & Fasilitas",
+          steps: ["Layar 1: Profil dan kontak resmi.", "Layar 2: Tipe unit, fasilitas, dan lokasi sesuai informasi yang kamu isi.", "Layar 3: Galeri, brosur, dan kontak booking."]
+        },
         gm: {
           title: "Panduan Panggung Gaming / Streamer",
           bio: "Live tiap malam · Cek jadwal stream, dukungan QRIS, dan gabung Discord.",
@@ -2262,7 +2269,12 @@
         }
       };
       let currentGoal = "dj";
+      let guideRequest = 0;
       const renderGuide = (goal) => {
+        guideRequest++;
+        $("aiAskBtn").disabled = false;
+        $("aiSource").textContent = "Panduan lokal · tidak memakai kuota model.";
+        $("aiBioOptions").replaceChildren();
         currentGoal = goal;
         const g = GUIDES[goal] || GUIDES.dj;
         $("aiTitle").textContent = g.title;
@@ -2273,11 +2285,38 @@
         const b = e.target.closest("[data-goal]");
         if (b) renderGuide(b.dataset.goal);
       });
+      $("aiAskBtn").addEventListener("click", async () => {
+        if (!requireEditor()) return;
+        const request = ++guideRequest, niche = currentGoal;
+        $("aiAskBtn").disabled = true;
+        $("aiSource").textContent = "Menyiapkan saran…";
+        try {
+          const response = await fetch("/ai/suggest", {method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({niche,goal:$("aiPurpose").value})});
+          if (!response.ok) throw new Error("guide_unavailable");
+          const result = await response.json();
+          if (request !== guideRequest || !canEdit()) return;
+          if (!Array.isArray(result.guide?.steps)) throw new Error("invalid_guide");
+          $("aiTitle").textContent = String(result.guide.title || "Saran struktur").slice(0,100);
+          $("aiSteps").replaceChildren(...result.guide.steps.slice(0,4).map(step=>{const li=document.createElement("li");li.textContent=String(step).slice(0,300);return li;}));
+          $("aiSource").textContent = result.guide.source === "rule-based-fallback" ? "Panduan lokal · tidak memakai kuota model." : "Saran model AI · tinjau terlebih dahulu.";
+        } catch { if (request === guideRequest) $("aiSource").textContent = "AI sedang tidak tersedia. Panduan lokal tetap bisa dipakai."; }
+        finally { if (request === guideRequest) $("aiAskBtn").disabled = false; }
+      });
+      $("aiBioBtn").addEventListener("click", () => {
+        if (!requireEditor()) return;
+        const words=$("aiKeywords").value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,3);
+        const output=$("aiBioOptions"); output.replaceChildren();
+        if(!words.length){$("aiSource").textContent="Isi 1–3 kata kunci tentang kegiatanmu.";return;}
+        const list=words.join(" · "), name=$("sn").value.trim().slice(0,40);
+        const variants=[`${name ? name+" · " : ""}${list}`,`${words[0]} | ${words.slice(1).join(" · ") || "Temukan tautanku"}`,`${list}. Lihat tautan dan informasi di bawah.`];
+        for(const text of variants){const b=document.createElement("button");b.type="button";b.className="cp f";b.textContent=text.slice(0,155);b.addEventListener("click",()=>{if(requireEditor()){$("sb").value=b.textContent;renderStudio();$("secMsg").textContent="Bio pilihan diterapkan ke draft, belum diterbitkan.";}});output.append(b);}
+        $("aiSource").textContent="3 opsi lokal · tidak dikirim ke model.";
+      });
       aiApplyBtn.addEventListener("click", () => {
+        if (!requireEditor()) return;
         const g = GUIDES[currentGoal];
         if (!g) return;
-        $("sk").value = currentGoal;
-        $("sb").value = g.bio;
+        if ($("sk").value !== currentGoal) { $("secMsg").textContent = "Pilih niche ini di langkah awal Studio sebelum menerapkan struktur."; return; }
         st.s2Title = g.s2Title;
         st.s3Title = (NICHE_S3[currentGoal] || NICHE_S3.dj).title;
         renderSecControls();
@@ -2301,14 +2340,11 @@
   const googleBtn = document.getElementById("googleBtn");
   if (googleBtn) {
     googleBtn.addEventListener("click", () => {
-      if (location.protocol === "https:") {
-        location.href = "/auth/google";
-        return;
-      }
+      if (location.protocol === "https:") { location.href = "/auth/google"; return; }
       const note = document.getElementById("googleNote");
       if (note) {
         note.style.color = "var(--cyan)";
-        note.textContent = "Login Google aktif langsung di https://swink.my.id/auth/google setelah backend Render live.";
+        note.textContent = "Login Google hanya tersedia melalui situs Swink yang menerapkan HTTPS.";
       }
     });
   }

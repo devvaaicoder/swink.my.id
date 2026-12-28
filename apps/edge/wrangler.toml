@@ -16,7 +16,7 @@ binding = "STATIC_ASSETS"
 run_worker_first = true
 
 [vars]
-API_URL = "https://swink-api.onrender.com"
+API_URL = "https://swink-api-apgf.onrender.com"
 PUBLIC_ORIGIN = "https://swink.my.id"
 AI_ORIGIN = "https://swink-ai.my.id"
 PRO_ORIGIN = "https://swink-xrvlv.my.id"

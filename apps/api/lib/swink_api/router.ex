@@ -36,7 +36,7 @@ defmodule SwinkApi.Router do
       ok: true,
       service: "swink-api",
       auth_ready: SwinkApi.GoogleAuth.configured?(),
-      ai_key_ready: (System.get_env("GEMINI_API_KEY") || "") != "",
+      ai_key_ready: SwinkApi.AIGuide.provider_enabled?(),
       billing_mode: billing_mode(),
       domains: ["swink.my.id", "swink-ai.my.id", "swink-xrvlv.my.id"]
     })
@@ -288,7 +288,19 @@ defmodule SwinkApi.Router do
         # `suggest_live/2` is total: the model chain always ends in the local
         # rule-based guide, so it only ever answers `{:ok, guide}` and there is no
         # error clause to write (an unreachable one made the compiler warn).
-        {:ok, guide} = SwinkApi.AIGuide.suggest_live(niche, goal)
+        niche = SwinkApi.AIGuide.normalize_niche(niche)
+        # Public/free callers always get zero-cost guidance. Provider requests
+        # require a verified session and an atomic daily reservation in D1.
+        result =
+          with true <- SwinkApi.AIGuide.provider_enabled?(),
+               {:ok, identity} <- current_user(conn),
+               payload <- Jason.encode!(%{email: identity["email"], googleSub: identity["sub"]}),
+               {:ok, 200, %{"allowed" => true}} <- call_edge(:post, "/internal/ai/reserve", payload) do
+            SwinkApi.AIGuide.suggest_live(niche, goal)
+          else
+            _ -> SwinkApi.AIGuide.local(niche)
+          end
+        {:ok, guide} = result
         send_json(conn, 200, %{ok: true, niche: niche, guide: guide})
     end
   end

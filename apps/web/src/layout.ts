@@ -31,7 +31,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: IconName; c1: string
   { href: "/fitur", label: "Fitur & Status", icon: "bolt", c1: "#f59e0b", c2: "#ff3e8a" },
   { href: "/artikel", label: "Cerita & Banding", icon: "book", c1: "#ec4899", c2: "#fb923c" },
   { href: "/harga", label: "Paket & Harga", icon: "gem", c1: "#6366f1", c2: "#ec4899" },
-  { href: "/daftar", label: "Akses Awal", icon: "rocket", c1: "#10b981", c2: "#3b82f6" }
+  { href: "/daftar", label: "Masuk / Daftar", icon: "rocket", c1: "#10b981", c2: "#3b82f6" }
 ];
 
 export function renderLayout(page: PageMeta): string {
@@ -170,7 +170,7 @@ ${page.noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots"
           <a href="/fitur">Fitur &amp; Status</a>
           <a href="/artikel">Cerita &amp; Perbandingan</a>
           <a href="/harga">Paket &amp; Harga</a>
-          <a href="/daftar">Akses Awal</a>
+          <a href="/daftar">Masuk / Daftar</a>
         </nav>
         <nav class="ft-col" aria-label="Navigasi 5 panggung niche">
           <b>5 Panggung Niche</b>

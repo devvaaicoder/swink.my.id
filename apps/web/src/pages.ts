@@ -440,12 +440,14 @@ function studioPage(): PageMeta {
   <span class="eyebrow">${iconSvg("sliders")} Studio Swink</span>
   <h1>Studio: <span class="grad-text">rakit panggungmu</span> sekarang.</h1>
   <p class="sub">Coba demo siap pakai dari enam niche. Pratinjau bebas dilihat tanpa akun; penerbitan, pengeditan, dan unggah foto hanya untuk paket XRV atau XLV aktif.</p>
+  <div class="studio-auth-gate" aria-label="Batas pratinjau dan Studio kreator">
+    <div><b>Studio kreator</b><p class="note">Masuk Google untuk verifikasi akun dan paket. Demo gratis tetap terbuka.</p></div>
   <div class="act-bar" id="studioEntry">
     <button class="btn" type="button" id="studioEnterBtn">${iconSvg("sliders")}<span>Masuk Studio</span></button>
     <a class="btn o" href="/harga">Lihat paket</a>
     <button class="btn o" type="button" id="studioDemoBtn" hidden>Lihat demo</button>
   </div>
-  <p class="note" id="authStatus" role="status">Pilih demo atau masuk untuk mengedit panggung milikmu.</p>
+  <p class="note" id="authStatus" role="status">Pilih demo atau masuk untuk mengedit panggung milikmu.</p></div>
   <div id="studioDemo">
     <div class="tabs" role="tablist" aria-label="Paket pratinjau">
       <button type="button" role="tab" aria-selected="false" data-demo-plan="free">Free · 3 layout</button>
@@ -707,7 +709,7 @@ function studioPage(): PageMeta {
       <div class="ai-box" id="aiGuide">
         <div class="st-head">
           <b>${iconSvg("bolt")} Pemandu AI Swink</b>
-          <span class="st">Panduan Interaktif · Rencana API</span>
+          <span class="st">Asisten · saran opsional</span>
         </div>
         <p class="note" style="margin:0 0 10px">Pemandu hanya tanya jawab dan memberi saran struktur—tidak mengubah halamanmu tanpa kamu klik terapkan.</p>
         <div class="blk-pills" id="aiGoals">
@@ -721,6 +723,14 @@ function studioPage(): PageMeta {
         <div class="blk-inspector" id="aiReply" style="margin-top:10px">
           <div style="font-size:13px"><b id="aiTitle">Panduan Panggung DJ / Nightlife</b></div>
           <ol id="aiSteps" class="ai-steps"></ol>
+          <label for="aiPurpose">Apa yang ingin dibantu?</label>
+          <select id="aiPurpose"><option value="layout">Susunan section</option><option value="profil">Profil &amp; bio</option><option value="tautan">Urutan tautan</option><option value="seo">Judul &amp; metadata</option></select>
+          <button type="button" class="cp f" id="aiAskBtn">Minta saran AI</button>
+          <p class="note" id="aiSource" role="status">Panduan lokal. Saran model hanya jika layanan tersedia.</p>
+          <label for="aiKeywords">Kata kunci bio (tetap di perangkat)</label>
+          <input id="aiKeywords" maxlength="90" placeholder="House, Jakarta, booking acara">
+          <button class="cp f" id="aiBioBtn" type="button">Buat 3 opsi bio</button>
+          <div id="aiBioOptions" class="ai-bio-options"></div>
           <button type="button" class="cp f" id="aiApplyBtn">Terapkan saran struktur ke Studio</button>
         </div>
       </div>
@@ -995,24 +1005,19 @@ function signupPage(): PageMeta {
     body: `<section id="mulai" class="center-sec">
   <span class="eyebrow">🚀 Akses Awal Kreator</span>
   <h1>Jadi yang pertama <span class="grad-text">naik panggung</span>.</h1>
-  <p class="sub">Daftar untuk akses awal dan amankan alamat panggung pertamamu. Formulir ini masih demo lokal (belum terhubung ke server).</p>
+  <p class="sub">Masuk atau buat akun dengan Google. Pratinjau tidak membutuhkan akun; akun Free tidak dapat menerbitkan panggung.</p>
   <div class="form" id="frm">
-    <button class="btn o" id="googleBtn" type="button" style="width:100%;justify-content:center;margin-bottom:14px">G · Lanjutkan dengan Google <span class="st">Rencana</span></button>
-    <div class="note" id="googleNote" style="margin:0 0 12px;text-align:center">Login Google + kunci paket di server aktif saat backend akun terhubung.</div>
-    <label for="em">Email atau WhatsApp</label>
-    <input id="em" type="text" placeholder="kamu@email.com">
-    <label for="handle">Rencana alamat panggung</label>
-    <input id="handle" type="text" value="namakamu" maxlength="24">
-    <div class="addr" id="handlePreview">swink.my.id/namakamu</div>
+    <button class="btn o" id="googleBtn" type="button" style="width:100%;justify-content:center;margin-bottom:14px">${iconSvg("rocket")} Lanjutkan dengan Google</button>
+    <div class="note" id="googleNote" role="status" style="margin:0 0 12px;text-align:center">Sesi akun aman. Google hanya meminta izin profil dasar.</div>
+    <div class="st-divider"></div>
+    <p class="note">Belum siap mendaftar? Coba template semua niche tanpa login.</p>
     <label for="ni">Pilih niche panggung</label>
     <select id="ni">${options}</select>
-    <div style="height:16px"></div>
-    <button class="btn" id="go" type="button" style="width:100%;justify-content:center">Daftar akses awal</button>
+    <a class="btn o" href="/studio" style="width:100%;justify-content:center;margin-top:12px">Coba demo gratis</a>
     <div class="act-bar" style="margin-top:10px;justify-content:center">
       <button type="button" class="act-btn btn-back" data-web-back>${iconSvg("back")}<span>Kembali</span></button>
-      <button type="button" class="act-btn btn-cancel" data-reset-form="frm">${iconSvg("cancel")}<span>Batal</span></button>
+      <a href="/privasi" class="act-btn">Privasi</a>
     </div>
-    <div class="ok" id="ok" hidden></div>
   </div>
 </section>`
   };
