@@ -110,6 +110,13 @@ test("Studio three photos, crop, theme and section geometry are canonical and pa
   valid(doc);assert.equal(countPagePhotos(doc),4);
   assert.equal(enforcePlanOnDoc(doc,"free").ok,false);assert.equal(enforcePlanOnDoc(doc,"xrv").ok,true);assert.equal(enforcePlanOnDoc(doc,"xlv").ok,true);
   const html=renderPublicPage(doc,"fixture",origin,{plan:"xrv"});
+  assert.match(html,/<link rel="canonical" href="https:\/\/swink\.my\.id\/fixture">/);
+  assert.match(html,/<meta property="og:url" content="https:\/\/swink\.my\.id\/fixture">/);
+  const css=html.match(/<style>([\s\S]*?)<\/style>/)?.[1]||"";
+  assert.match(css,/\.buttons-pill\s+\.page-sections\s+\.pb/);
+  assert.match(css,/\.section-items\.design-custom/);
+  assert.match(css,/@container page \(max-width:370px\)/);
+  assert.match(html,/<div class="page-viewport">/);
   assert.match(html,/layout-full buttons-pill sections-round/);assert.match(html,/page-background.*background\.webp/);
   assert.match(html,/cov.*cover\.webp.*object-position:80% 23%;transform-origin:80% 23%;transform:scale\(2\)/);
   assert.match(html,/avatar\.webp.*object-position:12% 65%;transform-origin:12% 65%;transform:scale\(1\.45\)/);
@@ -117,4 +124,17 @@ test("Studio three photos, crop, theme and section geometry are canonical and pa
   for(const mutate of [d=>d.profile.avatarCrop.x=-1,d=>d.profile.coverCrop.zoom=241,d=>d.theme.buttonShape=["pill"],d=>d.theme.layout="overflow",d=>d.blocks[1].items[0].col=99,d=>d.blocks[1].design="script"]) {
     const copy=structuredClone(doc);mutate(copy);reject(copy);
   }
+});
+
+
+test("responsive renderer demo is same CSS and content as public page; preview disables actions",()=>{
+  const d=make("apartment",{layout:"flow",template:"xrv-niche-apartment"},[{id:"link",type:"links",items:[{label:"Booking",url:"https://example.invalid"}]},{id:"contact",type:"signup",channel:"email",label:"Join"}]);
+  const publicHtml=renderPublicPage(d,"fixture",origin,{plan:"xrv"});
+  const demo=renderPublicPage(d,"preview/apartment",origin,{plan:"xrv",preview:"sample"});
+  const style=h=>h.match(/<style>([\s\S]*?)<\/style>/)?.[1];
+  assert.equal(style(demo),style(publicHtml));assert.match(demo,/class="render-preview"/);
+  assert.match(demo,/<main>/);assert.match(demo,/id="pv-280"/);assert.match(demo,/id="pv-desktop"/);
+  assert.doesNotMatch(demo,/type="submit"|href="https:\/\/example\.invalid"/);
+  assert.match(publicHtml,/type="submit"/);
+  assert.match(demo,/<link rel="canonical" href="https:\/\/swink\.my\.id\/preview\/apartment">/);
 });

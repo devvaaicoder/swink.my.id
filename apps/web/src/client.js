@@ -2180,7 +2180,7 @@
       reserved_slug:"Alamat ini tidak tersedia.",
       draft_not_found:"Draf belum ditemukan."
     }[data?.error]||"Permintaan draf gagal ("+status+").");
-    const draftRefreshControls=()=>{$("draftDeleteBtn").disabled=!draftRevisions.has(draftSlug());};
+    const draftRefreshControls=()=>{const slug=draftSlug(),revision=draftRevisions.get(slug),a=$("draftPreviewLink");$("draftDeleteBtn").disabled=!revision;if(a){a.hidden=!revision;a.href=revision?"/api/drafts/"+encodeURIComponent(slug)+"/preview?revision="+encodeURIComponent(revision):"#";}};
     const imageForDraft=id=>id?"/api/drafts/_image?key="+encodeURIComponent(id):"";
     const stableJSON=value=>JSON.stringify(value,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
     // Restore only the current Studio format. Unknown blocks are never discarded.
@@ -2263,7 +2263,7 @@
       if(!canEdit())return;
       const data=await fetchDraft("/api/drafts/"+encodeURIComponent(slug),{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({doc:buildPageDocV1(),revision:draftRevisions.get(slug)||null})});
       if(!canEdit())return;
-      draftRevisions.set(slug,data.revision);$("draftStatus").textContent="Draf privat tersimpan. Tidak ada halaman diterbitkan.";
+      draftRevisions.set(slug,data.revision);$("draftStatus").textContent="Draf privat tersimpan. Tidak ada halaman diterbitkan. Buka preview draf tersimpan untuk menguji perangkat.";
     }));
     $("draftLoadBtn").addEventListener("click",()=>{if(!confirm("Muat draf dan ganti isi editor yang belum tersimpan?"))return;loadDraft(draftSlug());});
     $("draftDeleteBtn").addEventListener("click",()=>{if(!confirm("Hapus draf server ini? Halaman terbit dan file media tidak dihapus."))return;draftAction(async slug=>{

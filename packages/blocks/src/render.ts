@@ -417,34 +417,6 @@ audio,.local-video{display:block;width:100%;max-width:100%}.local-video{aspect-r
 @media(max-width:640px){.tpl-xrv-niche-dev .profile-head{padding:12px}.tpl-xrv-niche-gm .profile-head{padding:15px}.tpl-xrv-niche-dj .dj-visual{min-height:200px}}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-`.trim();
-
-// Fixed inline script only; edge CSP authorizes its exact SHA-256, no unsafe-inline.
-export const AUTOPLAY_SCRIPT_HASH = "sha256-odWX/o0zlp/Tg/b1u2mmmxQ87fE9Pw2KYQ06UyyX8Gk=";
-const AUTOPLAY_SCRIPT = "(()=>{const f=document.querySelector(\"iframe[data-sw-autoplay],video[data-sw-autoplay]\");if(!f)return;const native=f.tagName===\"VIDEO\";const manual=f.dataset.swManual;const load=a=>{if(native){if(a)f.play().catch(()=>{});}else if(a||manual)f.src=a||manual;f.removeAttribute(\"data-sw-autoplay\");f.removeAttribute(\"data-sw-manual\")};if(!(\"IntersectionObserver\" in window)||matchMedia(\"(prefers-reduced-motion: reduce)\").matches||navigator.connection?.saveData){load(null);return}const o=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting&&e.intersectionRatio>0.5)&&document.visibilityState===\"visible\"){load(f.dataset.swAutoplay);o.disconnect()}},{threshold:[0,.51,1]});o.observe(f);document.addEventListener(\"visibilitychange\",()=>{if(document.visibilityState===\"visible\"&&f.hasAttribute(\"data-sw-autoplay\")){o.unobserve(f);o.observe(f)}},{passive:true})})();";
-
-export interface RenderOptions {
-  plan?: PlanId;
-  now?: number;
-}
-
-/**
- * Pure SSR renderer shared between Cloudflare Edge Worker and editor/web previews.
- */
-export function renderPublicPage(
-  doc: PageDocument,
-  slug: string,
-  origin: string,
-  options: RenderOptions = {}
-): string {
-  const e = escapeHtml;
-  const plan: PlanId = options.plan ?? "free";
-  const nowMs = options.now ?? Date.now();
-  const showWatermark = PLAN_ENTITLEMENTS[plan].watermarkRequired;
-  const name = e(doc.profile.name);
-  const bio = e(doc.profile.bio ?? "");
-  const metaDesc = e(doc.seo?.metaDescription ?? doc.profile.bio ?? `${doc.profile.name} di Swink`);
-  const canonical = `${origin}/${e(slug)}
 /* Studio appearance options are opt-in and do not change existing published documents. */
 .profile-head:has(.cov){isolation:isolate}
 .profile-head .cov{position:relative;z-index:0}
@@ -463,13 +435,134 @@ export function renderPublicPage(
 .section-items.design-bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.design-bento .section-item:first-child{grid-column:1/-1}
 .section-items.design-editorial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.design-editorial .section-item:first-child{grid-column:1/-1;font-size:1.22em}
 .section-items.design-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.design-gallery .section-image{aspect-ratio:1;object-fit:cover}.design-gallery .section-item:nth-child(3n+1){grid-column:1/-1}
-.section-items.design-horizontal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(75%,1fr);grid-template-columns:none;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}.design-horizontal .section-item{scroll-snap-align:start}
+.section-items.design-horizontal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}.design-horizontal .section-item{min-width:0}
 .section-items.design-custom{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(74px,auto);gap:8px}.design-custom .section-item{grid-column:span var(--item-col,3);grid-row:span var(--item-row,1);min-width:0}
 @media(max-width:340px){.section-items.design-custom .section-item{grid-column:1/-1}.section-items.design-bento,.section-items.design-editorial,.section-items.design-gallery{grid-template-columns:1fr}}
 
-@media(max-width:640px){html.layout-full{scroll-snap-type:y proximity}.layout-full .profile-head,.layout-full .page-sections>.blk{scroll-snap-align:start;scroll-margin-top:12px}.layout-full .page-sections>.blk:not(.link-grid){min-height:min(64svh,520px);display:flex;flex-direction:column;justify-content:center}.layout-full .page-sections>.blk.link-grid{scroll-snap-align:none}.layout-flow .page-sections>.blk{min-height:0}}
-@media(prefers-reduced-motion:reduce){html.layout-full{scroll-snap-type:none}}
-`;
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+
+/* Responsive public layout: no viewport-sized cards inside a narrower column. */
+html,body{min-width:0;max-width:100%;margin:0}
+body{min-height:100svh;display:block}
+.page-viewport{container:page / inline-size;width:100%;max-width:100%;margin-inline:auto;position:relative;z-index:1}
+.page-viewport>main{width:100%;max-width:980px;margin-inline:auto;padding:clamp(16px,3cqi,36px) clamp(12px,3cqi,28px) max(40px,env(safe-area-inset-bottom));min-width:0}
+.page-viewport>main>*{min-width:0}
+.profile-head{min-width:0;max-width:100%;overflow-wrap:anywhere;padding-block:14px;margin-bottom:20px}
+.profile-head h1{font-size:clamp(24px,5cqi,40px);line-height:1.14;overflow-wrap:anywhere}
+:root .profile-head .cov{width:100%;max-width:100%;height:auto;aspect-ratio:3.4/1;min-height:82px;max-height:240px;margin:0 0 -28px;border-radius:18px;overflow:hidden}
+:root .profile-head .cov img{width:100%;height:100%;object-fit:cover}
+:root .profile-head .av{flex:none;max-width:100%;height:84px;width:84px;overflow:hidden}
+:root .profile-head .av img{display:block;width:100%;height:100%;object-fit:cover}
+.page-sections{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;min-width:0}
+.page-sections>.blk{margin:0;max-width:100%;min-width:0;overflow-wrap:anywhere}
+.blk{padding:clamp(12px,2.5cqi,20px);min-width:0;container-type:inline-size}
+.blk h2{font-size:clamp(14px,2.8cqi,18px);line-height:1.3}
+.blk :is(img,video,iframe,audio,pre,form,input,button,svg){max-width:100%}
+.blk :is(.card,.section-item,.media-item,.aptunit,.aptbanner,.lead,.lpcard){min-width:0;max-width:100%;overflow-wrap:anywhere}
+.blk :is(.card,.aptunithead)>*{min-width:0}
+.blk .pb{min-height:44px;display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.35;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.blk .section-item b,.blk .section-item small,.blk .card b{overflow-wrap:anywhere}
+.video-frame,.yt-player,.tt-player,.local-video{min-width:0;max-width:100%;min-height:0;height:auto}
+.yt-player{aspect-ratio:16/9}.tt-player{aspect-ratio:9/16;max-height:72svh;width:min(100%,420px);margin-inline:auto}
+.code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-width:100%}
+.aptbanners,.aptunits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;min-width:0;overflow:visible}
+.aptbanner,.aptunit{min-width:0;max-width:100%;padding:clamp(10px,2cqi,16px);border:1px solid color-mix(in srgb,var(--ti) 22%,transparent);border-radius:12px;background:color-mix(in srgb,var(--ti) 7%,transparent);overflow-wrap:anywhere}
+.aptbanner{display:grid;gap:6px}.aptunithead{display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:7px}.apttype{flex:none}
+.aptprices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:7px}.aptprices>div{min-width:0;padding:7px;overflow-wrap:anywhere}
+.aptprices strong{font-size:clamp(12px,3.8cqi,15px)}
+.layout-full .page-sections{gap:clamp(16px,3cqi,28px)}.layout-flow .page-sections{gap:10px}
+.layout-full .page-sections>.blk{min-height:0;display:block}
+.layout-full .profile-head,.layout-full .page-sections>.blk{scroll-margin-top:20px}
+.layout-full .profile-head{padding-top:16px}
+@container page (min-width:740px){
+  .page-viewport>main{padding-top:32px}
+  .profile-head{padding-block:22px}
+  .profile-head .av{width:108px;height:108px}
+  .page-sections{gap:18px}
+  .tpl-xrv-niche-apartment .page-viewport>main{max-width:1080px}
+  .tpl-xrv-niche-apartment .aptunits{grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}
+}
+@container page (min-width:900px){
+ .tpl-xlv-atelier .page-viewport>main,.tpl-xlv-editorial .page-viewport>main,.tpl-xrv-niche-dev .page-viewport>main{display:grid;grid-template-columns:minmax(245px, .85fr) minmax(0,1.65fr);gap:24px;align-items:start}
+ .tpl-xlv-atelier .profile-head,.tpl-xrv-niche-dev .profile-head{position:static}
+ .tpl-xlv-atelier footer,.tpl-xlv-editorial footer,.tpl-xrv-niche-dev footer{grid-column:1/-1}
+}
+@container page (max-width:899px){
+ .page-viewport>main{display:block;max-width:840px}
+ .profile-head{position:static!important;top:auto!important}
+ .tpl-xrv-niche-dj .profile-head{display:block}
+}
+@container page (max-width:640px){
+ .page-viewport>main{display:block;max-width:560px;padding:14px 12px max(36px,env(safe-area-inset-bottom))}
+ .profile-head{position:static!important;margin-bottom:14px;padding-inline:12px}
+ :root .profile-head .cov{border-radius:14px;aspect-ratio:2.8/1;min-height:82px;margin-bottom:-24px}
+ :root .profile-head .av{width:80px;height:80px}
+ .page-sections{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px}
+ .page-sections>.blk{grid-column:1/-1!important;margin-inline:0!important}
+ .tpl-xrv-clay .page-sections .blk:nth-child(n){margin-inline:0}
+ .tpl-xlv-editorial .profile-head .av{width:80px;height:80px}
+ .tpl-xrv-niche-dj .profile-head,.tpl-xlv-atelier .profile-head,.tpl-xrv-niche-dev .profile-head{display:block}
+}
+@container page (max-width:370px){
+ .page-viewport>main{padding-inline:8px}
+ .profile-head{padding-inline:8px}
+ .link-grid,.section-grid,.photo-grid,.lpgrid,.lprow,.section-items.design-bento,.section-items.design-editorial,.section-items.design-gallery,.section-items.design-custom{grid-template-columns:minmax(0,1fr)!important}
+ .section-items.design-custom .section-item,.section-items.design-gallery .section-item:nth-child(n),.section-items.design-bento .section-item:first-child,.section-items.design-editorial .section-item:first-child{grid-column:1/-1!important;grid-row:auto!important}
+ .aptprices{grid-template-columns:minmax(0,1fr)}
+ .profile-head h1{font-size:clamp(21px,7cqi,29px)}
+ .srow{gap:4px}.srow a,.social-id{max-width:100%}
+}
+@container (max-width:350px){.link-grid,.section-grid,.photo-grid,.lprow,.lpgrid,.section-items.design-bento,.section-items.design-editorial,.section-items.design-gallery,.section-items.design-custom{grid-template-columns:minmax(0,1fr)!important}.section-items.design-custom .section-item{grid-column:1/-1!important;grid-row:auto!important}}
+@media(horizontal-viewport-segments:2){body:not(.render-preview) .page-viewport{width:env(viewport-segment-width 0 0,100vw);margin-inline:0}}
+@media(prefers-reduced-motion:reduce){.page-viewport *{animation:none!important;transition:none!important}}
+/* Safe, responsive viewer. It changes the actual renderer container, not a scaled image. */
+.render-preview{background:#0b0720;color:#f8f5ff}
+.render-preview .page-viewport{position:relative;background:var(--tb);color:var(--ti);min-height:100vh;box-shadow:0 0 0 1px #ffffff24}
+.preview-toolbar{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:18px clamp(12px,3vw,28px);font-family:system-ui,sans-serif;color:#f7f3ff}
+.preview-toolbar h2{font-size:16px;margin:0 0 6px}.preview-toolbar p{font-size:12px;line-height:1.4;margin:0 0 10px;color:#c5bde0}
+.preview-toolbar nav,.preview-widths{display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:0 0 10px}
+.preview-toolbar a,.preview-widths label{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:40px;padding:7px 11px;color:#f8f5ff;text-decoration:none;border:1px solid #ffffff30;border-radius:10px;background:#ffffff0d;font-size:12px;overflow-wrap:anywhere}
+.preview-toolbar a[aria-current],.preview-widths label:has(input:checked){background:#8055f4;border-color:#c3a4ff}
+.preview-widths{padding:0;border:0}.preview-widths legend{font-size:12px;margin-bottom:6px;color:#c5bde0}
+.preview-widths input{accent-color:#8055f4}
+.render-preview:has(#pv-280:checked) .page-viewport{max-width:280px}
+.render-preview:has(#pv-390:checked) .page-viewport{max-width:390px}
+.render-preview:has(#pv-540:checked) .page-viewport{max-width:540px}
+.render-preview:has(#pv-768:checked) .page-viewport{max-width:768px}
+.render-preview:has(#pv-1024:checked) .page-viewport{max-width:1024px}
+.render-preview:has(#pv-desktop:checked) .page-viewport{max-width:1440px}
+.render-preview .page-background{position:absolute;inset:0;max-height:100%}.render-preview .wm{position:absolute}
+
+`.trim();
+
+// Fixed inline script only; edge CSP authorizes its exact SHA-256, no unsafe-inline.
+export const AUTOPLAY_SCRIPT_HASH = "sha256-odWX/o0zlp/Tg/b1u2mmmxQ87fE9Pw2KYQ06UyyX8Gk=";
+const AUTOPLAY_SCRIPT = "(()=>{const f=document.querySelector(\"iframe[data-sw-autoplay],video[data-sw-autoplay]\");if(!f)return;const native=f.tagName===\"VIDEO\";const manual=f.dataset.swManual;const load=a=>{if(native){if(a)f.play().catch(()=>{});}else if(a||manual)f.src=a||manual;f.removeAttribute(\"data-sw-autoplay\");f.removeAttribute(\"data-sw-manual\")};if(!(\"IntersectionObserver\" in window)||matchMedia(\"(prefers-reduced-motion: reduce)\").matches||navigator.connection?.saveData){load(null);return}const o=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting&&e.intersectionRatio>0.5)&&document.visibilityState===\"visible\"){load(f.dataset.swAutoplay);o.disconnect()}},{threshold:[0,.51,1]});o.observe(f);document.addEventListener(\"visibilitychange\",()=>{if(document.visibilityState===\"visible\"&&f.hasAttribute(\"data-sw-autoplay\")){o.unobserve(f);o.observe(f)}},{passive:true})})();";
+
+export interface RenderOptions {
+  plan?: PlanId;
+  now?: number;
+  preview?: "sample" | "draft";
+}
+
+/**
+ * Pure SSR renderer shared between Cloudflare Edge Worker and editor/web previews.
+ */
+export function renderPublicPage(
+  doc: PageDocument,
+  slug: string,
+  origin: string,
+  options: RenderOptions = {}
+): string {
+  const e = escapeHtml;
+  const plan: PlanId = options.plan ?? "free";
+  const nowMs = options.now ?? Date.now();
+  const showWatermark = PLAN_ENTITLEMENTS[plan].watermarkRequired;
+  const name = e(doc.profile.name);
+  const bio = e(doc.profile.bio ?? "");
+  const metaDesc = e(doc.seo?.metaDescription ?? doc.profile.bio ?? `${doc.profile.name} di Swink`);
+  const canonical = `${origin}/${e(slug)}`;
   const accentOverride = doc.theme.accent ? `;--ta:${e(doc.theme.accent)}` : "";
   const canvas = doc.theme.canvas && Object.hasOwn(CANVAS_BACKGROUNDS, doc.theme.canvas) ? CANVAS_BACKGROUNDS[doc.theme.canvas] : "";
   const font = doc.theme.font && Object.hasOwn(FONTS, doc.theme.font) ? FONTS[doc.theme.font] : "";
@@ -514,16 +607,21 @@ export function renderPublicPage(
   };
 
   // Only one automatically playing embedded player at a time. Lite mode remains click-to-play.
-  let autoplayAvailable = !doc.theme.lite;
-  const blocksHtml = doc.blocks.map((b) => {
+  let autoplayAvailable = !doc.theme.lite && !options.preview;
+  let blocksHtml = doc.blocks.map((b) => {
     const auto = autoplayAvailable;
     if (b.type === "video" && b.autoplay !== false && parseVideoEmbed(b.url) || blockHasLocalVideo(b)) autoplayAvailable = false;
     return renderBlock(b, nowMs, slug, origin, auto);
   }).join("");
-  const coverSrc = mediaSrc(origin, doc.profile.coverAssetId);
+  if(options.preview){
+    // A preview is visual only: no real lead capture, external navigation or autoplay.
+    blocksHtml=blocksHtml.replace(/href="[^"]*"/g,'href="#preview-readonly"').replace(/action="[^"]*"/g,'action="#preview-readonly"').replace(/type="submit"/g,'type="button"').replace(/<iframe class="([^"]+)"[^>]*><\/iframe>/g,'<div class="$1" role="img" aria-label="Pratinjau video">Pratinjau video</div>');
+  }
+  const sample=options.preview==="sample"?`${origin}/assets/niche-${doc.niche}.svg`:null;
+  const coverSrc = mediaSrc(origin, doc.profile.coverAssetId) || sample;
   const cropStyle = (c: typeof doc.profile.avatarCrop) => c ? ` style="object-position:${c.x}% ${c.y}%;transform-origin:${c.x}% ${c.y}%;transform:scale(${c.zoom/100})"` : "";
   const coverHtml = coverSrc ? `<div class="cov"><img src="${e(coverSrc)}" alt="" width="460" height="128" decoding="async"${cropStyle(doc.profile.coverCrop)}></div>` : doc.theme.layout ? `<div class="cov cov-default" aria-hidden="true"></div>` : "";
-  const avSrc = mediaSrc(origin, doc.profile.avatarAssetId);
+  const avSrc = mediaSrc(origin, doc.profile.avatarAssetId) || sample;
   const avHtml = avSrc
     ? `<div class="av"><img src="${e(avSrc)}" alt="${name}" width="84" height="84" decoding="async"${cropStyle(doc.profile.avatarCrop)}></div>`
     : `<div class="av" aria-hidden="true">${nicheIcon(doc.niche)}</div>`;
@@ -531,21 +629,23 @@ export function renderPublicPage(
     const provider = socialProvider(k);
     const label = Object.hasOwn(SOCIAL_LABELS, provider) ? SOCIAL_LABELS[provider]! : k;
     const href = normalizeSocialUrl(k, value);
-    if (href) return `<a href="${e(href)}" rel="ugc nofollow noopener">${e(label)}</a>`;
+    if (href) return `<a href="${options.preview?"#preview-readonly":e(href)}" rel="ugc nofollow noopener">${e(label)}</a>`;
     if (provider === "wechat" && isWechatId(value)) return `<span class="social-id">WeChat: ${e(value)}</span>`;
     return "";
   }).filter(Boolean);
   const socialHtml = socials.length ? `<div class="srow">${socials.join("")}</div>` : "";
 
+  const previewTab = options.preview ? `<aside class="preview-toolbar" id="preview-readonly"><h2>${options.preview==="draft"?"Draf privat · renderer halaman nyata":"Preview renderer nyata · contoh, belum diterbitkan"}</h2><p>Pilih lebar viewport untuk memeriksa layout. Tautan, formulir dan pemutaran media hanya pratinjau.</p>${options.preview==="sample"?`<nav aria-label="Enam niche">${Object.entries({dj:"DJ",dev:"Developer",yt:"YouTube",sm:"TikTok/IG",gm:"Gaming",apartment:"Apartment"}).map(([k,label])=>`<a href="/preview/${k}"${k===doc.niche?' aria-current="page"':''}>${label}</a>`).join("")}<a href="/studio?plan=xrv&amp;niche=${doc.niche}">Coba di Studio</a><a href="/">Beranda</a></nav>`:`<nav><a href="/studio?draft=${e(slug)}">Kembali ke Studio</a></nav>`}<fieldset class="preview-widths"><legend>Simulasi ukuran layar (maksimum, otomatis menyusut pada layar kecil)</legend>${[["auto","Auto"],["280","Flip 280"],["390","Ponsel 390"],["540","Fold/Duo 540"],["768","Tablet 768"],["1024","Tablet 1024"],["desktop","Desktop 1440"]].map(([id,label])=>`<label><input type="radio" name="preview-width" id="pv-${id}"${id==="auto"?" checked":""}> ${label}</label>`).join("")}</fieldset></aside>`:"";
   return `<!doctype html>
 <html lang="id" style="${themeStyle}"${classes ? ` class="${classes}"`:""}>
 <head>
 <meta charset="utf-8">
+${options.preview?'<meta name="referrer" content="no-referrer">':""}
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${name} | Swink</title>
 <meta name="description" content="${metaDesc}">
 <link rel="canonical" href="${canonical}">
-${doc.seo?.indexable ? "" : '<meta name="robots" content="noindex">'}
+${!options.preview&&doc.seo?.indexable ? "" : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="profile">
 <meta property="og:title" content="${name} | Swink">
 <meta property="og:description" content="${metaDesc}">
@@ -553,7 +653,9 @@ ${doc.seo?.indexable ? "" : '<meta name="robots" content="noindex">'}
 <style>${PUBLIC_PAGE_CSS}</style>
 <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
 </head>
-<body>
+<body${options.preview?' class="render-preview"':""}>
+${previewTab}
+<div class="page-viewport">
 ${backgroundHtml}
 <main>
   <header class="profile-head">
@@ -564,9 +666,10 @@ ${backgroundHtml}
   ${socialHtml}
   </header>
   <div class="page-sections">${blocksHtml}</div>
-  <footer><a href="${e(origin)}">swink.my.id/${e(slug)}</a> · <a href="${e(origin)}/lapor?slug=${e(slug)}">Laporkan halaman</a></footer>
+  <footer><a href="${e(origin)}">swink.my.id/${e(slug)}</a>${options.preview?" · Preview hanya-baca":` · <a href="${e(origin)}/lapor?slug=${e(slug)}">Laporkan halaman</a>`}</footer>
 </main>
 ${showWatermark ? `<a class="wm" href="${e(origin)}">✦ <b>swink.my.id</b></a>` : ""}
+</div>
 ${blocksHtml.includes("data-sw-autoplay=") ? `<script>${AUTOPLAY_SCRIPT}</script>` : ""}
 </body>
 </html>`;

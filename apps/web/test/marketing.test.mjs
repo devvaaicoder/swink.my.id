@@ -193,7 +193,7 @@ test("gated dashboard controls cannot be exposed by author display rules",()=>{
  assert.ok(client.includes('domainPanel.hidden = !(isDeveloper || plan==="xrv" || plan==="xlv")'));
 });
 
-test("Classic Swink shell and all preview routes render the same old six stage templates",async()=>{
+test("Classic marketing previews share stage templates; full preview uses actual renderer",async()=>{
   const html=readFileSync(htmlPath("/"),"utf8"), css=readFileSync(join(distDir,"styles.css"),"utf8"), js=readFileSync(join(distDir,"client.js"),"utf8");
   const {renderNicheInner,NICHE_CLASS,NICHE_THEMES}=await import("../.build/templates.js");
   const {renderDevicePreview}=await import("../.build/editorial.js");
@@ -208,8 +208,14 @@ test("Classic Swink shell and all preview routes render the same old six stage t
     assert.ok(html.includes('data-ed-niche="'+key+'"'));
     assert.ok(html.includes(tpl),key+" home");
     assert.ok(readFileSync(htmlPath("/template/"+slug),"utf8").includes(tpl),key+" tab");
-    assert.ok(readFileSync(htmlPath("/preview/"+key),"utf8").includes(stage),key+" full");
-    assert.match(readFileSync(htmlPath("/preview/"+key),"utf8"),/name="robots" content="noindex"/);
+    const full=readFileSync(htmlPath("/preview/"+key),"utf8");
+    assert.match(full,/class="render-preview"/);assert.match(full,/class="page-viewport"/);
+    assert.match(full,/name="robots" content="noindex"/);
+    assert.match(full,new RegExp('<link rel="canonical" href="https://swink\\.my\\.id/preview/'+key+'">'));
+    assert.match(full,/Preview renderer nyata/);
+    assert.match(full,/id="pv-280"/);assert.match(full,/id="pv-540"/);assert.match(full,/id="pv-desktop"/);
+    assert.match(full,new RegExp('/assets/niche-'+key+'\\.svg'));
+    assert.doesNotMatch(full,/<iframe|type="submit"/);
     assert.ok(studio.includes('<template id="classic-studio-'+key+'" data-stage-class="'+NICHE_CLASS[key]+'" data-stage-style="'+NICHE_THEMES[key]+'">'+stage+'</template>'),key+" studio");
     for(const d of ["monitor","tablet","phone"])assert.ok(tpl.includes('ed-device ed-'+d));
     assert.equal(tpl.split(stage).length-1,3);

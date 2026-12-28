@@ -20,7 +20,7 @@ export function renderDevicePreview(key:NicheKey):string {
   const n=NICHES.find(x=>x.key===key)!;
   return `<figure class="ed-exhibit classic-exhibit" style="--ex-accent:${n.c1};--ex-secondary:${n.c2}" data-exhibit="${key}">
     <div class="ed-devices">${device(key,"monitor")}${device(key,"tablet")}${device(key,"phone")}</div>
-    <figcaption><span><b>${esc(NAMES[key])}</b> · ${esc(n.name)} · Monitor / Tablet / iPhone</span><a href="/preview/${key}">Buka preview penuh ↗</a></figcaption>
+    <figcaption><span><b>${esc(NAMES[key])}</b> · ${esc(n.name)} · Monitor / Tablet / iPhone</span><a href="/preview/${key}">Buka preview renderer ↗</a></figcaption>
   </figure>`;
 }
 

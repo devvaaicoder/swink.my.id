@@ -347,3 +347,19 @@ test("scoped photo API is private, keeps Free locked and applies the correct DJ 
   assert.equal((await req(a,"dj","preview")).status,400);
   assert.equal(f.env.MEDIA_STREAM_ENABLED,undefined);
 });
+
+test("exact renderer draft preview is owner-only, revision-bound and never publishes or exposes private image",async()=>{
+ const f=fixture(),a={email:"visual-preview@example.invalid",googleSub:"visual-preview"},b={email:"other-visual@example.invalid",googleSub:"other-visual"},fr={email:"free-visual@example.invalid",googleSub:"free-visual"};
+ f.addUser(a.email,a.googleSub,"xrv");f.addUser(b.email,b.googleSub,"xlv");f.addUser(fr.email,fr.googleSub,"free");f.env.DRAFTS_ENABLED="true";
+ const r=await f.media(a.email,a.googleSub,"visual-stage"), key=(await r.json()).key;
+ const path="/api/drafts/visual-stage",doc=document({profile:{name:"Fixture",avatarAssetId:key},theme:{preset:"neon",layout:"flow",buttonShape:"pill"},blocks:[{id:"contact",type:"signup",channel:"email",label:"Contact"}]});
+ const first=await draftFetch(f,a,path,"PUT",{doc,revision:null});assert.equal(first.status,200);const rev=(await first.json()).revision;
+ const url=path+"/preview?revision="+rev;
+ assert.equal((await draftFetch(f,null,url)).status,401);assert.equal((await draftFetch(f,fr,url)).status,403);assert.equal((await draftFetch(f,b,url)).status,404);
+ assert.equal((await draftFetch(f,a,path+"/preview?revision=wrong")).status,409);
+ assert.equal((await draftFetch(f,a,url,"PUT",{doc,revision:rev})).status,405);
+ const preview=await draftFetch(f,a,url);assert.equal(preview.status,200);assert.match(preview.headers.get("cache-control"),/no-store/);assert.equal(preview.headers.get("x-robots-tag"),"noindex");
+ const html=await preview.text();assert.match(html,/Draf privat/);assert.match(html,/id="pv-280"/);assert.match(html,/buttons-pill/);assert.match(html,/api\/drafts\/_image\?key=/);assert.doesNotMatch(html, /\/media\/visual-stage\/|type="submit"/);
+ assert.equal(f.db.prepare("SELECT COUNT(*) n FROM pages").get().n,0);
+ f.db.prepare("UPDATE users SET plan_expires_at='2000-01-01T00:00:00Z' WHERE email=?").run(a.email);assert.equal((await draftFetch(f,a,url)).status,403);
+});

@@ -74,7 +74,7 @@ function homePage(): PageMeta {
 <section id="fondasi" data-story-sec>
   <span class="eyebrow">◆ Fondasi & Anatomi Sistem</span>
   <h2>Dirancang dari skema data, bukan tempelan widget.</h2>
-  <p class="sub">Setiap halaman kreator disimpan sebagai satu dokumen JSON tervalidasi. Pratinjau di editor dan halaman publik yang dibuka fans berasal dari mesin render yang sama.</p>
+  <p class="sub">Setiap halaman kreator disimpan sebagai satu dokumen JSON tervalidasi. Pratinjau renderer nyata memakai mesin yang sama dengan halaman publik. Mockup perangkat adalah ilustrasi pemasaran.</p>
   <div class="bento-grid">
     <article class="bento-card span-7" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <div class="bento-head">
@@ -486,12 +486,13 @@ function studioPage(): PageMeta {
       </div>
       <section class="slot-card" id="draftPanel" hidden aria-label="Draf privat">
         <div class="slot-top"><b>Draf privat</b><span class="lock-tag open">Tidak terbit</span></div>
-        <p class="note">Simpan pekerjaan valid tanpa menerbitkan. Media terkait tetap privat sampai diterbitkan.</p>
+        <p class="note">Simpan draf, lalu buka preview renderer nyata untuk memeriksa ukuran Flip, Fold, ponsel, tablet, dan desktop. Tidak menerbitkan halaman.</p>
         <div class="act-bar">
           <button type="button" class="cp f" id="draftSaveBtn">Simpan draf</button>
           <button type="button" class="cp f" id="draftLoadBtn">Muat draf</button>
           <button type="button" class="cp f" id="draftDeleteBtn" disabled>Hapus draf</button>
           <button type="button" class="cp f" id="slugCheckBtn">Cek alamat</button>
+          <a class="cp f" id="draftPreviewLink" hidden target="_blank" rel="noopener">Buka preview draf tersimpan ↗</a>
         </div>
         <p class="note" id="draftStatus" role="status" aria-live="polite">Isi alamat dan tautan valid terlebih dahulu.</p>
       </section>

@@ -2133,3 +2133,21 @@ html.story-seen [data-story-sec] {
 .scr.sections-soft :is(.m-card,.bento-full,.bf-custom){border-radius:16px}.scr.sections-round :is(.m-card,.bento-full,.bf-custom){border-radius:28px}.scr.sections-square :is(.m-card,.bento-full,.bf-custom){border-radius:4px}
 #stScr.scr-snap .slide{height:auto;min-height:580px;overflow:visible;scroll-snap-stop:normal}
 @media(max-width:420px){.studio-appearance-grid{grid-template-columns:1fr}.studio-photo-actions{gap:4px}.studio-photo-actions .cp{padding:8px 5px}}
+
+/* Device mockups are only marketing teasers; layout uses actual inner window width. */
+.stage-window .stage-canvas,.studio-classic-preview,#stScr,#demoScr{container-type:inline-size}
+.stage-window .stage-canvas:is(.stage-monitor,.stage-tablet){display:flex;flex-direction:column;gap:12px;align-items:stretch;align-content:start;padding:12px;overflow-y:auto;overflow-x:hidden}
+.stage-window .stage-canvas .slide{flex:none;height:auto;min-height:0;overflow:visible;padding:clamp(12px,3cqi,20px);max-width:100%;width:100%}
+.stage-window .stage-canvas .slide-1{min-height:0}
+.stage-window .stage-phone.scr-snap .slide{min-height:0}
+.stage-window .stage-canvas .cover-modern,#stScr .cover-modern,#demoScr .cover-modern{width:100%;max-width:100%;margin:0 0 -28px;min-height:84px;max-height:180px;height:auto;aspect-ratio:3.2/1;border-radius:14px}
+.stage-window .stage-canvas .slide :is(.bento-full,.bf-horiz,.bf-custom){width:100%;min-width:0;min-height:0;max-width:100%;flex:none}
+.stage-window .stage-canvas .slide h3,#stScr .slide h3,#demoScr .slide h3{overflow-wrap:anywhere}
+.stage-window .stage-canvas :is(.aptbanners,.aptunits),.studio-classic-preview :is(.aptbanners,.aptunits),.classic-full-preview :is(.aptbanners,.aptunits){grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));overflow:visible;scroll-snap-type:none;min-width:0}
+.stage-window .stage-canvas :is(.aptunit,.aptbanner,.m-card,.p-card,.gig),.studio-classic-preview :is(.aptunit,.aptbanner,.m-card,.p-card,.gig),.classic-full-preview :is(.aptunit,.aptbanner,.m-card,.p-card,.gig){max-width:100%;min-width:0;overflow-wrap:anywhere}
+.stage-window .stage-canvas .aptunithead,.studio-classic-preview .aptunithead,.classic-full-preview .aptunithead{flex-wrap:wrap}
+.stage-window .stage-canvas .aptprices,.studio-classic-preview .aptprices,.classic-full-preview .aptprices{grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))}
+.classic-full-preview .stage-full{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.classic-full-preview .stage-full .slide{max-width:100%;width:100%;min-width:0}
+#stScr.scr-snap .slide,#demoScr.scr-snap .slide{height:auto;min-height:0;overflow:visible;scroll-snap-stop:normal}
+@container (max-width:350px){.stage-canvas .m-grid,.studio-classic-preview .m-grid,#stScr .m-grid,#demoScr .m-grid,.stage-canvas .aptprices,.studio-classic-preview .aptprices{grid-template-columns:minmax(0,1fr)}.stage-canvas .bf-custom{display:flex;flex-direction:column}.stage-canvas .pb,#stScr .pb,#demoScr .pb{overflow-wrap:anywhere;white-space:normal}}

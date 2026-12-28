@@ -1,4 +1,4 @@
-import { enforcePlanOnDoc, collectPageAssetRefs, validatePageDoc, PLAN_ENTITLEMENTS, type PlanId, type PageDocument } from "../../../packages/blocks/src/index.js";
+import { enforcePlanOnDoc, collectPageAssetRefs, validatePageDoc, renderPublicPage, escapeHtml, PLAN_ENTITLEMENTS, type PlanId, type PageDocument } from "../../../packages/blocks/src/index.js";
 
 interface DraftEnv { DB: D1Database; ASSETS?: R2Bucket; PUBLIC_ORIGIN: string; DRAFTS_ENABLED?: string }
 interface Creator { id: number; googleSub: string; plan: PlanId }
@@ -57,6 +57,27 @@ export async function handleCreatorDraft(req:Request,url:URL,env:DraftEnv,user:C
     return result({ok:true,available:row.available===1});
   }
   const lookup=()=>env.DB.prepare(`SELECT slug,niche,doc,revision,updated_at FROM creator_drafts WHERE user_id=? AND slug=? AND ${grantSQL}`).bind(user.id,slug,...grant).first<DraftRow>();
+  if(url.pathname.endsWith("/preview")){
+    if(req.method!=="GET")return result({error:"invalid_method"},405);
+    const row=await lookup();
+    if(!row)return result({error:"draft_not_found"},404);
+    const revision=url.searchParams.get("revision");
+    if(!revision||revision!==row.revision)return result({error:"draft_revision_changed"},409);
+    let doc:unknown;try{doc=JSON.parse(row.doc);}catch{return result({error:"invalid_page_doc"},422);}
+    if(!validatePageDoc(doc)||!enforcePlanOnDoc(doc,user.plan).ok)return result({error:"plan_limit_exceeded"},403);
+    const keys=await draftAssets(env,user,slug,doc);
+    if(!keys)return result({error:"invalid_media_owner_or_scope"},403);
+    const previewDoc={...doc,seo:{...doc.seo,indexable:false}};
+    let html=renderPublicPage(previewDoc,slug,env.PUBLIC_ORIGIN,{plan:user.plan,preview:"draft"});
+    // Private image references are fetched only through the authenticated draft owner route.
+    for(const key of keys){
+      if(!/\.(?:png|jpg|webp)$/.test(key))continue;
+      const publicUrl=escapeHtml(env.PUBLIC_ORIGIN+"/media/"+key.split("/").map(encodeURIComponent).join("/"));
+      const privateUrl=escapeHtml(env.PUBLIC_ORIGIN+"/api/drafts/_image?key="+encodeURIComponent(key));
+      html=html.split(publicUrl).join(privateUrl);
+    }
+    return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","x-robots-tag":"noindex","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https:; form-action 'none'; frame-src 'none'; media-src 'none'; script-src 'none'; frame-ancestors 'none'"}});
+  }
   if(req.method==="GET"){const row=await lookup();return row?result({ok:true,...representation(row)}):result({error:"draft_not_found"},404);}
   if(req.method==="DELETE"){
     const revision=url.searchParams.get("revision")||"";
