@@ -11,7 +11,7 @@ export interface Profile {
 }
 
 export type SurfaceId = "pastel" | "clay" | "matte" | "abstract" | "doodle";
-export type TemplateId = "free-portrait" | "free-stack" | "free-grid" | "xrv-pastel" | "xrv-clay" | "xrv-matte" | "xrv-abstract" | "xrv-doodle" | "xlv-atelier" | "xlv-mosaic" | "xlv-gallery" | "xlv-editorial" | "xlv-arcade";
+export type TemplateId = "free-portrait" | "free-stack" | "free-grid" | "xrv-pastel" | "xrv-clay" | "xrv-matte" | "xrv-abstract" | "xrv-doodle" | "xlv-atelier" | "xlv-mosaic" | "xlv-gallery" | "xlv-editorial" | "xlv-arcade" | "xrv-niche-dj" | "xrv-niche-dev" | "xrv-niche-yt" | "xrv-niche-sm" | "xrv-niche-gm" | "xrv-niche-apartment";
 export interface Theme {
   template?: TemplateId;
   surface?: SurfaceId;
@@ -117,6 +117,7 @@ export interface VideoBlock {
   youtubeId?: string;
   url?: string;
   autoplay?: boolean;
+  aspect?: "landscape" | "portrait";
   title?: string;
 }
 

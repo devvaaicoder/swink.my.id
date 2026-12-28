@@ -192,6 +192,7 @@ export function enforcePlanOnDoc(doc: PageDocument, plan: PlanId): PlanCheckResu
     reasons.push(`Paket swink.${plan} maksimal ${limits.maxPhotos} foto pada satu halaman.`);
   }
   const template = getTemplate(doc.theme.template);
+  if (template?.niche && template.niche !== doc.niche) reasons.push("Template khusus niche tidak sesuai halaman.");
   if (template && (template.plan === "free" || template.plan === "xlv" && plan !== "xlv" || template.plan === "xrv" && plan === "free")) reasons.push("Template ini tersedia hanya pada paket yang sesuai (Free hanya demo).");
   if (doc.blocks.some(b=> b.type==="dj-showcase" && doc.niche!=="dj" || b.type==="media" && doc.niche!=="dj" && doc.niche!=="apartment")) reasons.push("Media lokal lanjutan hanya untuk niche DJ dan Apartment.");
   const landing = doc.blocks.filter((b) => b.type === "landing");

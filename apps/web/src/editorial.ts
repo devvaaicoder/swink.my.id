@@ -11,22 +11,35 @@ const EXHIBITS: Record<NicheKey, Exhibit> = {
   gm:{name:"RakaGame",handle:"rakagame",eyebrow:"PLAY / 05",headline:"Beyond the lobby.",caption:"Jadwal stream, komunitas & gear.",items:["Live stream","Discord","Setup & gear"],mark:"gamepad"},
   apartment:{name:"Ruang & Rupa",handle:"ruangrupa",eyebrow:"STAY / 06",headline:"A place to belong.",caption:"Unit, fasilitas & reservasi.",items:["Lihat unit","Fasilitas","Hubungi pengelola"],mark:"building"}
 };
+function mini(n: typeof NICHES[number]) {
+  const e=EXHIBITS[n.key];
+  const links=e.items.map((item)=>`<span>${esc(item)} <i>↗</i></span>`).join("");
+  const identity=`<span class="ed-mini-kicker">${esc(e.eyebrow)} · @${esc(e.handle)}</span><b>${esc(e.name)}</b><em>${esc(e.headline)}</em><small>${esc(e.caption)}</small>`;
+  const symbol=iconSvg(e.mark);
+  const bodies: Record<NicheKey,string> = {
+    dj:`<div class="ed-mini-content">${identity}<div class="ed-mini-links">${links}</div></div><div class="ed-mini-art"><div class="ed-mini-symbol ed-record">${symbol}</div><span>33⅓ RPM / SIDE A</span></div>`,
+    dev:`<div class="ed-mini-content">${identity}<div class="ed-mini-code"><span>&gt; npm run build</span><span>✓ ready in 42ms</span></div></div><div class="ed-mini-art"><div class="ed-mini-repo">${symbol}<b>REPOSITORIES</b><div class="ed-mini-links">${links}</div></div></div>`,
+    yt:`<div class="ed-mini-art"><div class="ed-mini-film">${iconSvg("video")}<span>12:40 · EPISODE 08</span></div></div><div class="ed-mini-content">${identity}<div class="ed-mini-links">${links}</div></div>`,
+    sm:`<div class="ed-mini-content">${identity}<div class="ed-mini-links">${links}</div></div><div class="ed-mini-art"><div class="ed-mini-portrait">${symbol}</div><div class="ed-mini-look"><i></i><i></i></div></div>`,
+    gm:`<div class="ed-mini-art"><div class="ed-mini-hud"><span>● LIVE / ARENA</span>${symbol}</div></div><div class="ed-mini-content">${identity}<div class="ed-mini-score"><b>02</b><small>UP NEXT</small></div><div class="ed-mini-links">${links}</div></div>`,
+    apartment:`<div class="ed-mini-art"><div class="ed-mini-house"><i></i><i></i><i></i></div><span>01 / THE RESIDENCE</span></div><div class="ed-mini-content">${identity}<div class="ed-mini-links">${links}</div></div>`
+  };
+  return `<div class="ed-mini" data-mini-niche="${n.key}">${bodies[n.key]}</div>`;
+}
 function screen(n: typeof NICHES[number], kind:"monitor"|"tablet"|"phone") {
   const e=EXHIBITS[n.key];
   return `<div class="ed-device ed-${kind}" aria-hidden="true"><div class="ed-screen">
     <div class="ed-screen-nav"><i></i><i></i><i></i><span>swink.my.id/${esc(e.handle)}</span></div>
-    <div class="ed-mini" data-mini-niche="${n.key}">
-      <div class="ed-mini-art"><span>${esc(e.eyebrow)}</span><div class="ed-mini-symbol">${iconSvg(e.mark)}</div></div>
-      <div class="ed-mini-content"><span class="ed-mini-kicker">@${esc(e.handle)}</span><b>${esc(e.name)}</b><em>${esc(e.headline)}</em><small>${esc(e.caption)}</small>
-      <div class="ed-mini-links">${e.items.map((item)=>`<span>${esc(item)} <i>↗</i></span>`).join("")}</div></div>
-    </div>
+    ${kind==="phone"?'<div class="ed-phone-status"><span>9:41</span><span>▴ · ◉</span></div>':""}
+    ${mini(n)}
+    ${kind==="phone"?'<div class="ed-home-indicator"></div>':""}
   </div></div>`;
 }
 function exhibit(n: typeof NICHES[number]) {
   const e=EXHIBITS[n.key];
   return `<figure class="ed-exhibit" style="--ex-accent:${n.c1};--ex-secondary:${n.c2}" data-exhibit="${n.key}">
     <div class="ed-devices">${screen(n,"monitor")}${screen(n,"tablet")}${screen(n,"phone")}</div>
-    <figcaption><span><b>${esc(e.name)}</b> · Contoh desain ${esc(n.name)}</span><a href="/contoh/${n.key}">Lihat demo asli <span aria-hidden="true">↗</span></a></figcaption>
+    <figcaption><span><b>${esc(e.name)}</b> · Contoh desain ${esc(n.name)}</span><a href="/demo/xrv-niche-${n.key}/${n.key}">Lihat demo asli <span aria-hidden="true">↗</span></a></figcaption>
   </figure>`;
 }
 
