@@ -217,6 +217,7 @@ test("Classic Swink shell and all preview routes render the same old six stage t
   assert.equal(distinct.size,6);
   assert.match(html,/id="edPreviewStatus"[^>]*role="status"/);
   assert.match(css,/\.site-footer\{backdrop-filter:blur/);
+  assert.match(css,/stage-canvas:is\(\.stage-monitor,\.stage-tablet\)\{[^}]*grid-auto-rows:max-content/);
   assert.match(js,/replaceStage\(edHost,template\);replaceStage\(stageHost,template\)/);
   assert.match(js,/demoOptions\(demoPlan,initNiche\)/);
   assert.match(js,/typeof IntersectionObserver !== "function"/);
