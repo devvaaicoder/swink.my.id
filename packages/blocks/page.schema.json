@@ -114,7 +114,13 @@
             "xlv-mosaic",
             "xlv-gallery",
             "xlv-editorial",
-            "xlv-arcade"
+            "xlv-arcade",
+            "xrv-niche-dj",
+            "xrv-niche-dev",
+            "xrv-niche-yt",
+            "xrv-niche-sm",
+            "xrv-niche-gm",
+            "xrv-niche-apartment"
           ]
         },
         "surface": {
@@ -497,6 +503,9 @@
         },
         "autoplay": {
           "type": "boolean"
+        },
+        "aspect": {
+          "enum": ["landscape", "portrait"]
         }
       },
       "oneOf": [

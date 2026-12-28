@@ -365,5 +365,5 @@ export function renderNicheInner(key: NicheKey): string {
 }
 
 export function renderPhoneMockup(key: NicheKey): string {
-  return `<div class="phone"><div class="${NICHE_CLASS[key]}" data-niche="${key}" style="${NICHE_THEMES[key]}">${renderNicheInner(key)}</div></div>`;
+  return `<div class="phone"><div class="${NICHE_CLASS[key]} template-xrv-niche-${key}" data-niche="${key}" style="${NICHE_THEMES[key]}">${renderNicheInner(key)}</div></div>`;
 }

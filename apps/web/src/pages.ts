@@ -344,7 +344,7 @@ function templateIndexPage(): PageMeta {
     activeNicheSlug: dj.slug,
     body: `<section>
   <span class="eyebrow">${iconSvg("layers")} Galeri Panggung Interaktif</span>
-  <h1>Satu mesin, <span class="grad-text">lima panggung khas</span>.</h1>
+  <h1>Satu mesin, <span class="grad-text">enam panggung khas</span>.</h1>
   <p class="sub">Pilih niche untuk melihat panggung interaktif lengkap. Geser layar HP dan ketuk elemen di dalamnya.</p>
   ${nicheTabs(dj.slug)}
   <div class="tpl">
@@ -357,7 +357,7 @@ function templateIndexPage(): PageMeta {
       <ul>${dj.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>
       <div class="actions" style="margin-top:20px">
         <a class="btn" href="/studio?plan=xrv&niche=${dj.key}">${iconSvg("sliders")} Edit Preset di Studio (xrv+)</a>
-        <a class="btn o" href="/contoh/${dj.key}">Buka halaman publik</a>
+        <a class="btn o" href="/demo/xrv-niche-${dj.key}/${dj.key}">Buka edisi niche</a>
         <a class="btn o" href="/daftar">Daftar akses awal</a>
       </div>
     </div>
@@ -386,7 +386,7 @@ function nichePage(niche: NicheInfo): PageMeta {
       <ul>${niche.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}</ul>
       <div class="actions" style="margin-top:20px">
         <a class="btn" href="/studio?plan=xrv&niche=${niche.key}">${iconSvg("sliders")} Edit Preset di Studio (xrv+)</a>
-        <a class="btn o" href="/contoh/${niche.key}">Buka halaman publik</a>
+        <a class="btn o" href="/demo/xrv-niche-${niche.key}/${niche.key}">Buka edisi niche</a>
         <a class="btn o" href="/daftar">Daftar akses awal</a>
       </div>
     </div>
@@ -626,8 +626,8 @@ function studioPage(): PageMeta {
       <section id="nicheMediaPanel" class="slot-card" hidden>
         <h3 id="nicheMediaTitle">Konten niche</h3>
         <p class="note">Gunakan karya, foto, video dan dokumen milikmu atau yang berizin. Unggah hanya saat Terbitkan; file tetap privat sebelum terbit.</p>
-        <div id="djControls" hidden><label for="djVariant">Desain showcase DJ</label><select id="djVariant"><option value="vinyl">Vinyl</option><option value="cassette">Cassette</option><option value="deck">Deck</option><option value="waveform">Waveform</option><option value="sleeve">Sleeve</option></select>
-        <label for="djLogo">Logo PNG transparan (maks. 3 MB)</label><input id="djLogo" type="file" accept="image/png"><button id="djLogoRemove" class="cp" type="button">Hapus logo</button>
+        <div id="djControls" hidden><label><input id="djEnabled" type="checkbox" style="width:auto"> Tampilkan showcase DJ bergerak (Custom #1; hapus logo/media untuk menonaktifkan)</label><label for="djVariant">Desain showcase DJ</label><select id="djVariant"><option value="vinyl">Vinyl</option><option value="cassette">Cassette</option><option value="deck">Deck</option><option value="waveform">Waveform</option><option value="sleeve">Sleeve</option></select>
+        <label for="djLogo">Logo PNG transparan (maks. 3 MB; diperkecil otomatis)</label><input id="djLogo" type="file" accept="image/png"><button id="djLogoRemove" class="cp" type="button">Hapus logo</button>
         <label for="djTitle">Judul showcase</label><input id="djTitle" maxlength="60" value="Showcase DJ">
         <label for="gigTitle">Nama acara</label><input id="gigTitle" maxlength="60"><label for="gigDate">Waktu acara</label><input id="gigDate" type="datetime-local"><label for="gigVenue">Venue</label><input id="gigVenue" maxlength="60"><label for="gigCity">Kota</label><input id="gigCity" maxlength="60"><label for="gigLink">Tautan tiket (opsional)</label><input id="gigLink" type="url"><button id="gigSave" type="button" class="cp">Simpan agenda &amp; tambah berikutnya</button><div id="gigRows"></div></div>
         <div id="apartmentControls" hidden><label for="unitName">Nama unit</label><input id="unitName" maxlength="60"><label for="unitLocation">Lokasi</label><input id="unitLocation" maxlength="100"><label for="unitType">Jenis</label><select id="unitType"><option value="stay">Stay</option><option value="transit">Transit</option></select><label for="unitDuration">Durasi</label><select id="unitDuration">${["3 jam","6 jam","9 jam","12 jam","24 jam","harian"].map(d=>`<option>${d}</option>`).join("")}</select><label for="unitPrice">Harga (Rp)</label><input id="unitPrice" type="number" min="1" step="1"><button id="durationAdd" type="button" class="cp">Tambahkan harga durasi</button><div id="durationRows"></div><label for="unitBooking">URL pemesanan (opsional)</label><input id="unitBooking" type="url"><label for="unitPhotos">Foto unit (maks. 3 MB/foto)</label><input id="unitPhotos" type="file" multiple accept="image/jpeg,image/png,image/webp"><button id="unitSave" type="button" class="cp">Simpan unit &amp; tambah berikutnya</button><div id="unitRows"></div></div>
@@ -637,7 +637,7 @@ function studioPage(): PageMeta {
         <h3>Video eksternal</h3>
         <label for="studioVideo">Tautan video YouTube / TikTok</label>
         <input id="studioVideo" type="url" placeholder="https://www.youtube.com/watch?v=...">
-        <label for="videoSlot">Layar video</label><select id="videoSlot"><option value="0">Custom #1</option><option value="1">Custom #2</option><option value="2">Custom #3</option></select>
+        <label for="videoAspect">Bentuk frame video</label><select id="videoAspect"><option value="">Otomatis sesuai platform</option><option value="landscape">Landscape · 16:9</option><option value="portrait">Portrait · 9:16</option></select><label for="videoSlot">Layar video</label><select id="videoSlot"><option value="0">Custom #1</option><option value="1">Custom #2</option><option value="2">Custom #3</option></select>
         <label><input id="videoAutoplay" type="checkbox" checked style="width:auto"> Putar otomatis tanpa suara jika diizinkan browser</label>
         <label for="galleryInput">Galeri foto</label>
         <label for="photoSlot">Layar galeri</label><select id="photoSlot"><option value="0">Custom #1</option><option value="1" selected>Custom #2</option><option value="2">Custom #3</option></select>

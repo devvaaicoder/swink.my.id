@@ -8,11 +8,11 @@ const schema=createValidator();
 const make=(niche="dj",theme={},blocks=[])=>({version:1,niche,profile:{name:"Demo studio"},theme:{preset:"default",...theme},blocks});
 const valid=(d)=>{assert.equal(validatePageDoc(d),true);assert.equal(schema(d),true,JSON.stringify(schema.errors));};
 const reject=(d)=>{assert.equal(validatePageDoc(d),false);assert.equal(schema(d),false);};
-test("13 new visual templates implement unique responsive layout rules and tier restrictions",()=>{
+test("19 visual templates implement unique responsive layout rules and tier restrictions",()=>{
  const counts={free:0,xrv:0,xlv:0};
  for(const t of TEMPLATES){
     counts[t.plan]++;
-    const d=make("dev",{template:t.id},[{type:"links",id:"links",items:[{label:"Portfolio",url:"https://example.org"}]}]);
+    const d=make(t.niche||"dev",{template:t.id},[{type:"links",id:"links",items:[{label:"Portfolio",url:"https://example.org"}]}]);
     valid(d);
     const html=renderPublicPage(d,"sample",origin,{plan:t.plan});
     assert.match(html,new RegExp('class="tpl-'+t.id+'(?: |")'));
@@ -20,8 +20,9 @@ test("13 new visual templates implement unique responsive layout rules and tier 
     assert.equal(enforcePlanOnDoc(d,"free").ok,false);
     assert.equal(enforcePlanOnDoc(d,"xrv").ok,t.plan==="xrv");
     assert.equal(enforcePlanOnDoc(d,"xlv").ok,t.plan!=="free");
+    if(t.niche)assert.equal(enforcePlanOnDoc({...d,niche:t.niche==="dj"?"dev":"dj"},"xlv").ok,false);
  }
- assert.deepEqual(counts,{free:3,xrv:5,xlv:5});
+ assert.deepEqual(counts,{free:3,xrv:11,xlv:5});
 });
 test("DJ visual variants use only CSS shapes and user-provided PNG assets; no invented media",()=>{
  for(const variant of DJ_SHOWCASE_VARIANTS){
@@ -82,4 +83,20 @@ test("apartment catalog renders typed photos, video, PDF; repeat photo quantitie
  }
  assert.equal(SOURCE_PHOTO_BYTES,3000000);
  assert.equal(SOURCE_VIDEO_BYTES,100000000);
+});
+
+test("video orientation safe enum survives schema, renderer and provider allowlist",()=>{
+ const url="https://www.youtube.com/watch?v=AAAAAAAAAAA";
+ for(const [aspect,cls] of [["landscape","yt-player"],["portrait","tt-player"]]){
+   const d=make("yt",{template:"xrv-niche-yt"},[{id:"video",type:"video",url,aspect,autoplay:false}]);
+   valid(d); assert.match(renderPublicPage(d,"test",origin,{plan:"xrv"}),new RegExp('class="video-frame '+cls+'"'));
+   reject({...d,blocks:[{...d.blocks[0],aspect:"square"}]});
+   reject({...d,blocks:[{...d.blocks[0],url:"https://example.org/video"}]});
+ }
+ const shorts=make("sm",{},[{id:"v",type:"video",url:"https://www.youtube.com/shorts/AAAAAAAAAAA",autoplay:false}]);
+ valid(shorts);assert.match(renderPublicPage(shorts,"test",origin),/class="video-frame tt-player"/);
+ const dj=make("dj",{template:"xrv-niche-dj"},[{id:"dj",type:"dj-showcase",variant:"cassette",logoAssetId:"test/tile-abc.png",items:[{title:"Original set"}]}]);
+ valid(dj);assert.equal(enforcePlanOnDoc(dj,"xrv").ok,true);
+ assert.deepEqual(collectPageAssetRefs(dj),[{id:"test/tile-abc.png",kind:"image",pngOnly:true}]);
+ assert.match(renderPublicPage(dj,"test",origin),/class="dj-visual dj-cassette"/);
 });

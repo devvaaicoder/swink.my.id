@@ -63,7 +63,7 @@ function block(v: unknown): v is Block {
     case "code-snippet":
       return has("language", "code") && str(v.language, 20) && str(v.code, 600);
     case "video":
-      return has("youtubeId", "url", "autoplay", "title") && optional(v.title, label) && optional(v.autoplay, bool) &&
+      return has("youtubeId", "url", "autoplay", "title", "aspect") && optional(v.aspect,x=>x==="landscape"||x==="portrait") && optional(v.title, label) && optional(v.autoplay, bool) &&
         ((typeof v.youtubeId === "string" && YT_RE.test(v.youtubeId) && v.url === undefined) ||
          (v.youtubeId === undefined && url(v.url) && !!parseVideoEmbed(v.url)));
     case "live-schedule":

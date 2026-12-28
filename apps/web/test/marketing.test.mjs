@@ -113,11 +113,12 @@ test("Phase2 template collections and streamed niche media remain behind the ver
   for(const t of ["dj-showcase","gig-schedule","apartment-catalog","media"])assert.match(js,new RegExp('type:"'+t+'"'));
 });
 
-test("all 83 immutable renderer demos are noindex, schema-built and have no editor or media requests",()=>{
+test("all 95 immutable renderer demos are noindex, schema-built and have no editor or media requests",()=>{
   const ids=["free-portrait","free-stack","free-grid","xrv-pastel","xrv-clay","xrv-matte","xrv-abstract","xrv-doodle","xlv-atelier","xlv-mosaic","xlv-gallery","xlv-editorial","xlv-arcade"];
   const niches=["dj","dev","yt","sm","gm","apartment"];
   const paths=ids.flatMap(id=>niches.map(n=>"/demo/"+id+"/"+n)).concat(["vinyl","cassette","deck","waveform","sleeve"].map(v=>"/demo/dj/"+v));
-  assert.equal(paths.length,83);
+  paths.push(...niches.flatMap(n=>["/demo/xrv-niche-"+n+"/"+n,"/demo/xrv-niche-"+n+"/"+n+"/xlv"]));
+  assert.equal(paths.length,95);
   for(const path of paths){
      const html=readFileSync(htmlPath(path),"utf8");
      assert.match(html, /name="robots" content="noindex"/);
@@ -204,7 +205,7 @@ test("Editorial homepage ships six accessible three-device mock previews and a g
     const template=html.match(new RegExp('<template id="ed-template-'+key+'">([\\s\\S]*?)</template>'))?.[1];
     assert.ok(template,key);
     for(const device of ["monitor","tablet","phone"])assert.ok(template.includes('ed-device ed-'+device));
-    assert.ok(template.includes('href="/contoh/'+key+'"'));
+    assert.ok(template.includes('href="/demo/xrv-niche-'+key+'/'+key+'"'));
     assert.ok(existsSync(htmlPath("/contoh/"+key)));
   }
   assert.match(html,/id="edPreviewStatus"[^>]*role="status"/);
@@ -227,4 +228,20 @@ test("marketing HTML references fingerprinted CSS and JS with identical content 
     assert.deepEqual(readFileSync(join(distDir,css)),readFileSync(join(distDir,"styles.css")));
     assert.deepEqual(readFileSync(join(distDir,js)),readFileSync(join(distDir,"client.js")));
   }
+});
+
+test("niche edition previews, ratio control and PNG logo path remain paid editor-only",()=>{
+ const studio=readFileSync(htmlPath("/studio"),"utf8");
+ const js=readFileSync(join(distDir,"client.js"),"utf8");
+ const css=readFileSync(join(distDir,"styles.css"),"utf8");
+ assert.match(studio,/id="videoAspect"/);assert.match(studio,/id="djEnabled"/);
+ assert.match(js,/uploadMediaReal\(slug,"tile",r.dataUrl\)/);
+ assert.match(css,/aspect-ratio:9\/19\.5/);
+ for(const key of ["dj","dev","yt","sm","gm","apartment"]){
+  for(const suffix of ["","/xlv"]){
+    const h=readFileSync(htmlPath("/demo/xrv-niche-"+key+"/"+key+suffix),"utf8");
+    assert.match(h,new RegExp('class="tpl-xrv-niche-'+key+' '));
+    assert.doesNotMatch(h,/<iframe|<audio|<video|studioEditor/);
+  }
+ }
 });
