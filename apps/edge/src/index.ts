@@ -1,13 +1,19 @@
+import { checkedBody, extendedNiche, globalBudget, parseRange, streamFormat, STREAM_IMAGE_MAX_BYTES, STREAM_KEY, STREAM_MAX_BYTES, validNiche } from "./stream-media.js";
 import { reapExpiredPlans } from "./plan-sweep.js";
 import { createPayment, paymentStatus, receipt } from "./payments.js";
 import { handleDev } from "./dev-console.js";
 import { cacheKeyUrl, purgePageCache, renderVersion } from "./page-cache.js";
 import {
+  AUTOPLAY_SCRIPT_HASH,
   enforcePlanOnDoc,
-  normalizePlan,
+  collectPageAssetIds,
+  collectPageAssetRefs,
+  getMediaByteLimit,
+  PLAN_ENTITLEMENTS,
   renderPublicPage,
   resolveEffectivePlan,
   validatePageDoc,
+  type Niche,
   type PlanId
 } from "../../../packages/blocks/src/index.js";
 
@@ -22,12 +28,15 @@ export interface Env {
   INTERNAL_SECRET?: string;
   DEV_ACCESS_KEY?: string;
   DEV_ALLOW_IPS?: string;
+  MEDIA_STREAM_ENABLED?: string;
+  MEDIA_GLOBAL_BYTES?: string;
+  QRIS_PAYMENT_ENABLED?: string;
 }
 
 const RESERVED = new Set([
   "admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar",
   "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "bayar", "panduan",
-  "dashboard", "media", "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname"
+  "dashboard", "media", "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname", "health", "dev", "contoh"
 ]);
 const SHARD_SIZE = 10000;
 const SLUG = /^[a-z0-9-]{3,24}$/;
@@ -66,15 +75,34 @@ export default {
     }
 
     // Static-QRIS payment workflow: proof is mandatory; activation waits for review.
-    if (req.method === "POST" && path === "/api/payments") return withSecurityHeaders(await createPayment(req, env));
+    if (req.method === "POST" && path === "/api/payments") {
+      if (host !== rootHost || env.QRIS_PAYMENT_ENABLED !== "true") return withSecurityHeaders(Response.json({ok:false,error:"payment_not_available"},{status:503}));
+      // The order is bound to the same verified Google account as the editor,
+      // never to a browser-supplied email alone.
+      const identity = await sessionIdentity(req, env);
+      const user = identity ? await resolveUser(env, identity.email, identity.googleSub, true) : null;
+      if (!user) return withSecurityHeaders(Response.json({ ok: false, error: "login_required" }, { status: 401 }));
+      return withSecurityHeaders(await createPayment(req, env, user));
+    }
     const paymentMatch = path.match(/^\/api\/payments\/([A-Za-z0-9_]+)$/);
     if (req.method === "GET" && paymentMatch) return withSecurityHeaders(await paymentStatus(req, paymentMatch[1]!, env));
     const receiptMatch = path.match(/^\/api\/payments\/([A-Za-z0-9_]+)\/receipt$/);
     if (req.method === "GET" && receiptMatch) return withSecurityHeaders(await receipt(req, receiptMatch[1]!, env));
 
+    if (host === rootHost && req.method === "GET" && path === "/api/media/capabilities") {
+      return Response.json({ streamEnabled: env.MEDIA_STREAM_ENABLED === "true" && globalBudget(env.MEDIA_GLOBAL_BYTES) !== null },{headers:{"cache-control":"no-store"}});
+    }
+    if (host === rootHost && req.method === "POST" && path === "/api/media/stream") {
+      if (req.headers.get("origin") && req.headers.get("origin") !== new URL(env.PUBLIC_ORIGIN).origin)
+        return Response.json({error:"cross_origin_upload"},{status:403});
+      return withSecurityHeaders(await handleStreamUpload(req,url,env));
+    }
     // Public R2 media serving: GET /media/{key}
-    if (req.method === "GET" && path.startsWith("/media/")) {
-      return handleMediaGet(path.slice("/media/".length), env);
+    if (["GET","HEAD"].includes(req.method) && path.startsWith("/media/")) {
+      // All first-party media paths are served on the canonical root only.
+      // Arbitrary custom-host URLs must not bypass same-account references.
+      if (host !== rootHost) return new Response("Not found",{status:404});
+      return handleMediaGet(path.slice("/media/".length), req, env);
     }
 
     // Public fan/lead capture: POST /api/fans/:slug
@@ -96,6 +124,7 @@ export default {
       return withSecurityHeaders(await customDomainPage(host, req, env, ctx));
     }
 
+    if (path === "/health") return withSecurityHeaders(await proxyToApi(`${env.API_URL}/health${url.search}`,req));
     if (path === "/robots.txt") {
       return text(
         `User-agent: *\nAllow: /\nDisallow: /daftar\nDisallow: /studio\nDisallow: /dashboard\nDisallow: /lapor\n\n# AI crawlers may index public marketing and creator pages.\nUser-agent: GPTBot\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Amazonbot\nAllow: /\n\nSitemap: ${env.PUBLIC_ORIGIN}/sitemap.xml\n`,
@@ -115,7 +144,11 @@ export default {
     // 7-day aggregate click analytics for Studio
     const statsMatch = path.match(/^\/api\/stats\/([a-z0-9-]{3,24})$/);
     if (req.method === "GET" && statsMatch) {
-      return withSecurityHeaders(await handlePageStats(statsMatch[1]!, env));
+      const identity = await sessionIdentity(req,env);
+      const user = identity ? await resolveUser(env,identity.email,identity.googleSub) : null;
+      if (!user) return withSecurityHeaders(Response.json({error:"login_required"},{status:401}));
+      if (!PLAN_ENTITLEMENTS[user.plan].canPublish) return withSecurityHeaders(paidRequired());
+      return withSecurityHeaders(await handlePageStats(statsMatch[1]!, env, user));
     }
 
     // Domain Path 1A: Hosted canonical path (swink.my.id/{slug})
@@ -162,9 +195,10 @@ async function verifyHmac(secret: string, ts: string, body: string, sigHex: stri
 async function handleInternalRoute(path: string, url: URL, req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (!env.INTERNAL_SECRET) return Response.json({ error: "not_configured" }, { status: 503 });
   const body = req.method === "GET" || req.method === "DELETE" ? url.search : await req.text();
+  if (body.length > 1_900_000) return Response.json({error:"payload_too_large"},{status:413});
   const ts = req.headers.get("x-swink-ts") || "";
   const sig = req.headers.get("x-swink-sig") || "";
-  if (!(await verifyHmac(env.INTERNAL_SECRET, ts, body, sig))) {
+  if (!(await verifyHmac(env.INTERNAL_SECRET, ts, `${req.method} ${path}\n${body}`, sig))) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -172,112 +206,343 @@ async function handleInternalRoute(path: string, url: URL, req: Request, env: En
   if (req.method === "POST" && pubMatch) return handleInternalPublish(pubMatch[1]!, body, env, ctx);
 
   const delMatch = path.match(/^\/internal\/pages\/([a-z0-9-]{3,24})$/);
-  if (req.method === "DELETE" && delMatch) return handleInternalDelete(delMatch[1]!, url.searchParams.get("email") || "", env, ctx);
+  if (req.method === "DELETE" && delMatch) return handleInternalDelete(delMatch[1]!, url.searchParams.get("email") || "", url.searchParams.get("googleSub") || "", env, ctx);
 
+  if (req.method === "POST" && path === "/internal/account") return handleInternalAccount(body, env);
   if (req.method === "POST" && path === "/internal/media/upload") return handleInternalMediaUpload(body, env);
-  if (req.method === "GET" && path === "/internal/dashboard") return handleInternalDashboard(url.searchParams.get("email") || "", env);
+  if (req.method === "POST" && path === "/internal/media/remove") return handleInternalMediaRemove(body, env);
+  if (req.method === "GET" && path === "/internal/dashboard") return handleInternalDashboard(url.searchParams.get("email") || "", url.searchParams.get("googleSub") || "", env);
 
   const fansMatch = path.match(/^\/internal\/fans\/([a-z0-9-]{3,24})$/);
-  if (req.method === "GET" && fansMatch) return handleInternalFans(fansMatch[1]!, url.searchParams.get("email") || "", env);
+  if (req.method === "GET" && fansMatch) return handleInternalFans(fansMatch[1]!, url.searchParams.get("email") || "", url.searchParams.get("googleSub") || "", env);
 
   if (req.method === "POST" && path === "/internal/domains/verify") return handleInternalDomainVerify(body, env);
-  if (req.method === "POST" && path === "/internal/billing/upgrade") return handleInternalBillingUpgrade(body, env);
+  if (path === "/internal/billing/upgrade") return Response.json({ ok: false, error: "manual_payment_required" }, { status: 403 });
 
   return Response.json({ error: "not_found" }, { status: 404 });
 }
 
-/**
- * Resolves a user by email and returns the *effective* plan: a paid plan only
- * counts while `plan_expires_at` is still in the future, so an expired row can
- * never keep paid entitlements alive between sweeps.
- */
-async function resolveUser(env: Env, email: string, googleSub?: string): Promise<{ id: number; plan: PlanId } | null> {
-  const cleanEmail = email.trim().toLowerCase();
-  if (!cleanEmail) return null;
-  await env.DB.prepare("INSERT OR IGNORE INTO users (email, google_sub, plan) VALUES (?, ?, 'free')")
-    .bind(cleanEmail, googleSub || null)
-    .run();
-  const row = await env.DB.prepare("SELECT id, plan, plan_expires_at FROM users WHERE email = ?")
-    .bind(cleanEmail)
-    .first<{ id: number; plan: string; plan_expires_at: string | null }>();
-  if (!row) return null;
-  return { id: row.id, plan: resolveEffectivePlan(row.plan, row.plan_expires_at) };
+interface Creator { id: number; email: string; googleSub: string; plan: PlanId; planExpiresAt: string | null }
+const ACTIVE_SUBSCRIPTION = "(plan_expires_at IS NULL OR plan_expires_at = '' OR julianday(plan_expires_at) > julianday('now'))";
+const MEDIA_KEY = /^[a-z0-9-]{3,24}\/(?:avatar|cover|tile|background)-[a-z0-9]{1,32}\.(?:webp|png|jpg)$/;
+const LEGACY_MEDIA_KEY = /^[a-z0-9-]{1,24}\/[a-z0-9-]{1,40}\.(?:webp|png|jpg)$/;
+const MEDIA_KINDS = new Set(["avatar", "cover", "tile", "background"]);
+
+function decodeBase64Url(text: string): Uint8Array {
+  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error("invalid_base64url");
+  const raw = atob(text.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(text.length / 4) * 4, "="));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
 
+/** Same signed cookie as the API. Plan claims never grant capabilities. */
+async function sessionIdentity(req: Request, env: Env): Promise<{email: string; googleSub: string} | null> {
+  if (!env.INTERNAL_SECRET) return null;
+  try {
+    const token = (req.headers.get("cookie") || "").split(";").map(c => c.trim()).find(c => c.startsWith("swink_session="))?.slice(14) || "";
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const [payload, signature] = parts as [string, string];
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.INTERNAL_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    if (!(await crypto.subtle.verify("HMAC", key, decodeBase64Url(signature), new TextEncoder().encode(payload)))) return null;
+    const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(payload)));
+    if (claims.email_verified !== true || !Number.isInteger(claims.exp) || claims.exp <= Date.now()/1000 || typeof claims.email !== "string" || typeof claims.sub !== "string") return null;
+    return { email: claims.email, googleSub: claims.sub };
+  } catch { return null; }
+}
+
+/**
+ * Only verified Google identities may resolve accounts. A previously manual
+ * account can be linked once to its verified email. Never trust client plan,
+ * user id or mutable signed session plan claims. Preserve lifetime grants.
+ */
+async function resolveUser(env: Env, email: unknown, googleSub: unknown, register = false): Promise<Creator | null> {
+  if (typeof email !== "string" || typeof googleSub !== "string") return null;
+  const cleanEmail = email.trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(cleanEmail) || cleanEmail.length > 160 || !/^[A-Za-z0-9_-]{1,128}$/.test(googleSub)) return null;
+  type Row = { id: number; email: string; plan: string; plan_expires_at: string | null; google_sub: string; status: string };
+  const lookup = () => env.DB.prepare("SELECT id,email,plan,plan_expires_at,google_sub,status FROM users WHERE email=? AND google_sub=?").bind(cleanEmail,googleSub).first<Row>();
+  let row = await lookup();
+  if (!row && register) {
+    await env.DB.prepare("INSERT OR IGNORE INTO users (email, google_sub, plan) VALUES (?, ?, 'free')").bind(cleanEmail, googleSub).run();
+    await env.DB.prepare("UPDATE users SET google_sub=? WHERE email=? AND google_sub IS NULL AND status='active' AND NOT EXISTS(SELECT 1 FROM users WHERE google_sub=?)")
+      .bind(googleSub, cleanEmail, googleSub).run();
+    row = await lookup();
+  }
+  if (!row || row.status !== "active") return null;
+  return { id: row.id, email: row.email, googleSub, plan: resolveEffectivePlan(row.plan, row.plan_expires_at), planExpiresAt: row.plan_expires_at };
+}
+function paidRequired() { return Response.json({ ok: false, error: "plan_required" }, { status: 403 }); }
+async function handleInternalAccount(body: string, env: Env): Promise<Response> {
+  let p: {email?: string; googleSub?: string};
+  try { p = JSON.parse(body); } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
+  if (!p || typeof p !== "object") return Response.json({ error: "invalid_json" }, { status: 400 });
+  const user = await resolveUser(env, p.email, p.googleSub, true);
+  if (!user) return Response.json({ ok: false, error: "account_not_verified" }, { status: 403 });
+  return Response.json({ ok: true, user: { email: user.email, sub: user.googleSub, plan: user.plan, plan_expires_at: user.planExpiresAt } });
+}
+
+/** Legacy uploads have no trustworthy owner ledger. Only preserve an old
+ * reference on its original owned page; new files must have quota metadata.
+ */
+function oldReferences(json: string | undefined, env: Env): Set<string> {
+  try { const doc = JSON.parse(json || "null"); return validatePageDoc(doc) ? new Set(collectPageAssetIds(doc, [env.PUBLIC_ORIGIN])) : new Set(); }
+  catch { return new Set(); }
+}
 async function handleInternalPublish(slug: string, body: string, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (RESERVED.has(slug)) return Response.json({ error: "reserved_slug" }, { status: 400 });
-  let payload: { userId?: number; email?: string; googleSub?: string; plan?: string; doc?: unknown };
-  try {
-    payload = JSON.parse(body) as typeof payload;
-  } catch {
-    return Response.json({ error: "invalid_json" }, { status: 400 });
-  }
-  if (!validatePageDoc(payload.doc)) return Response.json({ error: "invalid_page_doc" }, { status: 422 });
-
-  const user = payload.email ? await resolveUser(env, payload.email, payload.googleSub) : null;
-  const resolvedUserId = user?.id ?? payload.userId;
-  if (!resolvedUserId) return Response.json({ error: "missing_user" }, { status: 401 });
-
-  const plan: PlanId = user?.plan ?? normalizePlan(payload.plan);
+  let payload: { email?: string; googleSub?: string; doc?: unknown };
+  try { payload = JSON.parse(body); } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
+  if (!payload || !validatePageDoc(payload.doc)) return Response.json({ error: "invalid_page_doc" }, { status: 422 });
+  const user = await resolveUser(env, payload.email, payload.googleSub, true);
+  if (!user) return Response.json({ error: "missing_user" }, { status: 401 });
+  if (!PLAN_ENTITLEMENTS[user.plan].canPublish) return paidRequired();
+  const plan = user.plan;
   const planCheck = enforcePlanOnDoc(payload.doc, plan);
   if (!planCheck.ok) return Response.json({ error: "plan_limit_exceeded", reasons: planCheck.reasons }, { status: 403 });
-
+  const old = await env.DB.prepare("SELECT user_id, doc FROM pages WHERE slug=?").bind(slug).first<{user_id:number;doc:string}>();
+  if (old && old.user_id !== user.id) return Response.json({ error: "slug_unavailable" }, { status: 409 });
+  const oldAssets = oldReferences(old?.doc,env);
+  const refs = collectPageAssetRefs(payload.doc, [env.PUBLIC_ORIGIN]);
+  const managed: string[] = [];
+  if (refs.length) {
+    const keys = [...new Set(refs.map(ref=>ref.id))];
+    const rows = await env.DB.prepare("SELECT r2_key,user_id,state,content_type,bound_slug,bound_niche,stream_kind FROM creator_media WHERE r2_key IN (SELECT value FROM json_each(?))")
+      .bind(JSON.stringify(keys)).all<{r2_key:string;user_id:number;state:string;content_type:string;bound_slug:string|null;bound_niche:string|null;stream_kind:string|null}>();
+    const owned = new Map(rows.results.map(row=>[row.r2_key,row]));
+    for (const ref of refs) {
+      const row = owned.get(ref.id);
+      if (row && row.user_id === user.id && row.state === "ready") {
+        const kind = row.content_type === "application/pdf" ? "pdf" : row.content_type.split("/")[0];
+        if (kind !== ref.kind || (ref.pngOnly && row.content_type !== "image/png") ||
+            (row.bound_slug && (row.bound_slug !== slug || row.bound_niche !== payload.doc.niche)))
+          return Response.json({error:"media_scope_or_type_mismatch"},{status:403});
+        managed.push(ref.id);
+      } else if (row || ref.kind !== "image" || ref.pngOnly || !oldAssets.has(ref.id) || !LEGACY_MEDIA_KEY.test(ref.id) || !ref.id.startsWith(slug + "/"))
+        return Response.json({ error: "invalid_media_owner_or_state" }, { status: 403 });
+    }
+  }
+  const uniqueManaged = [...new Set(managed)];
   const doc = payload.doc;
+  const nonce = crypto.randomUUID();
   const isIndexable = doc.seo?.indexable ? 1 : 0;
-  await env.DB.prepare(
-    `INSERT INTO pages (user_id, slug, niche, doc, status, is_indexable, updated_at)
-     VALUES (?, ?, ?, ?, 'published', ?, datetime('now'))
-     ON CONFLICT(slug) DO UPDATE SET
-       niche = excluded.niche, doc = excluded.doc, status = 'published',
-       is_indexable = excluded.is_indexable, updated_at = datetime('now')
-     WHERE pages.user_id = excluded.user_id`
-  )
-    .bind(resolvedUserId, slug, doc.niche, JSON.stringify(doc), isIndexable)
-    .run();
-
+  const mediaWhere = uniqueManaged.length
+    ? `AND (SELECT COUNT(*) FROM creator_media WHERE user_id=? AND state='ready' AND r2_key IN (SELECT value FROM json_each(?)) AND (bound_slug IS NULL OR (bound_slug=? AND bound_niche=?)))=?`
+    : "";
+  // The limit check, ownership check, current subscription check and write are
+  // one SQL statement. Concurrent distinct slugs cannot both take the last slot.
+  const publish = env.DB.prepare(
+    `INSERT INTO pages (user_id,slug,niche,doc,status,is_indexable,updated_at,publish_nonce)
+     SELECT ?,?,?,?,'published',?,datetime('now'),?
+     WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND google_sub=? AND status='active' AND plan=? AND ${ACTIVE_SUBSCRIPTION})
+     AND (EXISTS(SELECT 1 FROM pages WHERE user_id=? AND slug=? AND status!='deleted')
+       OR (SELECT COUNT(*) FROM pages WHERE user_id=? AND status!='deleted') < ?)
+     ${mediaWhere}
+     ON CONFLICT(slug) DO UPDATE SET niche=excluded.niche,doc=excluded.doc,status='published',
+       is_indexable=excluded.is_indexable,updated_at=datetime('now'),publish_nonce=excluded.publish_nonce
+       WHERE pages.user_id=excluded.user_id`)
+    .bind(user.id,slug,doc.niche,JSON.stringify(doc),isIndexable,nonce,user.id,user.googleSub,plan,
+      user.id,slug,user.id,PLAN_ENTITLEMENTS[plan].maxStagesPerAccount,
+      ...(uniqueManaged.length ? [user.id,JSON.stringify(uniqueManaged),slug,doc.niche,uniqueManaged.length] : []));
+  const claimed = "EXISTS(SELECT 1 FROM pages WHERE slug=? AND user_id=? AND publish_nonce=?)";
+  const clear = env.DB.prepare(`DELETE FROM page_media_refs WHERE page_slug=? AND ${claimed}`).bind(slug,slug,user.id,nonce);
+  const inserts = uniqueManaged.length ? [env.DB.prepare(`INSERT INTO page_media_refs(page_slug,r2_key) SELECT ?,value FROM json_each(?) WHERE ${claimed}`).bind(slug,JSON.stringify(uniqueManaged),slug,user.id,nonce)] : [];
+  const result = await env.DB.batch([publish,clear,...inserts]);
+  if (!result[0]?.meta.changes) return Response.json({ error: "stage_limit_or_plan_changed" }, { status: 409 });
   ctx.waitUntil(caches.default.delete(new Request(`${env.PUBLIC_ORIGIN}/${slug}`)));
   return Response.json({ ok: true, slug, plan, url: `${env.PUBLIC_ORIGIN}/${slug}`, subdomain: `https://${slug}.${new URL(env.PUBLIC_ORIGIN).hostname}` });
 }
 
-async function handleInternalMediaUpload(body: string, env: Env): Promise<Response> {
-  let payload: { slug?: string; kind?: string; dataUrl?: string };
-  try {
-    payload = JSON.parse(body) as typeof payload;
-  } catch {
-    return Response.json({ error: "invalid_json" }, { status: 400 });
+function matchesImage(bytes: Uint8Array, type: string): boolean {
+  if (type === "image/png") return bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((n,i)=>bytes[i]===n);
+  if (type === "image/jpeg") return bytes.length >= 4 && bytes[0]===255 && bytes[1]===216 && bytes[2]===255;
+  if (type === "image/webp") return bytes.length>=12 && new TextDecoder().decode(bytes.slice(0,4))==="RIFF" && new TextDecoder().decode(bytes.slice(8,12))==="WEBP";
+  return false;
+}
+
+async function hasUntrackedLegacyMedia(env: Env, userId: number): Promise<boolean> {
+  const pages = await env.DB.prepare("SELECT doc FROM pages WHERE user_id=? AND status!='deleted'").bind(userId).all<{doc:string}>();
+  const refs = [];
+  for (const p of pages.results) {
+    try { const doc=JSON.parse(p.doc); if(!validatePageDoc(doc)) return true; refs.push(...collectPageAssetIds(doc,[env.PUBLIC_ORIGIN])); }
+    catch { return true; }
   }
-  const slug = (payload.slug || "stage").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "stage";
-  const kind = payload.kind === "cover" || payload.kind === "tile" ? payload.kind : "avatar";
-  const match = (payload.dataUrl || "").match(/^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/);
+  const existing=[...new Set(refs)];
+  if (!existing.length) return false;
+  // Fail closed rather than undercount storage or assign unknown R2 objects to
+  // users. Legacy pages aren't modified; an audited inventory can backfill.
+  if (existing.length > 300) return true;
+  for (let i=0;i<existing.length;i+=50) {
+    const batch = existing.slice(i,i+50);
+    const count = await env.DB.prepare(`SELECT COUNT(*) AS n FROM creator_media WHERE user_id=? AND r2_key IN (${batch.map(()=>"?").join(",")})`).bind(userId,...batch).first<{n:number}>();
+    if (count?.n !== batch.length) return true;
+  }
+  return false;
+}
+
+async function handleInternalMediaUpload(body: string, env: Env): Promise<Response> {
+  let payload: { email?: string; googleSub?: string; slug?: string; kind?: string; dataUrl?: string };
+  try { payload = JSON.parse(body); } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
+  if (!payload || typeof payload.slug !== "string" || typeof payload.kind !== "string" || typeof payload.dataUrl !== "string" || !SLUG.test(payload.slug) || RESERVED.has(payload.slug) || !MEDIA_KINDS.has(payload.kind)) return Response.json({ error: "invalid_media_request" }, { status: 400 });
+  const user = await resolveUser(env, payload.email, payload.googleSub, true);
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  if (!PLAN_ENTITLEMENTS[user.plan].canPublish) return paidRequired();
+  if (await hasUntrackedLegacyMedia(env,user.id)) return Response.json({ error: "legacy_media_requires_review" }, { status: 409 });
+  const slug = payload.slug, kind = payload.kind;
+  const existing = await env.DB.prepare("SELECT user_id FROM pages WHERE slug=?").bind(slug).first<{user_id:number}>();
+  if (existing && existing.user_id !== user.id) return Response.json({ error: "slug_unavailable" }, { status: 409 });
+  const match = payload.dataUrl.match(/^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/);
   if (!match) return Response.json({ error: "invalid_image_data" }, { status: 400 });
-
+  if (match[2]!.length > 1_600_004) return Response.json({ error: "file_too_large" }, { status: 413 });
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(match[2]!), c=>c.charCodeAt(0)); } catch { return Response.json({ error: "invalid_image_data" }, { status: 400 }); }
+  if (!bytes.length || bytes.length > 1_200_000) return Response.json({ error: "file_too_large" }, { status: 413 });
   const contentType = match[1]!;
-  const binStr = atob(match[2]!);
-  if (binStr.length > 1_200_000) return Response.json({ error: "file_too_large" }, { status: 413 });
-  const bytes = new Uint8Array(binStr.length);
-  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-
+  if (!matchesImage(bytes,contentType)) return Response.json({ error: "invalid_image_data" }, { status: 415 });
   const ext = contentType === "image/png" ? "png" : contentType === "image/jpeg" ? "jpg" : "webp";
-  const key = `${slug}/${kind}-${Date.now()}.${ext}`;
-  await env.ASSETS.put(key, bytes, { httpMetadata: { contentType, cacheControl: "public, max-age=31536000, immutable" } });
+  const key = `${slug}/${kind}-${crypto.randomUUID().replaceAll("-","").slice(0,24)}.${ext}`;
+  const limits = PLAN_ENTITLEMENTS[user.plan];
+  // Reserve bytes before writing R2. Pending reservations count until explicitly
+  // released; two concurrent uploads cannot both exceed a shared account cap.
+  const reserved = await env.DB.prepare(`INSERT INTO creator_media(r2_key,user_id,bytes,kind,content_type,state)
+    SELECT ?,?,?,?,?,'reserved' WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND google_sub=? AND status='active' AND plan=? AND ${ACTIVE_SUBSCRIPTION})
+      AND COALESCE((SELECT SUM(bytes) FROM creator_media WHERE user_id=? AND COALESCE(bound_niche,'') NOT IN ('dj','apartment')),0)+? <= ?
+      AND COALESCE((SELECT SUM(bytes) FROM creator_media WHERE user_id=?),0)+? <= ?
+      AND COALESCE((SELECT SUM(bytes) FROM creator_media),0)+? <= ?
+      AND (SELECT COUNT(*) FROM creator_media WHERE user_id=?) < ?
+      AND NOT EXISTS(SELECT 1 FROM pages WHERE slug=? AND user_id!=?)`)
+    .bind(key,user.id,bytes.length,kind,contentType,user.id,user.googleSub,user.plan,user.id,bytes.length,limits.mediaBytes,user.id,bytes.length,getMediaByteLimit(user.plan,"dj"),bytes.length,globalBudget(env.MEDIA_GLOBAL_BYTES) ?? Number.MAX_SAFE_INTEGER,user.id,limits.maxPhotos*limits.maxStagesPerAccount*2,slug,user.id).run();
+  if (!reserved.meta.changes) return Response.json({ error: "media_quota_or_plan_changed" }, { status: 409 });
+  try {
+    await env.ASSETS.put(key, bytes, { httpMetadata: { contentType, cacheControl: "public, max-age=300, immutable" } });
+    const done = await env.DB.prepare("UPDATE creator_media SET state='ready' WHERE r2_key=? AND state='reserved'").bind(key).run();
+    if (!done.meta.changes) throw new Error("media_reservation_missing");
+  } catch {
+    // A successful D1 transition may have committed despite a lost response.
+    // Never delete a ready object; it may already have a published reference.
+    try {
+      const current = await env.DB.prepare("SELECT state FROM creator_media WHERE r2_key=?").bind(key).first<{state:string}>();
+      if (current?.state === "ready") return Response.json({ok:true,key,url:`${env.PUBLIC_ORIGIN}/media/${key}`,bytes:bytes.length});
+      const cleanup = await env.DB.prepare("UPDATE creator_media SET state='deleting' WHERE r2_key=? AND state='reserved'").bind(key).run();
+      if (cleanup.meta.changes) { await env.ASSETS.delete(key); await env.DB.prepare("DELETE FROM creator_media WHERE r2_key=? AND state='deleting'").bind(key).run(); }
+    } catch { /* preserve reservation when uncertain */ }
+    return Response.json({ error: "media_upload_failed" }, { status: 502 });
+  }
   return Response.json({ ok: true, key, url: `${env.PUBLIC_ORIGIN}/media/${key}`, bytes: bytes.length });
 }
 
-async function handleMediaGet(key: string, env: Env): Promise<Response> {
-  if (!/^[a-z0-9-]{1,24}\/[a-z0-9-]{1,40}\.(webp|png|jpg)$/.test(key)) {
-    return new Response("Not found", { status: 404 });
+async function handleInternalMediaRemove(body: string, env: Env): Promise<Response> {
+  let p: {email?:string;googleSub?:string;key?:string};
+  try { p = JSON.parse(body); } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
+  if (!p || typeof p.key !== "string" || !(MEDIA_KEY.test(p.key) || STREAM_KEY.test(p.key))) return Response.json({error:"invalid_media_key"},{status:400});
+  const user = await resolveUser(env,p.email,p.googleSub);
+  if (!user) return Response.json({error:"unauthorized"},{status:401});
+  // Removal is a user-controlled cleanup, also allowed for expired owners;
+  // it cannot touch a file still referenced by a page, or an in-flight write.
+  const claimed = await env.DB.prepare(`UPDATE creator_media SET state='deleting' WHERE r2_key=? AND user_id=?
+     AND (state IN ('ready','deleting') OR (state='reserved' AND julianday(created_at)<julianday('now','-1 day')))
+     AND NOT EXISTS(SELECT 1 FROM page_media_refs WHERE r2_key=?)`).bind(p.key,user.id,p.key).run();
+  if (!claimed.meta.changes) return Response.json({error:"media_in_use_or_not_found"},{status:409});
+  try {
+    await env.ASSETS.delete(p.key);
+    await env.DB.prepare("DELETE FROM creator_media WHERE r2_key=? AND user_id=? AND state='deleting'").bind(p.key,user.id).run();
+  } catch { return Response.json({error:"media_remove_failed"},{status:502}); }
+  return Response.json({ok:true});
+}
+
+async function handleStreamUpload(req:Request,url:URL,env:Env):Promise<Response> {
+  const cap=globalBudget(env.MEDIA_GLOBAL_BYTES);
+  if(env.MEDIA_STREAM_ENABLED!=="true" || cap===null) return Response.json({error:"media_stream_disabled"},{status:503});
+  const identity=await sessionIdentity(req,env);
+  const user=identity?await resolveUser(env,identity.email,identity.googleSub):null;
+  if(!user) return Response.json({error:"login_required"},{status:401});
+  if(!PLAN_ENTITLEMENTS[user.plan].canPublish) return paidRequired();
+  const slug=url.searchParams.get("slug")||"", niche=url.searchParams.get("niche")||"",kind=url.searchParams.get("kind")||"";
+  if(!SLUG.test(slug)||RESERVED.has(slug)||!validNiche(niche)) return Response.json({error:"invalid_media_scope"},{status:400});
+  const type=req.headers.get("content-type")||"",fmt=streamFormat(type,kind);
+  if(!fmt || (fmt.category!=="image"&&!extendedNiche(niche))) return Response.json({error:"unsupported_media_type"},{status:415});
+  const declared=req.headers.get("content-length");
+  if(!declared||!/^\d+$/.test(declared)||!req.body) return Response.json({error:"content_length_required"},{status:411});
+  const length=Number(declared), maxFile=fmt.category==="image"?STREAM_IMAGE_MAX_BYTES:STREAM_MAX_BYTES;
+  if(!Number.isSafeInteger(length)||length<1||length>maxFile||length>getMediaByteLimit(user.plan,niche as Niche)) return Response.json({error:"file_too_large"},{status:413});
+  if(await hasUntrackedLegacyMedia(env,user.id)) return Response.json({error:"legacy_media_requires_review"},{status:409});
+  const key=`${slug}/${kind}-${crypto.randomUUID().replaceAll("-","").slice(0,24)}.${fmt.ext}`;
+  const limits=PLAN_ENTITLEMENTS[user.plan];
+  // Count reservations, ready and deleting against budget until physical delete.
+  // Legacy rows have NULL niche and count against ordinary budget.
+  const ordinary=extendedNiche(niche)?0:length;
+  const maximum=getMediaByteLimit(user.plan,"dj");
+  const result=await env.DB.prepare(`INSERT INTO creator_media(r2_key,user_id,bytes,kind,content_type,state,bound_slug,bound_niche,stream_kind)
+    SELECT ?,?,?,?,?,'reserved',?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND google_sub=? AND status='active' AND plan=? AND ${ACTIVE_SUBSCRIPTION})
+    AND NOT EXISTS(SELECT 1 FROM pages WHERE slug=? AND (user_id!=? OR (status!='deleted' AND niche!=?)))
+    AND (EXISTS(SELECT 1 FROM pages WHERE user_id=? AND slug=? AND status!='deleted') OR
+      (SELECT COUNT(*) FROM pages WHERE user_id=? AND status!='deleted') < ?)
+    AND COALESCE((SELECT SUM(bytes) FROM creator_media WHERE user_id=? AND COALESCE(bound_niche,'') NOT IN ('dj','apartment')),0)+? <= ?
+    AND COALESCE((SELECT SUM(bytes) FROM creator_media WHERE user_id=?),0)+? <= ?
+    AND COALESCE((SELECT SUM(bytes) FROM creator_media),0)+? <= ?
+    AND (SELECT COUNT(*) FROM creator_media WHERE user_id=?) < ?`)
+    .bind(key,user.id,length,MEDIA_KINDS.has(kind)?kind:"tile",type,slug,niche,kind,
+      user.id,user.googleSub,user.plan,slug,user.id,niche,user.id,slug,user.id,limits.maxStagesPerAccount,
+      user.id,ordinary,limits.mediaBytes,user.id,length,maximum,length,cap,user.id,limits.maxPhotos*limits.maxStagesPerAccount*3).run();
+  if(!result.meta.changes) return Response.json({error:"media_quota_or_plan_changed"},{status:409});
+  try {
+    const body=await checkedBody(req.body,length,type);
+    const fixed=new FixedLengthStream(length);
+    const abort = new AbortController();
+    const pumped=body.pipeTo(fixed.writable,{signal:abort.signal});
+    // R2 requires known-length streams; never allocate full 100MB request in memory.
+    // Wait for both sides to settle before deletion, so a late R2 completion
+    // cannot revive an object after its quota reservation has been released.
+    const stored=env.ASSETS.put(key,fixed.readable,{httpMetadata:{contentType:type}})
+      .catch(err=>{abort.abort();throw err;});
+    const outcomes=await Promise.allSettled([stored,pumped]);
+    if(outcomes.some(o=>o.status==="rejected")) throw new Error("stream_write_failed");
+    const done=await env.DB.prepare("UPDATE creator_media SET state='ready' WHERE r2_key=? AND state='reserved'").bind(key).run();
+    if(!done.meta.changes) throw new Error("media_reservation_missing");
+  } catch(err) {
+    try {
+      const row=await env.DB.prepare("SELECT state FROM creator_media WHERE r2_key=?").bind(key).first<{state:string}>();
+      if(row?.state==="ready") return Response.json({ok:true,key,bytes:length,url:`${env.PUBLIC_ORIGIN}/media/${key}`,contentType:type});
+      const claimed=await env.DB.prepare("UPDATE creator_media SET state='deleting' WHERE r2_key=? AND state='reserved'").bind(key).run();
+      if(claimed.meta.changes) {await env.ASSETS.delete(key);await env.DB.prepare("DELETE FROM creator_media WHERE r2_key=? AND state='deleting'").bind(key).run();}
+    } catch { /* reservation stays as a conservative quota charge */ }
+    return Response.json({error:err instanceof Error && err.message==="invalid_media_magic"?"invalid_media_type":"media_upload_failed"},{status:err instanceof Error && err.message==="invalid_media_magic"?415:502});
   }
-  const obj = await env.ASSETS.get(key);
+  return Response.json({ok:true,key,bytes:length,url:`${env.PUBLIC_ORIGIN}/media/${key}`,contentType:type});
+}
+
+async function handleMediaGet(key: string, req: Request, env: Env): Promise<Response> {
+  if (!LEGACY_MEDIA_KEY.test(key) && !STREAM_KEY.test(key)) return new Response("Not found", { status: 404 });
+  const managed = await env.DB.prepare("SELECT state,content_type,bytes,stream_kind FROM creator_media WHERE r2_key=?").bind(key).first<{state:string;content_type:string;bytes:number;stream_kind:string|null}>();
+  if (managed) {
+    if (managed.state !== "ready") return new Response("Not found",{status:404});
+    const reference = await env.DB.prepare("SELECT 1 AS present FROM page_media_refs r JOIN pages p ON p.slug=r.page_slug WHERE r.r2_key=? AND p.status='published' LIMIT 1").bind(key).first();
+    if (!reference) return new Response("Not found",{status:404});
+  } else if (STREAM_KEY.test(key) || (MEDIA_KEY.test(key) && /-[a-f0-9]{24}\./.test(key))) {
+    return new Response("Not found",{status:404});
+  }
+  const rangeHeader=req.headers.get("range");
+  const head = managed ? {size:managed.bytes} : (rangeHeader || req.method==="HEAD") ? await env.ASSETS.head(key) : null;
+  const range = head ? parseRange(rangeHeader,head.size):null;
+  if(range===false) return new Response(null,{status:416,headers:{"content-range":`bytes */${head!.size}`,"accept-ranges":"bytes"}});
+  const obj = req.method==="HEAD"?await env.ASSETS.head(key):await env.ASSETS.get(key,range?{range}:undefined);
   if (!obj) return new Response("Not found", { status: 404 });
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
-  headers.set("cache-control", "public, max-age=31536000, immutable");
+  if(managed) headers.set("content-type",managed.content_type);
+  headers.set("cache-control", managed ? "public, max-age=60" : "public, max-age=31536000, immutable");
   headers.set("x-content-type-options", "nosniff");
-  return new Response(obj.body, { headers });
+  headers.set("content-security-policy","default-src 'none'; sandbox");
+  headers.set("accept-ranges","bytes");
+  if(managed?.content_type==="application/pdf") headers.set("content-disposition",'attachment; filename="document.pdf"');
+  if(range && head) {
+    headers.set("content-range",`bytes ${range.offset}-${range.offset+range.length-1}/${head.size}`);
+    headers.set("content-length",String(range.length));
+  } else if(head) headers.set("content-length",String(head.size));
+  return new Response(req.method!=="HEAD"?(obj as R2ObjectBody).body:null,{status:range?206:200,headers});
 }
 
 async function handleFanCapture(slug: string, req: Request, env: Env): Promise<Response> {
-  const page = await env.DB.prepare("SELECT id FROM pages WHERE slug = ? AND status = 'published'")
+  const page = await env.DB.prepare("SELECT p.id FROM pages p JOIN users u ON u.id=p.user_id WHERE p.slug=? AND p.status='published' AND u.status='active' AND u.plan IN ('xrv','xlv') AND (u.plan_expires_at IS NULL OR u.plan_expires_at='' OR julianday(u.plan_expires_at)>julianday('now'))")
     .bind(slug)
     .first<{ id: number }>();
   if (!page) return Response.json({ ok: false, error: "page_not_found" }, { status: 404 });
@@ -303,8 +568,8 @@ async function handleFanCapture(slug: string, req: Request, env: Env): Promise<R
   return Response.json({ ok: true });
 }
 
-async function handleInternalDashboard(email: string, env: Env): Promise<Response> {
-  const user = await resolveUser(env, email);
+async function handleInternalDashboard(email: string, googleSub: string, env: Env): Promise<Response> {
+  const user = await resolveUser(env, email, googleSub, true);
   if (!user) return Response.json({ ok: false, error: "missing_user" }, { status: 401 });
 
   const { results: pages } = await env.DB.prepare(
@@ -323,11 +588,11 @@ async function handleInternalDashboard(email: string, env: Env): Promise<Respons
     .bind(user.id)
     .all();
 
-  return Response.json({ ok: true, plan: user.plan, pages, domains });
+  return Response.json({ ok: true, plan: user.plan, plan_expires_at: user.planExpiresAt, pages, domains });
 }
 
-async function handleInternalFans(slug: string, email: string, env: Env): Promise<Response> {
-  const user = await resolveUser(env, email);
+async function handleInternalFans(slug: string, email: string, googleSub: string, env: Env): Promise<Response> {
+  const user = await resolveUser(env, email, googleSub);
   if (!user) return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
   const page = await env.DB.prepare("SELECT id FROM pages WHERE slug = ? AND user_id = ?").bind(slug, user.id).first<{ id: number }>();
   if (!page) return Response.json({ ok: false, error: "not_found" }, { status: 404 });
@@ -335,27 +600,33 @@ async function handleInternalFans(slug: string, email: string, env: Env): Promis
   return Response.json({ ok: true, fans: results });
 }
 
-async function handleInternalDelete(slug: string, email: string, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const user = await resolveUser(env, email);
+async function handleInternalDelete(slug: string, email: string, googleSub: string, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const user = await resolveUser(env, email, googleSub);
   if (!user) return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
-  await env.DB.prepare("UPDATE pages SET status = 'deleted', updated_at = datetime('now') WHERE slug = ? AND user_id = ?").bind(slug, user.id).run();
+  const nonce = crypto.randomUUID();
+  const result = await env.DB.batch([
+    env.DB.prepare("UPDATE pages SET status='deleted',updated_at=datetime('now'),publish_nonce=? WHERE slug=? AND user_id=? AND status!='deleted'").bind(nonce,slug,user.id),
+    env.DB.prepare("DELETE FROM page_media_refs WHERE page_slug=? AND EXISTS(SELECT 1 FROM pages WHERE slug=? AND user_id=? AND publish_nonce=?)").bind(slug,slug,user.id,nonce)
+  ]);
+  if (!result[0]?.meta.changes) return Response.json({error:"page_not_found"},{status:404});
   ctx.waitUntil(caches.default.delete(new Request(`${env.PUBLIC_ORIGIN}/${slug}`)));
   return Response.json({ ok: true, slug });
 }
 
 async function handleInternalDomainVerify(body: string, env: Env): Promise<Response> {
-  let payload: { email?: string; slug?: string; hostname?: string };
+  let payload: { email?: string; googleSub?: string; slug?: string; hostname?: string };
   try {
     payload = JSON.parse(body) as typeof payload;
   } catch {
     return Response.json({ error: "invalid_json" }, { status: 400 });
   }
-  const user = payload.email ? await resolveUser(env, payload.email) : null;
+  const user = payload ? await resolveUser(env, payload.email, payload.googleSub, true) : null;
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
   if (user.plan === "free") return Response.json({ error: "plan_required" }, { status: 403 });
 
-  const hostname = (payload.hostname || "").trim().toLowerCase();
-  if (!HOST_RE.test(hostname) || hostname.endsWith("swink.my.id")) {
+  if (typeof payload.hostname !== "string" || typeof payload.slug !== "string" || !SLUG.test(payload.slug)) return Response.json({error:"invalid_hostname"},{status:422});
+  const hostname = payload.hostname.trim().toLowerCase();
+  if (!HOST_RE.test(hostname) || [new URL(env.PUBLIC_ORIGIN).hostname,new URL(env.PRO_ORIGIN || "https://swink-xrvlv.my.id").hostname,new URL(env.AI_ORIGIN || "https://swink-ai.my.id").hostname].some(host=>hostname===host||hostname.endsWith("."+host))) {
     return Response.json({ error: "invalid_hostname" }, { status: 422 });
   }
   const page = await env.DB.prepare("SELECT id FROM pages WHERE slug = ? AND user_id = ? AND status = 'published'")
@@ -378,45 +649,21 @@ async function handleInternalDomainVerify(body: string, env: Env): Promise<Respo
   }
 
   const status = matched ? "active" : "pending_dns";
-  await env.DB.prepare(
-    `INSERT INTO custom_domains (hostname, page_id, cname_target, status, verified_at)
-     VALUES (?, ?, 'cname.swink.my.id', ?, CASE WHEN ? = 'active' THEN datetime('now') ELSE NULL END)
-     ON CONFLICT(hostname) DO UPDATE SET page_id = excluded.page_id, status = excluded.status, verified_at = excluded.verified_at`
-  )
-    .bind(hostname, page.id, status, status)
-    .run();
+  const linked = await env.DB.prepare(
+    `INSERT INTO custom_domains(hostname,page_id,cname_target,status,verified_at)
+     SELECT ?,?,'cname.swink.my.id',?,CASE WHEN ?='active' THEN datetime('now') ELSE NULL END
+     WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND status='active' AND plan=? AND ${ACTIVE_SUBSCRIPTION})
+     AND EXISTS(SELECT 1 FROM pages WHERE id=? AND user_id=? AND status='published')
+     ON CONFLICT(hostname) DO UPDATE SET page_id=excluded.page_id,status=excluded.status,verified_at=excluded.verified_at
+     WHERE EXISTS(SELECT 1 FROM pages WHERE pages.id=custom_domains.page_id AND user_id=?)`)
+    .bind(hostname,page.id,status,status,user.id,user.plan,page.id,user.id,user.id).run();
+  if (!linked.meta.changes) return Response.json({error:"domain_unavailable_or_plan_changed"},{status:409});
 
   return Response.json({ ok: true, hostname, status, cnameTarget: "cname.swink.my.id", observedCnames: observed });
 }
 
-async function handleInternalBillingUpgrade(body: string, env: Env): Promise<Response> {
-  let payload: { email?: string; plan?: string; mode?: string; ref?: string };
-  try {
-    payload = JSON.parse(body) as typeof payload;
-  } catch {
-    return Response.json({ error: "invalid_json" }, { status: 400 });
-  }
-  const user = payload.email ? await resolveUser(env, payload.email) : null;
-  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const nextPlan: PlanId = normalizePlan(payload.plan);
-  const mode = payload.mode === "live" ? "live" : "sandbox";
-  // Paid plans get a 30-day window; free (downgrade/cancel) clears the expiry.
-  const expiresAt =
-    nextPlan === "free"
-      ? null
-      : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-
-  await env.DB.prepare("UPDATE users SET plan = ?, plan_expires_at = ? WHERE id = ?")
-    .bind(nextPlan, expiresAt, user.id)
-    .run();
-  await env.DB.prepare("INSERT INTO plan_events (user_id, from_plan, to_plan, source, note) VALUES (?, ?, ?, ?, ?)")
-    .bind(user.id, user.plan, nextPlan, mode, payload.ref || `upgrade-${mode}`)
-    .run();
-  return Response.json({ ok: true, plan: nextPlan, mode });
-}
-
 async function handleTrackClick(slug: string, blockId: string, env: Env): Promise<Response> {
-  const row = await env.DB.prepare("SELECT id FROM pages WHERE slug = ? AND status = 'published'")
+  const row = await env.DB.prepare("SELECT p.id FROM pages p JOIN users u ON u.id=p.user_id WHERE p.slug=? AND p.status='published' AND u.status='active' AND u.plan IN ('xrv','xlv') AND (u.plan_expires_at IS NULL OR u.plan_expires_at='' OR julianday(u.plan_expires_at)>julianday('now'))")
     .bind(slug)
     .first<{ id: number }>();
   if (!row) return Response.json({ ok: false }, { status: 404 });
@@ -430,12 +677,12 @@ async function handleTrackClick(slug: string, blockId: string, env: Env): Promis
   return Response.json({ ok: true });
 }
 
-async function handlePageStats(slug: string, env: Env): Promise<Response> {
+async function handlePageStats(slug: string, env: Env, user: Creator): Promise<Response> {
   const page = await env.DB.prepare(
-    "SELECT p.id, u.plan FROM pages p JOIN users u ON u.id = p.user_id WHERE p.slug = ?"
+    "SELECT id FROM pages WHERE slug=? AND user_id=? AND status!='deleted'"
   )
-    .bind(slug)
-    .first<{ id: number; plan: string }>();
+    .bind(slug,user.id)
+    .first<{ id: number }>();
   if (!page) return Response.json({ ok: false, total7d: 0, byBlock: [] }, { status: 404 });
 
   const { results } = await env.DB.prepare(
@@ -445,8 +692,7 @@ async function handlePageStats(slug: string, env: Env): Promise<Response> {
     .all<{ block_id: string; clicks: number }>();
 
   const total7d = results.reduce((sum, r) => sum + Number(r.clicks || 0), 0);
-  const isPaid = page.plan !== "free";
-  return Response.json({ ok: true, slug, plan: page.plan, total7d, byBlock: isPaid ? results : [], breakdownLocked: !isPaid });
+  return Response.json({ ok: true, slug, plan: user.plan, total7d, byBlock: results, breakdownLocked: false },{headers:{"cache-control":"no-store"}});
 }
 
 function withSecurityHeaders(res: Response): Response {
@@ -461,7 +707,7 @@ function withSecurityHeaders(res: Response): Response {
 
 async function customDomainPage(host: string, req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const row = await env.DB.prepare(
-    "SELECT p.slug FROM custom_domains d JOIN pages p ON p.id = d.page_id WHERE d.hostname = ? AND d.status = 'active' AND p.status = 'published'"
+    "SELECT p.slug FROM custom_domains d JOIN pages p ON p.id=d.page_id JOIN users u ON u.id=p.user_id WHERE d.hostname = ? AND d.status = 'active' AND p.status = 'published' AND u.status='active' AND u.plan IN ('xrv','xlv') AND (u.plan_expires_at IS NULL OR u.plan_expires_at='' OR julianday(u.plan_expires_at)>julianday('now'))"
   ).bind(host).first<{ slug: string }>();
   if (!row) return new Response("Domain belum terhubung atau belum aktif", { status: 404 });
   return creatorPage(row.slug, req, env, ctx);
@@ -492,6 +738,9 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
   // An expired plan must lose its watermark-free render immediately, even if
   // the scheduled sweep has not run yet.
   const plan = resolveEffectivePlan(row.plan, row.plan_expires_at);
+  const host = new URL(req.url).hostname.toLowerCase();
+  if (host === new URL(env.PRO_ORIGIN || "https://swink-xrvlv.my.id").hostname && plan === "free")
+    return Response.redirect(`${env.PUBLIC_ORIGIN}/${slug}`,302);
 
   // Cache key includes a hash of doc+plan+indexable so a content change always
   // yields a new key: every colo re-renders instead of serving stale HTML.
@@ -505,7 +754,7 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=60, s-maxage=60",
-      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https:; form-action 'self'; frame-ancestors 'none'",
+      "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; img-src https:; media-src ${new URL(env.PUBLIC_ORIGIN).origin}; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.tiktok.com; script-src '${AUTOPLAY_SCRIPT_HASH}'; frame-ancestors 'none'`,
       ...(row.is_indexable ? {} : { "x-robots-tag": "noindex" }),
     },
   });

@@ -1,22 +1,36 @@
-# Tautin
+# Swink (initial repository name: Tautin)
 
-Platform link-in-bio dengan template khusus niche (DJ, developer, YouTube, TikTok/Instagram, gaming).
-Halaman kreator dibuat dari daftar blok (JSON), dirender cepat di edge, dan bisa dibantu AI.
+Platform link-in-bio Indonesia untuk DJ, developer, YouTube, TikTok/Instagram,
+gaming, dan apartment. Halaman kreator berupa dokumen JSON dengan blok bertipe
+yang dirender di edge.
 
-**Status:** prototipe tampilan sudah ada di `prototype/tautin-site.html`. Backend, akun, pembayaran, dan AI belum dibangun.
+## Status dan struktur
 
-## Mulai dari mana
-1. Baca `AGENTS.md` (aturan kerja untuk agent) dan `docs/ROADMAP.md` (urutan pengerjaan).
-2. Selesaikan item di `docs/DECISIONS.md` yang berstatus OPEN sebelum fase terkait.
-3. Kerjakan roadmap fase demi fase. Jangan melompat.
+- `apps/web`: situs pemasaran statis, preview dan Studio TypeScript.
+- `apps/edge`: Cloudflare Worker, D1, R2, halaman publik, cache dan cron.
+- `apps/api`: API Elixir/Bandit, Google OAuth, editor dan orchestration.
+- `packages/blocks`: skema dan renderer bersama.
+- `docs`: keputusan, arsitektur, roadmap dan [phase 1](docs/PHASE1.md).
+- `prototype`: acuan historis tampilan, bukan aplikasi produksi.
 
-## Struktur
-- `apps/edge` : Cloudflare Worker. Melayani halaman publik, sitemap, robots, cron.
-- `apps/api` : Phoenix (Elixir). Auth, editor API, upload, pembayaran, AI. Belum digenerate (lihat README di dalamnya).
-- `apps/web` : React 19 + TypeScript. Editor kreator dan situs pemasaran. Belum digenerate.
-- `packages/blocks` : skema JSON halaman dan blok (sumber kebenaran data).
-- `docs` : roadmap, arsitektur, keputusan, SEO, desain fitur AI.
-- `prototype` : prototipe HTML statis sebagai acuan visual.
+Phase 1 is a source candidate; deployment and payment readiness are separate
+release gates. See docs/PHASE1.md for current plan rules and acceptance tests.
 
-## Catatan jujur tentang isi repo ini
-Ini kerangka dan dokumentasi, bukan aplikasi yang sudah jalan. Kode di `apps/edge` ditulis tanpa dijalankan dan harus diuji dengan `wrangler dev`. Aplikasi Phoenix dan React harus dibuat dengan generator resminya di laptop.
+## Local development
+
+Read `AGENTS.md` and `docs/DECISIONS.md`. Use Node 22 and Elixir 1.17.3 / OTP
+27.1.2 to match CI/deployment.
+
+```sh
+npm ci
+npm run ci
+cd apps/api
+mix deps.get
+mix test
+```
+
+For a fork, provision your own D1 and R2 services, OAuth client, DNS, API and
+internal HMAC secret. Populate only local environment files and secret stores;
+never copy the official deployment's secrets or QR payment configuration.
+The repository currently lacks an explicit license; confirm licensing with the
+maintainer before relying on redistribution/reuse rights.

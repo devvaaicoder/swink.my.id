@@ -7,6 +7,8 @@ import { getAllPages } from "../.build/pages.js";
 import { renderPhoneMockup } from "../.build/templates.js";
 import { renderPublicPage, validatePageDoc } from "../../../packages/blocks/.build/index.js";
 
+import { buildTemplateDemos } from "./demo-fixtures.mjs";
+
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = join(webRoot, "dist");
 const cssSrc = join(webRoot, "src", "styles.css");
@@ -87,4 +89,5 @@ for (const file of readdirSync(examplesDir).filter((f) => f.endsWith(".json")).s
   exampleCount++;
 }
 
-console.log(`Built ${pages.length} marketing pages + ${exampleCount} shared-renderer creator previews into ${distDir}`);
+const demoCount=buildTemplateDemos(distDir,ORIGIN);
+console.log(`Built ${pages.length} marketing pages + ${exampleCount} shared-renderer creator previews + ${demoCount} fixed template demos into ${distDir}`);

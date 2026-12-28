@@ -116,7 +116,7 @@ defmodule SwinkApi.PlansTest do
 
   describe "enforce_on_doc/2" do
     test "accepts documents inside the section limit" do
-      assert {:ok, _} = Plans.enforce_on_doc(doc(3), :free)
+      assert {:error, _} = Plans.enforce_on_doc(doc(3), :free)
       assert {:ok, _} = Plans.enforce_on_doc(doc(7), :xrv)
       assert {:ok, _} = Plans.enforce_on_doc(doc(10), :xlv)
     end
@@ -145,24 +145,26 @@ defmodule SwinkApi.PlansTest do
     end
 
     test "an empty cover field does not count as a custom cover" do
-      assert {:ok, _} = Plans.enforce_on_doc(doc(3, %{"coverAssetId" => ""}), :free)
-      assert {:ok, _} = Plans.enforce_on_doc(doc(3, %{"coverAssetId" => nil}), :free)
+      assert {:ok, _} = Plans.enforce_on_doc(doc(3, %{"coverAssetId" => ""}), :xrv)
+      assert {:ok, _} = Plans.enforce_on_doc(doc(3, %{"coverAssetId" => nil}), :xrv)
     end
 
     test "reports every violation at once" do
       assert {:error, reasons} = Plans.enforce_on_doc(doc(4, %{"coverAssetId" => "cov_1"}), :free)
-      assert length(reasons) == 2
+      assert Enum.any?(reasons, &String.contains?(&1, "pratinjau"))
+      assert Enum.any?(reasons, &String.contains?(&1, "Maksimal foto"))
+      assert length(reasons) >= 4
     end
 
     test "an expired plan is enforced as free" do
       plan = Plans.effective_from_user(user("xlv", iso(-@hour)))
 
       assert {:error, _} = Plans.enforce_on_doc(doc(10), plan)
-      assert {:ok, _} = Plans.enforce_on_doc(doc(3), plan)
+      assert {:error, _} = Plans.enforce_on_doc(doc(3), plan)
     end
 
     test "atom-keyed documents behave like string-keyed ones" do
-      assert {:ok, _} = Plans.enforce_on_doc(atomize(doc(3)), :free)
+      assert {:ok, _} = Plans.enforce_on_doc(atomize(doc(3)), :xrv)
 
       assert {:error, _} =
                Plans.enforce_on_doc(atomize(doc(3, %{"coverAssetId" => "cov_1"})), :free)

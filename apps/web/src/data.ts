@@ -191,36 +191,36 @@ export interface QrisPaymentConfig {
 }
 
 /**
- * PLACEHOLDER QRIS. Nomor merchant, NMID, dan gambar QR resmi belum ada —
- * isi tiga field di bawah lalu set `enabled: true` untuk mengaktifkan.
+ * Safe public fork default: merchant identity and payment payload are configured
+ * outside the repository after the owner verifies the payment recipient.
  */
 export const QRIS_PAYMENT: QrisPaymentConfig = {
-  enabled: true,
-  merchantName: "TOKO TEMPE GAMBIRAN",
-  nmid: "ID1024326574349",
-  imageUrl: "/assets/qris-dana-statis.png",
-  payload: "00020101021126570011ID.DANA.WWW011893600915367930631502096793063150303UMI51440014ID.CO.QRIS.WWW0215ID10243265743490303UMI5204549953033605802ID5919TOKO TEMPE GAMBIRAN6014Kota Tangerang61051511963043D67",
-  displayLocation: "Indonesia",
-  note: "QRIS statis. Pembayaran diverifikasi manual setelah bukti transfer diunggah."
+  enabled: false,
+  merchantName: "Belum dikonfigurasi",
+  nmid: "",
+  imageUrl: "",
+  payload: "",
+  displayLocation: "",
+  note: "Pembayaran belum tersedia. Jangan lakukan transfer sampai kanal resmi dikonfirmasi."
 };
 
 export const PLANS: PlanInfo[] = [
   {
     id: "free",
     name: "swink.free",
-    badge: "Gratis · Rencana",
-    screenLabel: "3 layar",
-    tagline: "Mulai bangun panggung kreator 3 layar penuh tanpa biaya langganan.",
-    maxSections: 3,
+    badge: "Gratis · Demo",
+    screenLabel: "Demo 7/10 layar",
+    tagline: "Jelajahi demo XRV dan XLV tanpa akun dan biaya.",
+    maxSections: 0,
     price: 0,
     c1: "#22d3ee",
     c2: "#10b981",
     benefits: [
-      "3 layar penuh (Profil+Links, Body Bento permanen, Niche/Projects + Footer Basic)",
-      "3 template Basic Footer + branding swink.my.id + floating watermark",
-      "Routing gratis 2 alamat: swink.my.id/namamu & namamu.swink.my.id",
-      "Ganti foto profil (konversi WebP otomatis) + mode hemat otomatis",
-      "Statistik klik harian dasar (Rencana)"
+      "Pratinjau XRV 7 layar dan XLV 10 layar",
+      "Enam niche siap lihat dengan contoh konten",
+      "Demo tanpa unggah media dan tanpa database akun",
+      "Tidak dapat mengedit premium, ekspor JSON, atau menerbitkan",
+      "Upgrade ke XRV/XLV untuk membuat alamat publik"
     ]
   },
   {
@@ -240,6 +240,7 @@ export const PLANS: PlanInfo[] = [
       "6+1 layar penuh (3 Custom Section + 1 Layar Footer khusus, tanpa watermark)",
       "Akses Zero-Coding Setengah (2/5 elemen): Landing Hero CTA Ganda & FAQ Akordeon",
       "Kanvas Bebas Drag & Rasio 6×3 + sampul modern + background gambar/kanvas",
+      "Maksimal 25 foto per halaman, total media akun 5 MB; DJ/Apartment hingga 50 MB saat media khusus diaktifkan",
       "Semua 7 template Footer (3 Basic + 4 Pro) + rincian statistik klik per tautan",
       "Domain sendiri 1 panggung (CNAME) + jalur Pro swink-xrvlv.my.id (Rencana)"
     ]
@@ -260,7 +261,8 @@ export const PLANS: PlanInfo[] = [
       "9+1 layar penuh (6 Custom Section bebas + 1 Layar Footer penuh) untuk landing page utuh",
       "Akses Zero-Coding Penuh (5/5 elemen): Hero CTA, FAQ + eksklusif Tabel Harga, Testimoni & Form Lead/Booking",
       "Semua fitur swink.xrv + ganti Tipografi Font, 5 Gaya Pembungkus (Kosong/Solid/Glass), dan Sudut Kartu",
-      "Hingga 5 website / panggung berbeda dalam 1 akun (brand, produk, event, media kit — Rencana)",
+      "Maksimal 50 foto per halaman, total media akun 15 MB; DJ/Apartment hingga 100 MB saat media khusus diaktifkan",
+      "Hingga 5 website / panggung berbeda dalam 1 akun (brand, produk, event, media kit)",
       "Analitik klik 7 hari per blok + Custom OG Card per halaman + prioritas Pemandu AI swink-ai.my.id"
     ]
   }

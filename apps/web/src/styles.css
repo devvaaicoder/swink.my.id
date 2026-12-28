@@ -1946,3 +1946,51 @@ html.story-seen [data-story-sec] {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Public preview and paid wizard preserve the existing glass/palette. */
+#studioEditor[hidden], #studioDemo[hidden], #studioDemoBtn[hidden], #studioEnterBtn[hidden], .wizard-panel[hidden], #wizardNext[hidden], #publishBtn[hidden] { display:none !important; }
+.studio-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:12px 0; }
+.studio-steps button { background:color-mix(in srgb,var(--ink) 5%,transparent); color:var(--mut); border:1px solid var(--gb); border-radius:12px; min-height:44px; padding:8px 4px; font:inherit; font-size:12px; line-height:1.3; cursor:pointer; }
+.studio-steps button span {display:block; font-weight:800;}
+.studio-steps button[aria-current="step"] {color:var(--ink); border-color:var(--cyan); background:color-mix(in srgb,var(--cyan) 12%,transparent);}
+.studio-step-actions {display:flex; justify-content:space-between; gap:8px; margin-top:18px;}
+.demo-information h2 {font-size:clamp(24px,4vw,32px);}
+.demo-slide .m-card,.studio-links-grid .pb {background:color-mix(in srgb,var(--ti) 8%,transparent); border:1px solid color-mix(in srgb,var(--ti) 22%,transparent); color:var(--ti); box-shadow:none;}
+.demo-slide .m-grid {width:100%; display:grid; gap:8px;}
+.studio-links-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; width:100%;}
+.studio-links-grid .pb {min-width:0; margin:0; overflow-wrap:anywhere; padding:10px 5px;}
+.studio-ico {width:20px; height:20px; vertical-align:middle; flex-shrink:0;}
+.av .studio-ico {width:40px; height:40px;}
+.studio-border-row {display:flex; align-items:flex-end; flex-wrap:wrap; gap:5px;}
+.studio-border-row label {min-width:76px; flex:1}
+.studio-gallery-list {display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+.studio-gallery-list img {width:60px; height:60px; object-fit:cover; border-radius:8px;}
+.studio-gallery-list > div {display:grid; gap:4px; justify-items:center;}
+.studio-preview-photos {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; width:100%;}
+.studio-preview-photos img {width:100%; aspect-ratio:1.25; object-fit:cover; border-radius:10px;}
+.studio-video-frame {display:grid; place-items:center; width:100%; aspect-ratio:16/9; border-radius:14px; border:1px solid var(--gb); background:color-mix(in srgb,var(--ti) 10%,transparent);}
+@media (min-width:560px){.studio-steps{grid-template-columns:repeat(6,minmax(0,1fr));}}
+
+/* New opt-in template surfaces; original Swink marketing palette is untouched. */
+.template-thumb{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;min-height:60px;width:100%;border-radius:9px;padding:7px;overflow:hidden;background:var(--surface-bg,#151422);color:var(--surface-ink,#fff)}
+.template-thumb i{display:block;min-height:10px;background:currentColor;opacity:.24;border-radius:4px}.template-thumb i:first-child{grid-column:1/-1;opacity:.6}.template-thumb i:nth-child(3){opacity:.38}
+.surface-pastel{--surface-bg:#f8e1df;--surface-ink:#362539;--surface-card:#fff9f8;--surface-accent:#9c3e75}
+.surface-clay{--surface-bg:#e8e0d5;--surface-ink:#392d26;--surface-card:#fff8eb;--surface-accent:#955934}
+.surface-matte{--surface-bg:#22252d;--surface-ink:#f4eee4;--surface-card:#30343e;--surface-accent:#dfc49d}
+.surface-abstract{--surface-bg:#152345;--surface-ink:#f5fbff;--surface-card:#223b61;--surface-accent:#72d7eb}
+.surface-doodle{--surface-bg:#fff0c9;--surface-ink:#252836;--surface-card:#fff9e8;--surface-accent:#9b3d45}
+.scr[class*="surface-"]{background:var(--surface-bg);color:var(--surface-ink);--ti:var(--surface-ink);--tb:var(--surface-bg);--ta:var(--surface-accent);--tai:var(--surface-bg)}
+.scr[class*="surface-"] :is(.pb,.m-card,.soc-btn,.handle-pill){background:var(--surface-card);color:var(--surface-ink);border:1px solid color-mix(in srgb,var(--surface-ink) 20%,transparent);box-shadow:none}
+.scr.surface-clay :is(.pb,.m-card){border-radius:18px;box-shadow:4px 5px 12px #64523c30}.scr.surface-matte :is(.pb,.m-card){border-radius:5px}
+.scr.surface-abstract{background:radial-gradient(ellipse at 5% 15%,#a04d91 0,transparent 45%),radial-gradient(ellipse at 100% 55%,#248ca4 0,transparent 55%),var(--surface-bg)}
+.scr.surface-doodle :is(.pb,.m-card){border-width:2px;box-shadow:3px 3px 0 var(--surface-ink);border-radius:10px}
+.scr.template-free-portrait .slide-1,.scr.template-xrv-pastel .slide-1{align-items:center}.scr.template-free-stack .slide-1,.scr.template-xrv-matte .slide-1,.scr.template-xlv-editorial .slide-1{text-align:left;align-items:flex-start}
+.scr.template-free-grid .slide-1,.scr.template-xlv-mosaic .slide-1{display:grid;grid-template-columns:1fr 1fr;align-content:start}.scr.template-free-grid .slide-1>*,.scr.template-xlv-mosaic .slide-1>*{grid-column:1/-1}.scr.template-free-grid .slide-1 .av,.scr.template-xlv-mosaic .slide-1 .av{grid-column:1}
+.scr.template-xlv-atelier .slide-1 .cover-modern{height:42%;border-radius:0 0 25% 25%}.scr.template-xlv-gallery .slide-1 .cover-modern{height:45%;border-radius:4px}.scr.template-xlv-arcade .slide-1 .cover-modern{border-radius:36px 4px}
+.studio-disc{position:relative;display:grid;place-items:center;isolation:isolate;width:min(175px,75%);aspect-ratio:1;margin:16px auto;background:repeating-radial-gradient(circle,#242633 0 3px,#15151c 4px 7px);border-radius:50%;box-shadow:4px 10px 24px #0005;animation:swink-disc-spin 14s linear infinite}
+.studio-disc.cassette{border-radius:12px;aspect-ratio:1.5;background:linear-gradient(140deg,#767084,#201d2a);border:8px solid #e6c8ae}.studio-disc.deck{border-radius:16px;background:conic-gradient(#7e8f99,#252a31,#8096a3,#252a31,#7e8f99)}
+.studio-disc.waveform{background:repeating-conic-gradient(#b76fcb 0 5deg,#253451 6deg 16deg);border:6px solid #222b48}.studio-disc.sleeve{border-radius:12px;background:linear-gradient(140deg,#65487e,#f1aa93)}
+.disc-label{display:grid;place-items:center;width:44%;aspect-ratio:1;border-radius:50%;background:#f5e2cd;color:#262534;padding:8px}.disc-label img{width:100%;height:100%;object-fit:contain}
+@keyframes swink-disc-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.studio-disc{animation:none}}
+.niche-file-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.niche-file-row span{overflow-wrap:anywhere;min-width:0}

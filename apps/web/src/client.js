@@ -399,9 +399,28 @@
       dev: "--tb:#0d1117;--ti:#e6edf3;--ta:#3ddc97;--tai:#0d1117;--tr:6px;--tf:ui-monospace,monospace",
       yt: "--tb:#181214;--ti:#fff;--ta:#e62117;--tai:#fff;--tr:12px",
       sm: "--tb:linear-gradient(170deg,#30194f,#1c1642);--ti:#f7f3ff;--ta:#ff7aa5;--tai:#1b1540;--tr:999px",
-      gm: "--tb:linear-gradient(180deg,#14072e 0%,#3a0f66 45%,#a3195b 100%);--ti:#fff7fb;--ta:#2be6ff;--tai:#08131f;--tr:10px"
+      gm: "--tb:linear-gradient(180deg,#14072e 0%,#3a0f66 45%,#a3195b 100%);--ti:#fff7fb;--ta:#2be6ff;--tai:#08131f;--tr:10px",
+      apartment: "--tb:linear-gradient(180deg,#102e34,#0a1920);--ti:#f8fafc;--ta:#f3b63f;--tai:#102e34;--tr:13px"
     };
-    const EM = { dj: "🎧", dev: "⌨️", yt: "🎥", sm: "✨", gm: "🎮" };
+    const ICON_PATHS = {
+      dj: '<path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="12" width="5" height="8" rx="2"/><rect x="16" y="12" width="5" height="8" rx="2"/>',
+      dev: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m9 9-3 3 3 3m6-6 3 3-3 3m-2-8-2 10"/>',
+      yt: '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 8 6 4-6 4Z" fill="currentColor"/>',
+      sm: '<path d="m12 3 2.5 6.5 6.5 2.5-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/>',
+      gm: '<rect x="3" y="8" width="18" height="11" rx="4"/><path d="M7 13h4m-2-2v4m7-2h.1m2 2h.1"/>',
+      apartment: '<path d="M3 21h18M6 21V5h12v16M9 8h1m4 0h1M9 12h1m4 0h1M9 16h1m4 0h1"/>',
+      ig: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><path d="M17 7h.01"/>',
+      tt: '<path d="M14 4v11a4 4 0 1 1-4-4m4-7c0 4 2 6 6 6"/>',
+      x: '<path d="m5 4 14 16M19 4 5 20"/>',
+      sp: '<circle cx="12" cy="12" r="9"/><path d="M7 9c4-1 7-.5 10 1M8 13c3-.6 5-.2 8 1M9 16c2-.3 4 0 6 .7"/>',
+      gh: '<path d="M9 20v-3c-3 1-4-2-5-2m16 5v-3c0-2-1-3-2-3 3-.5 4-2 4-5 0-2-1-3-2-4 0-1 0-2-.5-3-2 0-3 1-4 2-2-.5-5-.5-7 0-1-1-2-2-4-2C4 3 4 4 4 5 3 6 2 7 2 9c0 3 1 4.5 4 5-1 0-2 1-2 3"/>',
+      wa: '<path d="M4 20l1.5-4A8 8 0 1 1 9 20Z"/><path d="m9 8 2 3-1 1 3 3 1-1 3 2c-1 3-6 0-8-2s-3-5 0-6"/>',
+      line: '<path d="M20 12c0 5-5 8-10 8l1-3C6 17 3 14 3 10a8.5 7 0 0 1 17 0Z"/><path d="M7 11h3m2 0h5"/>',
+      threads: '<path d="M18 7C16 3 7 3 5 9c-2 8 7 13 12 8 4-4-1-9-6-6-4 3 3 6 5 1 1-3-2-5-4-5"/>',
+      wechat: '<path d="M15 11c0-4-4-7-8-5s-4 7 0 9l-1 2 4-1"/><path d="M21 16c0-4-5-6-8-3s0 6 4 6l3 1-.5-2Z"/><path d="M7 9h.1m3 0h.1m6 6h.1m3 0h.1"/>'
+    };
+    const studioIcon = (key) => `<svg class="ico studio-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[key] || ICON_PATHS.sm}</svg>`;
+    const EM = Object.fromEntries(["dj","dev","yt","sm","gm","apartment"].map(k => [k, studioIcon(k)]));
     const FONTS = {
       system: '"Plus Jakarta Sans",system-ui,-apple-system,sans-serif',
       mono: "ui-monospace,SFMono-Regular,Menlo,monospace",
@@ -413,7 +432,8 @@
       dev: ["GitHub Repositories", "Baca Tulisan Teknis", "Sponsor Open Source"],
       yt: ["Subscribe YouTube", "Video Terbaru (12:40)", "Merch & Sponsor"],
       sm: ["TikTok & Reels Terbaru", "Kode Promo Produk", "Media Kit Brand"],
-      gm: ["Tonton Live Stream", "Dukung via QRIS", "Gabung Discord"]
+      gm: ["Tonton Live Stream", "Dukung via QRIS", "Gabung Discord"],
+      apartment: ["Lihat Katalog Unit", "Cek Ketersediaan", "Booking & Kontak"]
     };
     const NICHE_S3 = {
       dj: {
@@ -455,11 +475,16 @@
           { b: "Jum 21.00 · Co-op Komunitas", s: "Daftar slot mabar lewat server Discord" },
           { b: "Sab 18.00 · Turnamen Penonton", s: "Balapan malam + shoutout pemenang" }
         ]
-      }
+      },
+      apartment: { title: "Pilihan Unit & Fasilitas", items: [
+        { b: "Studio Modern", s: "Akses mudah · lengkap dengan dapur" },
+        { b: "Unit Keluarga", s: "Ruang nyaman · cek ketersediaan" },
+        { b: "Booking langsung", s: "Hubungi pengelola untuk jadwal survei" }
+      ] }
     };
     const RES = new Set(["admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar", "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "bayar"]);
     const PLAN_META = {
-      free: { max: 3, customCount: 0, label: "3 layar", hint: "swink.free: 3 layar (Profil+Links, Body Bento permanen, Niche/Projects + Footer Basic) + floating watermark." },
+      free: { max: 0, customCount: 0, label: "Demo saja", hint: "swink.free: hanya demo tanpa akses edit, ekspor, unggah, atau terbit." },
       xrv: { max: 7, customCount: 3, label: "6+1 layar", hint: "swink.xrv: 6+1 layar penuh (3 Custom Section + 1 Footer khusus dari 7 template), sampul modern, BG kustom, bebas watermark." },
       xlv: { max: 10, customCount: 6, label: "9+1 layar", hint: "swink.xlv: 9+1 layar flagship (6 Custom Section + 1 Footer khusus), font, kotak kaca, sudut kartu, kendali komponen tanpa batas." }
     };
@@ -481,24 +506,95 @@
     ];
 
     const qs = new URLSearchParams(location.search);
-    const urlPlan = qs.get("plan");
+    const urlPlan = qs.get("plan"); // selects only the public marketing demo
     const urlNiche = qs.get("niche");
     const initNiche = urlNiche && NICHE_LINKS[urlNiche] ? urlNiche : "dj";
     if ($("sk")) $("sk").value = initNiche;
     const makeS1Links = (nicheKey) =>
-      (NICHE_LINKS[nicheKey] || NICHE_LINKS.dj).map((lbl) => ({ label: lbl, url: "https://swink.my.id", from: "", until: "" }));
+      (NICHE_LINKS[nicheKey] || NICHE_LINKS.dj).map((lbl) => ({ label: lbl, url: "", from: "", until: "" }));
 
     const SOCIAL_DEFS = [
-      { key: "ig", label: "IG", placeholder: "instagram.com/kamu" },
-      { key: "tt", label: "TT", placeholder: "tiktok.com/@kamu" },
-      { key: "yt", label: "YT", placeholder: "youtube.com/@kamu" },
+      { key: "ig", label: "Instagram", placeholder: "instagram.com/kamu" },
+      { key: "tt", label: "TikTok", placeholder: "tiktok.com/@kamu" },
+      { key: "yt", label: "YouTube", placeholder: "youtube.com/@kamu" },
       { key: "x", label: "X", placeholder: "x.com/kamu" },
-      { key: "sp", label: "SP", placeholder: "open.spotify.com/..." },
-      { key: "gh", label: "GH", placeholder: "github.com/kamu" }
+      { key: "sp", label: "Spotify", placeholder: "open.spotify.com/..." },
+      { key: "gh", label: "GitHub", placeholder: "github.com/kamu" },
+      { key: "wa", label: "WhatsApp", placeholder: "628123456789 atau wa.me/..." },
+      { key: "line", label: "LINE", placeholder: "@id atau tautan LINE resmi" },
+      { key: "threads", label: "Threads", placeholder: "@kamu" },
+      { key: "wechat", label: "WeChat", placeholder: "ID atau tautan resmi" }
     ];
 
+    // Matches the trusted provider/path rules in the server validator; all data is rechecked there.
+    const httpsUrl = raw => {
+      const value=String(raw||"").trim();
+      if(value.length>500||!/^https:\/\//i.test(value)||/[\x00-\x20\x7f\\]/.test(value))return null;
+      try {const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password?u.href:null;}catch{return null;}
+    };
+    const socialHosts={ig:["instagram.com","www.instagram.com"],tt:["tiktok.com","www.tiktok.com","vm.tiktok.com","vt.tiktok.com"],yt:["youtube.com","www.youtube.com","m.youtube.com","youtu.be"],x:["x.com","www.x.com","twitter.com","www.twitter.com"],sp:["open.spotify.com","spotify.com"],gh:["github.com","www.github.com"],wa:["wa.me","api.whatsapp.com","chat.whatsapp.com"],line:["line.me","lin.ee","liff.line.me"],threads:["threads.net","www.threads.net","threads.com","www.threads.com"],wechat:["weixin.qq.com","u.wechat.com","work.weixin.qq.com"]};
+    const socialUrl = (key,raw) => {
+      const v=String(raw||"").trim();if(!v||v.length>500)return null;
+      const url=httpsUrl(!/^https:\/\//i.test(v)&&v.includes("/")?"https://"+v:v);
+      if(url){const u=new URL(url);return socialHosts[key]?.includes(u.hostname)&&!u.port?url:null;}
+      const h=v.replace(/^@/,"");
+      if(key==="wa") {const phone=v.replace(/\D/g,"");return /^\+?[1-9][0-9 ()-]{6,21}$/.test(v)&&phone.length>=7&&phone.length<=15?"https://wa.me/"+phone:null;}
+      if(key==="line") return /^@[A-Za-z0-9_.-]{1,40}$/.test(v)?"https://line.me/R/ti/p/"+encodeURIComponent(v):null;
+      if(key==="wechat")return /^[A-Za-z][A-Za-z0-9_-]{5,19}$/.test(v)?v:null;
+      if(!/^[A-Za-z0-9_.-]{1,40}$/.test(h))return null;
+      const prefixes={ig:"https://www.instagram.com/",tt:"https://www.tiktok.com/@",yt:"https://www.youtube.com/@",x:"https://x.com/",gh:"https://github.com/",threads:"https://www.threads.com/@"};
+      return prefixes[key]?prefixes[key]+h:null;
+    };
+    const videoUrl = raw => {
+      const url=httpsUrl(raw);if(!url)return null; const u=new URL(url),h=u.hostname,path=u.pathname.replace(/\/$/,"");if(u.port)return null;
+      if(["youtube.com","www.youtube.com","m.youtube.com","youtu.be","www.youtube-nocookie.com"].includes(h)){
+        if(h==="www.youtube-nocookie.com"&&!path.startsWith("/embed/"))return null;
+        const id=h==="youtu.be"?path.slice(1):path==="/watch"&&u.searchParams.getAll("v").length===1?u.searchParams.get("v"):path.match(/^\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{11})$/)?.[1];
+        return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?url:null;
+      }
+      if(["tiktok.com","www.tiktok.com","m.tiktok.com"].includes(h)) {
+        const id=path.match(/^\/@[A-Za-z0-9_.-]{1,40}\/video\/([0-9]{10,24})$/)?.[1]||path.match(/^\/(?:player\/v1|embed\/v2)\/([0-9]{10,24})$/)?.[1];
+        if(id)return url;
+      }
+      return null;
+    };
+    const borderControls = (target) => {
+      const b=st.borders[target]||{};
+      return `<div class="studio-border-row"><label>Warna border<input type="color" data-border="${target}" data-border-key="color" value="${esc(b.color || "#a855f7")}"></label><label>Tebal<input type="number" min="0" max="4" data-border="${target}" data-border-key="width" value="${b.width ?? 1}"></label>${st.plan==="xlv"?`<label>Radius<input type="number" min="0" max="32" data-border="${target}" data-border-key="radius" value="${b.radius ?? 13}"></label>`:""}</div>`;
+    };
+    const borderStyle = target => {
+      const b=st.borders[target]; if(!b)return "";
+      const c=/^#[0-9a-fA-F]{6}$/.test(b.color||"")?b.color:null;
+      const w=Number.isInteger(b.width)&&b.width>=0&&b.width<=4?b.width:null;
+      const r=st.plan==="xlv"&&Number.isInteger(b.radius)&&b.radius>=0&&b.radius<=32?b.radius:null;
+      return [c&&"border-color:"+c,w!==null&&"border-style:solid;border-width:"+w+"px",r!==null&&"border-radius:"+r+"px"].filter(Boolean).join(";");
+    };
+    const docStyle = target => {
+      const b=st.borders[target]||{}, border={};
+      if(/^#[0-9a-fA-F]{6}$/.test(b.color||""))border.color=b.color;
+      if(Number.isInteger(b.width)&&b.width>=0&&b.width<=4)border.width=b.width;
+      if(st.plan==="xlv"){
+        const radius=b.radius??parseInt($("sradius").value,10);
+        if(Number.isInteger(radius)&&radius>=0&&radius<=32)border.radius=radius;
+      }
+      const style={};
+      if(Object.keys(border).length)style.border=border;
+      if(st.plan==="xlv")style.glass=!["none","solid"].includes($("sglass").value);
+      return Object.keys(style).length?{style}:{};
+    };
+
     const st = {
-      plan: urlPlan === "xrv" || urlPlan === "xlv" ? urlPlan : "free",
+      plan: "free", // never derived from preview/query string
+      linkLayout: "list",
+      template: "", surface: "", djLogo: null, nicheFiles: [], unitPhotos: [], units: [], gigs: [], durations: [],
+      videoSlot: 0,
+      photoSlot: 1,
+      video: "",
+      autoplay: true,
+      gallery: [],
+      borders: {},
+      bgKey: "",
+
       a: "",
       aKey: "",
       aPos: { x: 50, y: 50 },
@@ -511,7 +607,7 @@
       accent: "",
       activeSlide: 0,
       s1Links: makeS1Links(initNiche),
-      socials: { ig: "https://instagram.com/swink", tt: "https://tiktok.com/@swink", yt: "https://youtube.com/@swink", x: "", sp: "", gh: "" },
+      socials: {},
       seo: { indexable: true, desc: "" },
       s2Layout: "bento",
       s2Title: "Sorotan & Cerita",
@@ -547,6 +643,93 @@
       s6Footer: "basic-cta",
       s6Title: "Tetap Terhubung"
     };
+
+    let authorized = false;
+    let streamEnabled=false;
+    let paidExpiry = Infinity;
+    let expiryTimer;
+    let wizardStep = 0;
+    let uploadPending = 0;
+    const canEdit = () => authorized && Date.now()<paidExpiry && (st.plan === "xrv" || st.plan === "xlv") && !$("studioEditor").hidden;
+    const requireEditor = () => {
+      if (canEdit()) return true;
+      $("authStatus").textContent = "Pilih paket aktif XRV/XLV untuk mengedit.";
+      return false;
+    };
+    const wizardHelpText = ["Pilih niche dan layout awal.", "Isi identitas, foto dan tampilan panggung.", "Atur tombol dan akun sosial.", "Tambahkan konten, video, foto dan border.", "Tinjau tampilan sebelum diterbitkan.", "Terbitkan hanya setelah verifikasi paket oleh server."];
+    const showWizardStep = (index) => {
+      wizardStep = Math.max(0, Math.min(5, index));
+      document.querySelectorAll("[data-wizard-panel]").forEach(el => { el.hidden = Number(el.dataset.wizardPanel) !== wizardStep; });
+      document.querySelectorAll("[data-wizard-step]").forEach(el => el.setAttribute("aria-current", Number(el.dataset.wizardStep) === wizardStep ? "step" : "false"));
+      $("wizardBack").disabled = wizardStep === 0;
+      $("wizardNext").hidden = wizardStep === 5;
+      $("publishBtn").hidden = wizardStep !== 5;
+      $("wizardHelp").textContent = wizardHelpText[wizardStep];
+    };
+    const TEMPLATE_COLLECTION = {
+      free:[["free-portrait","Portrait","pastel","flow","list"],["free-stack","Stack","matte","flow","list"],["free-grid","Grid","abstract","full","grid"]],
+      xrv:[["xrv-pastel","Pastel","pastel","flow","list"],["xrv-clay","Clay","clay","flow","grid"],["xrv-matte","Matte","matte","flow","list"],["xrv-abstract","Abstract","abstract","full","grid"],["xrv-doodle","Doodle","doodle","full","grid"]],
+      xlv:[["xlv-atelier","Atelier","clay","full","grid"],["xlv-mosaic","Mosaic","abstract","full","grid"],["xlv-gallery","Gallery","pastel","full","grid"],["xlv-editorial","Editorial","matte","flow","list"],["xlv-arcade","Arcade","doodle","full","grid"]]
+    };
+    const templateButtons=(rows,active,attribute)=>rows.map(([id,label,surface])=>`<button type="button" class="ot-btn${id===active?" on":""}" data-${attribute}="${id}" aria-pressed="${id===active}"><span class="template-thumb surface-${surface} template-${id}"><i></i><i></i><i></i></span><b>${label}</b><small>${surface}</small></button>`).join("");
+    let demoPlan=urlPlan==="free"?"free":urlPlan==="xlv"?"xlv":"xrv";
+    let demoTemplate=TEMPLATE_COLLECTION[demoPlan][0][0];
+    $("demoNiche").value = initNiche;
+    const renderDemo = () => {
+      const k = $("demoNiche").value;
+      const n = demoPlan === "xlv" ? 10 : demoPlan === "free" ? 3 : 7;
+      const tpl=TEMPLATE_COLLECTION[demoPlan].find(t=>t[0]===demoTemplate)||TEMPLATE_COLLECTION[demoPlan][0];
+      $("demoLayouts").innerHTML=templateButtons(TEMPLATE_COLLECTION[demoPlan],tpl[0],"demo-template");
+      $("demoScr").className="scr scr-snap surface-"+tpl[2]+" template-"+tpl[0];
+      const labels = (demoPlan==="free"?["Profil kreator","Kumpulan tautan", "Kontak"]: [
+        "Profil & Tautan", "Cerita & Sorotan", NICHE_S3[k].title,
+        "Jadwal & Agenda", "Katalog & Rekomendasi", "Media & Portofolio",
+        ...(n === 10 ? ["Hero Penawaran", "Harga & Testimoni", "FAQ & Lead"] : []), "Footer Panggung"
+      ]);
+      $("demoScr").setAttribute("style", th[k]);
+      $("demoScr").innerHTML = labels.map((label,i) => {
+        let body;
+        if(i===0) {
+          body=`<div class="av">${EM[k]}</div><h3>Contoh Kreator</h3><p class="s-sub">Panggung contoh Swink • bukan website terbit</p><div class="social-row">${["ig","tt","yt","x"].map(key=>`<span class="soc-btn">${studioIcon(key)}</span>`).join("")}</div><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`;
+        } else if(demoPlan==="free"){
+          body=i===1?`<h3>${esc(label)}</h3><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`:`<h3>Kontak kreator</h3><p>Hubungi kreator dari profilnya.</p><span class="st">Demo Swink</span>`;
+        } else if(i===2) {
+          body=`<h3>${esc(label)}</h3><div class="m-grid">${NICHE_S3[k].items.map(item=>`<div class="m-card"><b>${esc(item.b)}</b><small>${esc(item.s)}</small></div>`).join("")}</div>`;
+        } else {
+          const sample = {
+            1:[["Cerita kreator","Perkenalkan identitas dan karya utama."],["Kolaborasi","Karya, pencapaian dan kontak bisnis."],["Sorotan","Konten favorit pilihan kreator."]],
+            3:[["Agenda terbaru","Tampilkan waktu, lokasi, dan informasi acara."],["Jadwal berikutnya","Tambahkan jadwal sesuai niche."]],
+            4:[["Pilihan unggulan","Soroti produk atau layanan dalam katalog."],["Rekomendasi kreator","Tautkan kebutuhan pengunjung dengan cepat."]],
+            5:[["Portofolio pilihan","Susun frame video atau galeri gambar."],["Karya lainnya","Tautan ke media publik milik kreator."]],
+            6:[["Temukan solusi","Tampilkan pesan utama dan CTA pilihan."],["Hubungi kreator","Kustomisasi tombol aksi."]],
+            7:[["Pilihan paket","Tampilkan opsi dan manfaat dengan jelas."],["Testimoni","Gunakan ulasan nyata milik kreator."]],
+            8:[["Pertanyaan umum","Jelaskan cara pesan atau menghubungi."],["Kirim lead","Sediakan tombol kontak yang sesuai."]]
+          };
+          const isFooter=i===n-1;
+          const rows=isFooter?[["Terhubung dengan kreator","Buka profil dan tautan sosial."],["Kontak","Temukan kanal resmi kreator."]]:sample[i]||[];
+          body=`<h3>${esc(label)}</h3>${i===5?'<div class="studio-video-frame">'+studioIcon("yt")+'<span>Contoh frame media</span></div>':""}<div class="m-grid">${rows.map(([title,desc])=>`<div class="m-card"><b>${esc(title)}</b><small>${esc(desc)}</small></div>`).join("")}</div>${isFooter?'<span class="st">powered quietly by swink</span>':""}`;
+        }
+        return `<section class="slide demo-slide${i===0?" slide-1":""}" data-demo-slide="${i}"><span class="slide-tag">Layar ${i+1}/${n} · ${esc(label)}</span>${body}</section>`;
+      }).join("");
+      $("demoDots").innerHTML = labels.map((_,i)=>`<button type="button" class="slide-dot${i===0?" on":""}" data-demo-jump="${i}" aria-label="Layar ${i+1}">${i+1}</button>`).join("");
+      $("demoTitle").textContent = `Panggung ${demoPlan.toUpperCase()} · ${n} layar`;
+      $("demoInfo").textContent = `Contoh niche ${$("demoNiche").selectedOptions[0].textContent.trim()}. Geser atau pilih nomor layar. Hanya-baca.`;
+      $("demoFullLink").href = `/demo/${tpl[0]}/${k}`;
+      $("demoDjVariants").hidden = k !== "dj";
+      $("demoDjVariants").innerHTML = k === "dj" ? ["vinyl","cassette","deck","waveform","sleeve"].map(v=>`<a class="btn o" href="/demo/dj/${v}" target="_blank" rel="noopener">${esc(v)}</a>`).join("") : "";
+      document.querySelectorAll("[data-demo-plan]").forEach(el=>{const active=el.dataset.demoPlan===demoPlan;el.classList.toggle("on",active);el.setAttribute("aria-selected",String(active));});
+      $("demoScr").scrollTop = 0;
+    };
+    document.querySelectorAll("[data-demo-plan]").forEach(b=>b.addEventListener("click",()=>{demoPlan=b.dataset.demoPlan;demoTemplate=TEMPLATE_COLLECTION[demoPlan][0][0];renderDemo();}));
+    $("demoNiche").addEventListener("change",renderDemo);
+    $("demoLayouts").addEventListener("click",e=>{const b=e.target.closest("[data-demo-template]");if(b){demoTemplate=b.dataset.demoTemplate;renderDemo();}});
+    $("demoDots").addEventListener("click",e=>{const btn=e.target.closest("[data-demo-jump]");if(btn){$("demoDots").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));$("demoScr").querySelector(`[data-demo-slide="${btn.dataset.demoJump}"]`)?.scrollIntoView({behavior:"smooth",block:"start"});}});
+    $("studioDemoBtn").addEventListener("click",()=>{$("studioEditor").hidden=true;$("studioEditor").inert=true;$("studioDemo").hidden=false;$("studioDemoBtn").hidden=true;$("studioEnterBtn").hidden=false;$("authStatus").textContent="Mode demo · tanpa aksi pengeditan.";});
+    renderDemo();
+    $("studioSteps").addEventListener("click",e=>{const b=e.target.closest("[data-wizard-step]");if(b&&canEdit())showWizardStep(Number(b.dataset.wizardStep));});
+    $("wizardNext").addEventListener("click",()=>{if(canEdit())showWizardStep(wizardStep+1);});
+    $("wizardBack").addEventListener("click",()=>{if(canEdit())showWizardStep(wizardStep-1);});
+    showWizardStep(0);
 
     const getTileBucket = (scope) => {
       if (scope === "s2") return st.s2Tiles;
@@ -826,7 +1009,7 @@
 
       const branding = isPaid
         ? `<div class="foot-brand-subtle">powered quietly by swink · ${esc(slug || "namakamu")}</div>`
-        : `<a class="foot-brand-free" href="/daftar"><span>✦ Dibuat dengan <u>swink.my.id</u></span><span>Buat gratis →</span></a>`;
+        : `<a class="foot-brand-free" href="/daftar"><span>✦ Dibuat dengan <u>swink.my.id</u></span><span>Lihat demo gratis →</span></a>`;
 
       return body + branding;
     };
@@ -871,11 +1054,7 @@
       }
       $("planBadge").textContent = `swink.${st.plan}`;
       $("planHint").textContent = PLAN_META[st.plan].hint;
-      document.querySelectorAll("#planTabs [data-plan]").forEach((b) => {
-        const active = b.dataset.plan === st.plan;
-        b.classList.toggle("on", active);
-        b.setAttribute("aria-selected", String(active));
-      });
+
     };
 
     const customPresetOpts = (selected, isXrv, isXlv = false) =>
@@ -946,6 +1125,7 @@
               <select data-c-preset="${idx}"${unlocked ? "" : " disabled"} aria-label="Preset Layar ${slideNo}">${customPresetOpts(c.preset, isXrv, isXlv)}</select>
               <input type="text" data-c-title="${idx}" value="${esc(c.title)}" maxlength="36"${unlocked ? "" : " disabled"} aria-label="Judul Layar ${slideNo}">
             </div>
+            ${unlocked ? borderControls("c"+idx) : ""}
             ${renderTileEditor(`c${idx}`, c.tiles, isXrv, unlocked)}
           </details>`;
         })
@@ -961,8 +1141,11 @@
                 (lk, li) => `<div class="s1-link-card">
                   <div class="row2">
                     <input type="text" data-s1-link="${li}" value="${esc(lk.label)}" maxlength="36" placeholder="Judul tombol" aria-label="Tombol Link ${li + 1}">
-                    <input type="url" data-s1-url="${li}" value="${esc(lk.url || "")}" maxlength="160" placeholder="https://..." aria-label="URL Link ${li + 1}">
+                    <input type="url" data-s1-url="${li}" value="${esc(lk.url || "")}" maxlength="500" placeholder="https://..." aria-label="URL Link ${li + 1}">
                   </div>
+                  ${borderControls("link-"+li)}
+                  ${st.s1Links.length > 1 ? `<button type="button" class="cp" data-link-delete="${li}">Hapus tombol</button>` : ""}
+
                   <div class="sched-row">
                     <label>Mulai tayang<input type="date" data-s1-from="${li}" value="${esc(lk.from || "")}"></label>
                     <label>Selesai tayang<input type="date" data-s1-until="${li}" value="${esc(lk.until || "")}"></label>
@@ -970,9 +1153,11 @@
                 </div>`
               )
               .join("")}
+            ${st.s1Links.length<12?'<button type="button" class="cp" data-link-add>Tambah tombol</button>':""}
+            ${borderControls("links")}
             <div class="note" style="margin:4px 0 0">Ikon Sosial (tampil tepat di bawah bio Layar 1):</div>
             <div class="soc-grid">
-              ${SOCIAL_DEFS.map((sd) => `<input type="text" data-soc="${sd.key}" value="${esc(st.socials[sd.key] || "")}" placeholder="${sd.label}: ${sd.placeholder}" aria-label="URL ${sd.label}">`).join("")}
+              ${SOCIAL_DEFS.map((sd) => `<label style="margin:0">${studioIcon(sd.key)} ${sd.label}<input type="text" data-soc="${sd.key}" value="${esc(st.socials[sd.key] || "")}" placeholder="${sd.placeholder}" aria-label="Akun ${sd.label}"></label>`).join("")}
             </div>
           </div>
         </details>
@@ -983,6 +1168,7 @@
             <input type="text" data-bind="s2Title" value="${esc(st.s2Title)}" maxlength="36" aria-label="Judul Section 2">
           </div>
           <p class="note" style="margin:4px 0 0">${isXrv ? "<b>Kanvas Terkunci (xrv+):</b> seret (drag ⠿) kotak untuk tukar urutan, atur rasio lebar/tinggi di grid 6×3, dan tulis isi memakai Markdown (<code>**tebal**</code>, <code>*miring*</code>, <code>`kode`</code>)." : "Edit teks &amp; warna kotak di bawah. Upgrade ke <b>swink.xrv / swink.xlv</b> untuk drag-and-drop, rasio bebas, dan gambar kotak."}</p>
+          ${borderControls("s2")}
           ${renderTileEditor("s2", st.s2Tiles, isXrv, true)}
         </details>
         <details class="slot-card">
@@ -991,6 +1177,7 @@
             <select data-bind="s3Style" aria-label="Layout Section 3">${customPresetOpts(st.s3Style, isXrv, isXlv)}</select>
             <input type="text" data-bind="s3Title" value="${esc(st.s3Title)}" maxlength="36" aria-label="Judul Section 3">
           </div>
+          ${borderControls("s3")}
           ${renderTileEditor("s3", st.s3Tiles, isXrv, true)}
         </details>
         ${customCards}
@@ -1008,11 +1195,18 @@
             </select>
             <input type="text" data-bind="s6Title" value="${esc(st.s6Title)}" maxlength="36" aria-label="Judul Footer">
           </div>
+          ${borderControls("footer")}
         </div>`;
 
+      for (const id of ["videoSlot","photoSlot"]) {
+        const select=$(id);const selected=id==="videoSlot"?st.videoSlot:st.photoSlot;
+        select.innerHTML=Array.from({length:meta.customCount},(_,i)=>`<option value="${i}"${i===selected?" selected":""}>Custom #${i+1}</option>`).join("");
+      }
+      const firstLinkCard = $("secList").firstElementChild;
+      if (firstLinkCard) $("linksEditor").replaceChildren(firstLinkCard);
       const dots = $("slideDots");
       if (dots) {
-        dots.innerHTML = Array.from({ length: 10 }, (_, idx) => {
+        dots.innerHTML = Array.from({ length: meta.max }, (_, idx) => {
           const n = idx + 1;
           const locked = idx >= meta.max;
           return `<button type="button" class="slide-dot${idx === st.activeSlide ? " on" : ""}${locked ? " locked" : ""}" data-jump="${idx}" title="Layar ${n}${locked ? (n <= 7 ? " (butuh swink.xrv)" : " (butuh swink.xlv)") : ""}">${n}</button>`;
@@ -1035,6 +1229,7 @@
       const fontStyle = `;--tf:${FONTS[fontKey] || FONTS.system};--cr:${radiusVal}`;
       const flowClass = $("slayout").value === "flow" ? "scr-flow" : "scr-snap";
       stScr.className = `scr ${flowClass} gl-${glassKey}` + (bgPreset !== "none" && !st.bgImg ? ` bg-${bgPreset}` : "");
+      if(st.template)stScr.classList.add("template-"+st.template,"surface-"+st.surface);
       stScr.setAttribute("style", th[k] + (st.accent ? `;--ta:${st.accent}` : "") + fontStyle + bgImgStyle);
 
       const hasCoverImg = isXrv && Boolean(st.c);
@@ -1049,13 +1244,13 @@
       if (cropBar) cropBar.hidden = !(st.a || hasCoverImg);
       const todayStr = new Date().toISOString().slice(0, 10);
       const socialHtml = SOCIAL_DEFS.filter((sd) => (st.socials[sd.key] || "").trim())
-        .map((sd) => `<a class="soc-btn" href="#studio" data-noop title="${sd.label}">${sd.label}</a>`)
+        .map((sd) => `<span class="soc-btn" title="${sd.label}" aria-label="${sd.label}">${studioIcon(sd.key)}</span>`)
         .join("");
       const linksHtml = st.s1Links
         .map((lk, i) => {
           const outOfWindow = (lk.from && todayStr < lk.from) || (lk.until && todayStr > lk.until);
           const schedTag = lk.from || lk.until ? ` · ${outOfWindow ? "terjadwal" : "aktif"}` : "";
-          return `<a class="pb${i > 1 ? " o" : ""}" style="${outOfWindow ? "opacity:0.48" : ""}" href="#studio" data-noop>${esc(lk.label)}${schedTag ? `<small style="opacity:0.78;font-weight:500">${schedTag}</small>` : ""}</a>`;
+          return `<a class="pb${i > 1 ? " o" : ""}" style="${outOfWindow ? "opacity:0.48;" : ""}${borderStyle("link-"+i)}" href="#studio" data-noop>${esc(lk.label)}${schedTag ? `<small style="opacity:0.78;font-weight:500">${schedTag}</small>` : ""}</a>`;
         })
         .join("");
 
@@ -1063,21 +1258,26 @@
       const s3TilesToRender = isXrv ? st.s3Tiles : st.s3Tiles.slice(0, 2);
 
       const slides = [
-        `<section class="slide slide-1" data-slide="0">${coverHtml}${avatarHtml}<h3>${esc($("sn").value || "Nama kamu")}</h3><div class="handle-pill">@${esc(s || "namakamu")}</div><p class="s-sub">${esc($("sb").value)}</p>${socialHtml ? `<div class="social-row">${socialHtml}</div>` : ""}<div style="width:100%;margin-top:4px">${linksHtml}</div><div class="hint" style="margin-top:auto">Layar 1/${meta.max} · geser ke bawah ↓</div></section>`,
-        `<section class="slide" data-slide="1"><span class="slide-tag">Layar 2 · ${st.s2Layout === "horizontal" ? "Horizontal Full" : "Body Bento"}</span><h3>${esc(st.s2Title)}</h3>${renderSection2(k, isXrv, isXlv)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`,
-        `<section class="slide" data-slide="2"><span class="slide-tag">Layar 3 · ${k === "dev" ? "Projects" : "Ekspresi Niche"}${isXrv ? "" : " + Footer"}</span><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(isXrv ? st.s3Style : "cards", s3TilesToRender, k, isXrv, st.s3Title, isXlv)}${s3DockedFooter}</section>`
+        `<section class="slide slide-1" data-slide="0">${coverHtml}${avatarHtml}<h3>${esc($("sn").value || "Nama kamu")}</h3><div class="handle-pill">@${esc(s || "namakamu")}</div><p class="s-sub">${esc($("sb").value)}</p>${socialHtml ? `<div class="social-row">${socialHtml}</div>` : ""}<div class="${st.linkLayout==="grid"?"studio-links-grid":""}" style="width:100%;margin-top:4px;${borderStyle("links")}">${linksHtml}</div><div class="hint" style="margin-top:auto">Layar 1/${meta.max} · geser ke bawah ↓</div></section>`,
+        `<section class="slide" data-slide="1" style="${borderStyle("s2")}"><span class="slide-tag">Layar 2 · ${st.s2Layout === "horizontal" ? "Horizontal Full" : "Body Bento"}</span><h3>${esc(st.s2Title)}</h3>${renderSection2(k, isXrv, isXlv)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`,
+        `<section class="slide" data-slide="2" style="${borderStyle("s3")}"><span class="slide-tag">Layar 3 · ${k === "dev" ? "Projects" : "Ekspresi Niche"}${isXrv ? "" : " + Footer"}</span><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(isXrv ? st.s3Style : "cards", s3TilesToRender, k, isXrv, st.s3Title, isXlv)}${s3DockedFooter}</section>`
       ];
 
       if (isXrv) {
         for (let i = 0; i < meta.customCount; i++) {
           const c = st.customs[i];
           const slideIdx = 3 + i;
-          slides.push(
-            `<section class="slide" data-slide="${slideIdx}"><span class="slide-tag">Layar ${slideIdx + 1} · ${XLV_LP_PRESETS.has(c.preset) && isXlv ? "Zero-Coding Landing" : `Custom #${i + 1}`}</span><h3>${esc(c.title)}</h3>${renderFlexibleTiles(c.preset, c.tiles, k, true, c.title, isXlv)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`
-          );
+          const isVideo=Boolean(st.video.trim()) && i===st.videoSlot;
+          const isGallery=st.gallery.length>0 && i===st.photoSlot;
+          const content=(k==="dj"&&i===0&&hasDJ())?djPreview(): (k==="apartment"&&i===0&&hasUnit())?unitPreview():(k==="dj"&&i===1&&hasGig())?[...st.gigs,...($("gigTitle").value.trim()?[{title:$("gigTitle").value,startDate:$("gigDate").value,venue:$("gigVenue").value,city:$("gigCity").value}]:[])].map(g=>`<div class="m-card"><b>${esc(g.title)}</b><small>${esc(g.startDate)} · ${esc(g.venue)} · ${esc(g.city)}</small></div>`).join(""):(k==="apartment"&&st.nicheFiles.length&&i===2)?mediaPreview():isVideo
+            ? `<div class="studio-video-frame">${studioIcon("yt")}<b>Video eksternal</b><small>${videoUrl(st.video)?"Pemutar aktif pada halaman terbit":"Tautan YouTube/TikTok tidak valid"}</small></div>`
+            : isGallery ? `<div class="studio-preview-photos">${st.gallery.map(p=>`<img loading="lazy" src="${esc(p.preview || p.url)}" alt="${esc(p.alt || "Foto galeri")}">`).join("")}</div>`
+            : renderFlexibleTiles(c.preset,c.tiles,k,true,c.title,isXlv);
+          slides.push(`<section class="slide" data-slide="${slideIdx}" style="${borderStyle("c"+i)}"><span class="slide-tag">Layar ${slideIdx + 1} · ${isVideo?"Video":isGallery?"Galeri":`Custom #${i+1}`}</span><h3>${esc(c.title)}</h3>${content}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`);
+
         }
         slides.push(
-          `<section class="slide" data-slide="${meta.max - 1}"><span class="slide-tag">Layar ${meta.max} · Footer Panggung</span><h3>${esc(st.s6Title)}</h3>${renderFooterContent(s, true, false)}</section>`
+          `<section class="slide" data-slide="${meta.max - 1}" style="${borderStyle("footer")}"><span class="slide-tag">Layar ${meta.max} · Footer Panggung</span><h3>${esc(st.s6Title)}</h3>${renderFooterContent(s, true, false)}</section>`
         );
       }
 
@@ -1152,23 +1352,10 @@
       document.querySelectorAll("#slideDots .slide-dot").forEach((d, i) => d.classList.toggle("on", i === idx));
     };
 
-    const planTabs = $("planTabs");
-    if (planTabs) {
-      planTabs.addEventListener("click", (e) => {
-        const b = e.target.closest("[data-plan]");
-        if (!b) return;
-        st.plan = b.dataset.plan;
-        if (st.activeSlide >= PLAN_META[st.plan].max) st.activeSlide = 0;
-        $("secMsg").textContent = "";
-        syncPlanLocks();
-        renderSecControls();
-        renderStudio();
-      });
-    }
-
     $("sk").addEventListener("change", () => {
+      if (!canEdit()) return;
       const k = $("sk").value;
-      st.s1Links = makeS1Links(k);
+      st.s1Links = makeS1Links(k); st.borders={};
       st.s3Title = (NICHE_S3[k] || NICHE_S3.dj).title;
       st.s3Tiles = makeTilesFromNicheS3(k);
       renderSecControls();
@@ -1176,6 +1363,17 @@
     });
 
     const bindCustomChange = (e) => {
+      if (!canEdit()) return;
+      const border = e.target.closest("[data-border]");
+      if (border) {
+        const target = border.dataset.border;
+        const style = (st.borders[target] ||= {});
+        const key = border.dataset.borderKey;
+        if (key === "color") style.color = border.value;
+        if (key === "width") style.width = Math.max(0, Math.min(4, Number(border.value)));
+        if (key === "radius" && st.plan === "xlv") style.radius = Math.max(0, Math.min(32, Number(border.value)));
+        renderStudio(); return;
+      }
       const s1l = e.target.closest("[data-s1-link]");
       if (s1l) {
         const idx = Number(s1l.dataset.s1Link);
@@ -1213,11 +1411,8 @@
       if (ti && ti.files && ti.files[0]) {
         const bucket = getTileBucket(ti.dataset.scope || "s2");
         const idx = Number(ti.dataset.tImg);
-        prepImage(ti.files[0], 900, (d) => {
-          if (bucket && bucket[idx]) bucket[idx].img = d;
-          renderSecControls();
-          renderStudio();
-        });
+        if(!bucket || !bucket[idx] || (!bucket[idx].img&&!bucket[idx].assetId&&photoCount()>=photoLimit())) {$("upn").textContent="Batas foto per halaman tercapai.";return;}
+        prepImage(ti.files[0],900,d=>{bucket[idx].img=d;bucket[idx].assetId=""; renderSecControls();renderStudio();updateGallery();});
         return;
       }
       const tt = e.target.closest("[data-t-title]");
@@ -1293,6 +1488,16 @@
       st[el.dataset.bind] = el.value;
       renderStudio();
     };
+    $("linksEditor").addEventListener("input", bindCustomChange);
+    $("linksEditor").addEventListener("change", bindCustomChange);
+    $("linksEditor").addEventListener("click", e => {
+      if (!canEdit()) return;
+      const jump = e.target.closest("[data-jump]"); if(jump)jumpToSlide(Number(jump.dataset.jump));
+      const add = e.target.closest("[data-link-add]");
+      if(add && st.s1Links.length < 12) { st.s1Links.push({label:"Tautan baru",url:"",from:"",until:""}); renderSecControls(); renderStudio(); }
+      const del = e.target.closest("[data-link-delete]");
+      if(del && st.s1Links.length > 1) { st.s1Links.splice(Number(del.dataset.linkDelete),1); renderSecControls(); renderStudio(); }
+    });
     $("secList").addEventListener("input", bindCustomChange);
     $("secList").addEventListener("change", bindCustomChange);
     $("secList").addEventListener("click", (e) => {
@@ -1407,50 +1612,167 @@
       });
     }
 
-    const prepImage = (file, max, cb) => {
-      const note = (m) => { $("upn").textContent = m; };
-      if (!file) return;
-      if (!/^image\//.test(file.type)) { note("Pilih file gambar."); return; }
-      if (file.size > 5 * 1048576) { note("Ukuran melebihi 5 MB."); return; }
-      const u = URL.createObjectURL(file);
-      const im = new Image();
-      im.onerror = () => note("Gambar tidak bisa dibaca.");
-      im.onload = () => {
-        const r = Math.min(1, max / Math.max(im.width, im.height));
-        const c = document.createElement("canvas");
-        c.width = Math.round(im.width * r);
-        c.height = Math.round(im.height * r);
-        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(u);
-        const d = c.toDataURL("image/webp", 0.82);
-        cb(d);
-        note(`Siap: ${c.width}×${c.height} px, sekitar ${Math.round((d.length * 0.75) / 1024)} KB (WebP). Belum diunggah, ini baru demo.`);
+    const photoLimit = () => st.plan === "xlv" ? 50 : 25;
+    const activeTileBuckets = () => [
+      st.s2Tiles, st.s3Tiles, ...st.customs.slice(0, PLAN_META[st.plan].customCount)
+        .filter((_,i)=>!(st.video.trim() && i===st.videoSlot) && !(st.gallery.length && i===st.photoSlot)).map(c=>c.tiles)
+    ];
+    const photoCount = () => Number(Boolean(st.djLogo&&$("sk").value==="dj"))+($("sk").value==="apartment"?st.unitPhotos.length+st.units.reduce((n,u)=>n+u.photos.length,0):0)+Number(Boolean(st.a || st.aKey)) + Number(Boolean(st.c || st.cKey)) +
+      Number(Boolean(st.bgImg || st.bgKey)) + st.gallery.length +
+      activeTileBuckets().flat().filter(t=>t.img || t.assetId).length;
+    const updateGallery = () => {
+      $("galleryNote").textContent = `${photoCount()}/${photoLimit()} foto pada halaman, total media akun ${mediaBudget()/1000000} MB; server memeriksa batas saat unggah.`;
+      $("galleryInput").disabled = photoCount() >= photoLimit();
+      $("galleryUrlAdd").disabled = photoCount() >= photoLimit();
+      $("galleryList").innerHTML = st.gallery.map((g,i)=>`<div><img src="${esc(g.preview || g.url)}" alt="Foto ${i+1}"><button type="button" class="cp" data-gallery-remove="${i}" aria-label="Hapus foto ${i+1}">Hapus</button></div>`).join("");
+    };
+    const prepImage = (file, max, cb) => new Promise(resolve=>{
+      const note = m => { $("upn").textContent=m; $("galleryNote").textContent=m; };
+      if (!file || !requireEditor()) {resolve(false);return;}
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {note("Pilih JPG, PNG atau WebP.");resolve(false);return;}
+      if (file.size > 3000000) {note("Ukuran melebihi 3 MB.");resolve(false);return;}
+      const u=URL.createObjectURL(file), im=new Image(); uploadPending++;
+      const finish = ok => { uploadPending--; URL.revokeObjectURL(u); resolve(ok); };
+      im.onerror=()=>{note("Gambar tidak bisa dibaca.");finish(false);};
+      im.onload=()=>{
+        if(!canEdit()){finish(false);return;}
+        try {
+          const r=Math.min(1,max/Math.max(im.width,im.height));
+          const c=document.createElement("canvas"); c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);
+          c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+          const d=c.toDataURL("image/webp",0.78);
+          cb(d); note(`Siap: ${c.width}×${c.height} px, sekitar ${Math.round(d.length*0.75/1024)} KB. Unggah saat terbitkan.`);
+          finish(true);
+        } catch {note("Gagal mempersiapkan gambar.");finish(false);}
       };
-      im.src = u;
+      im.src=u;
+    });
+    const uploadMediaReal = async (slug,kind,dataUrl) => {
+      if (!requireEditor()) throw new Error("Paket aktif diperlukan.");
+      const res=await fetch("/api/media/upload",{
+        method:"POST", credentials:"include",headers:{"content-type":"application/json"},
+        body:JSON.stringify({slug,kind,dataUrl})
+      });
+      const data=await res.json().catch(()=>({}));
+      if (!res.ok || !data.ok || !data.key) throw new Error(data.error || "Unggah foto ditolak server.");
+      return data.key;
     };
-
-    const uploadMediaReal = async (kind, dataUrl) => {
-      if (location.protocol !== "https:") return;
-      const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "stage";
-      try {
-        const res = await fetch("/api/media/upload", {
-          method: "POST",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ slug, kind, dataUrl })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.ok && data.key) {
-          if (kind === "avatar") st.aKey = data.key;
-          if (kind === "cover") st.cKey = data.key;
-          $("upn").textContent = `Tersimpan permanen di server media: ${data.key} (${Math.round((data.bytes || 0) / 1024)} KB).`;
-        }
-      } catch {}
+    const nicheMediaAllowed=()=>["dj","apartment"].includes($("sk").value);
+    const mediaBudget=()=>1000000*(nicheMediaAllowed()?(st.plan==="xlv"?100:50):(st.plan==="xlv"?15:5));
+    const hasDJ=()=>Boolean(st.djLogo||st.nicheFiles.length||$("djTitle").value.trim()!=="Showcase DJ"||$("djVariant").value!=="vinyl");
+    const hasUnit=()=>Boolean(st.units.length||$("unitName").value.trim());
+    const hasGig=()=>Boolean(st.gigs.length||$("gigTitle").value.trim());
+    const allUnitPhotos=()=>[...st.unitPhotos,...st.units.flatMap(u=>u.photos)];
+    const djPreview=()=>`<div class="studio-disc ${$("djVariant").value}"><div class="disc-label">${st.djLogo?`<img src="${esc(st.djLogo.preview)}" alt="Logo DJ">`:studioIcon("audio")}</div></div><h3>${esc($("djTitle").value)}</h3>${mediaPreview()}`;
+    const unitPreview=()=>[...st.units,...($("unitName").value.trim()?[{name:$("unitName").value,location:$("unitLocation").value,photos:st.unitPhotos,durations:[...st.durations,...($("unitPrice").value?[{duration:$("unitDuration").value,price:$("unitPrice").value}]:[])]}]:[])].map(u=>`<div class="m-card"><div class="studio-preview-photos">${u.photos.map(r=>`<img src="${esc(r.preview)}" alt="Foto unit">`).join("")}</div><h3>${esc(u.name)}</h3><p>${esc(u.location)}</p>${u.durations.map(d=>`<small>Rp${esc(d.price)} / ${esc(d.duration)}</small>`).join("")}</div>`).join("");
+    const mediaPreview=()=>st.nicheFiles.map(r=>`<div class="m-card"><b>${esc(r.file.name)}</b><small>${r.kind.toUpperCase()} · ${Math.ceil(r.file.size/1000)} KB</small></div>`).join("");
+    const mediaKind={ "audio/mpeg":"audio","audio/mp4":"audio","audio/ogg":"audio","video/mp4":"video","video/webm":"video","application/pdf":"pdf" };
+    const rawUpload=async(slug,r)=>{
+      if(!requireEditor()||!nicheMediaAllowed()||!streamEnabled)throw new Error("Unggahan media niche belum tersedia.");
+      const q=new URLSearchParams({slug,niche:$("sk").value,kind:r.kind});
+      const response=await fetch("/api/media/stream?"+q,{method:"POST",credentials:"include",headers:{"content-type":r.file.type},body:r.file});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.ok||!data.key)throw new Error(data.error||"Unggah media belum tersedia.");
+      return data.key;
     };
-
-    $("fa").addEventListener("change", (e) => prepImage(e.target.files[0], 512, (d) => { st.a = d; st.aPos = { x: 50, y: 50 }; st.aZoom = 1; $("azoom").value = "1"; renderStudio(); uploadMediaReal("avatar", d); }));
-    $("fc").addEventListener("change", (e) => prepImage(e.target.files[0], 1200, (d) => { st.c = d; st.cPos = { x: 50, y: 50 }; st.cZoom = 1; $("czoom").value = "1"; renderStudio(); uploadMediaReal("cover", d); }));
-    $("fb").addEventListener("change", (e) => prepImage(e.target.files[0], 1200, (d) => { st.bgImg = d; $("sbg").value = "none"; renderStudio(); }));
+    const revokeRecord=r=>{if(r?.preview)URL.revokeObjectURL(r.preview);};
+    const clearNicheRecords=()=>{revokeRecord(st.djLogo);st.djLogo=null;st.nicheFiles.forEach(revokeRecord);allUnitPhotos().forEach(revokeRecord);st.nicheFiles=[];st.unitPhotos=[];st.units=[];st.gigs=[];st.durations=[];for(const id of ["djLogo","nicheFiles","unitPhotos"])$(id).value="";};
+    const updateNicheMedia=()=>{
+      const k=$("sk").value, active=canEdit()&&nicheMediaAllowed();
+      $("nicheMediaPanel").hidden=!active;$("djControls").hidden=k!=="dj";$("apartmentControls").hidden=k!=="apartment";
+      $("nicheMediaTitle").textContent=k==="dj"?"DJ · showcase dan agenda":"Apartment · katalog unit";
+      for(const id of ["djLogo","unitPhotos","nicheFiles"])$(id).disabled=!streamEnabled;
+      const records=[...st.nicheFiles,...st.unitPhotos,...(st.djLogo?[st.djLogo]:[])];
+      renderTypedRows();
+      $("nicheMediaNote").textContent=`Media lokal ${Math.ceil([...records,...st.units.flatMap(u=>u.photos)].reduce((a,r)=>a+r.file.size,0)/1000)} KB / ${mediaBudget()/1000000} MB akun (server memeriksa penggunaan tersimpan).${streamEnabled?"":" Unggahan file besar belum diaktifkan; galeri/tautan biasa tetap tersedia."}`;
+      $("nicheFileList").innerHTML=records.map((r,i)=>`<div class="niche-file-row"><span>${esc(r.file.name)}</span><button type="button" class="cp" data-niche-remove="${i}">Hapus</button></div>`).join("");
+    };
+        const typedStatus=msg=>{$("nicheMediaNote").textContent=msg;};
+    const readDuration=()=>{const price=Number($("unitPrice").value);if(!Number.isSafeInteger(price)||price<=0)throw new Error("Masukkan harga unit.");return {duration:$("unitDuration").value,price};};
+    const readUnit=()=>{
+      const name=$("unitName").value.trim(),booking=$("unitBooking").value.trim();
+      if(!name)throw new Error("Isi nama unit.");if(booking&&!httpsUrl(booking))throw new Error("URL booking harus HTTPS.");
+      const durations=st.durations.filter(d=>$("unitPrice").value?d.duration!==$("unitDuration").value:true).concat($("unitPrice").value?[readDuration()]:[]);
+      if(!durations.length)throw new Error("Tambahkan minimal 1 harga durasi.");
+      return {name,location:$("unitLocation").value.trim(),stayType:$("unitType").value,durations,...(booking?{bookingUrl:booking}:{}),photos:[...st.unitPhotos]};
+    };
+    const readGig=()=>{const title=$("gigTitle").value.trim(),ticket=$("gigLink").value.trim();
+      if(!title||!$("gigDate").value||!$("gigVenue").value.trim()||!$("gigCity").value.trim())throw new Error("Lengkapi nama, tanggal, venue dan kota acara.");
+      if(ticket&&!httpsUrl(ticket))throw new Error("URL tiket harus HTTPS.");
+      return {title,startDate:new Date($("gigDate").value).toISOString(),venue:$("gigVenue").value,city:$("gigCity").value,...(ticket?{ticketUrl:ticket}:{})};
+    };
+    const renderTypedRows=()=>{
+      $("durationRows").innerHTML=st.durations.map((r,i)=>`<div class="niche-file-row"><span>${esc(r.duration)} · Rp${r.price}</span><button type="button" data-remove-duration="${i}" class="cp">Hapus</button></div>`).join("");
+      $("unitRows").innerHTML=st.units.map((r,i)=>`<div class="niche-file-row"><span>${esc(r.name)} · ${r.durations.length} harga · ${r.photos.length} foto</span><button type="button" data-remove-unit="${i}" class="cp">Hapus</button></div>`).join("");
+      $("gigRows").innerHTML=st.gigs.map((r,i)=>`<div class="niche-file-row"><span>${esc(r.title)} · ${esc(r.city)}</span><button type="button" data-remove-gig="${i}" class="cp">Hapus</button></div>`).join("");
+    };
+    $("durationAdd").addEventListener("click",()=>{if(!requireEditor())return;try{const d=readDuration();st.durations=st.durations.filter(x=>x.duration!==d.duration).concat(d);$("unitPrice").value="";renderTypedRows();renderStudio();}catch(e){typedStatus(e.message);}});
+    $("unitSave").addEventListener("click",()=>{if(!requireEditor()||$("sk").value!=="apartment")return;try{if(st.units.length>=5)throw new Error("Maksimal 5 unit dalam Studio.");st.units.push(readUnit());st.unitPhotos=[];st.durations=[];for(const id of ["unitName","unitLocation","unitPrice","unitBooking","unitPhotos"])$(id).value="";updateNicheMedia();updateGallery();renderStudio();}catch(e){typedStatus(e.message);}});
+    $("gigSave").addEventListener("click",()=>{if(!requireEditor()||$("sk").value!=="dj")return;try{if(st.gigs.length>=5)throw new Error("Maksimal 5 agenda dalam Studio.");st.gigs.push(readGig());for(const id of ["gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";updateNicheMedia();renderStudio();}catch(e){typedStatus(e.message);}});
+    for(const [id,key,field] of [["unitRows","removeUnit","units"],["gigRows","removeGig","gigs"],["durationRows","removeDuration","durations"]])$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!requireEditor()||b.dataset[key]===undefined)return;const r=st[field].splice(Number(b.dataset[key]),1)[0];if(r?.photos)r.photos.forEach(revokeRecord);updateNicheMedia();updateGallery();renderStudio();});
+    const addNicheFiles=(files,kind)=>{
+      if(!requireEditor()||!nicheMediaAllowed()||!streamEnabled)return;
+      let rejected=0;
+      for(const file of files){
+        const k=kind||mediaKind[file.type], image=k==="logo"||k==="tile";
+        if(!k||file.size<1||file.size>(image?3000000:100000000)||(k==="logo"&&file.type!=="image/png")||(k==="tile"&&!/^image\/(png|jpeg|webp)$/.test(file.type))){rejected++;continue;}
+        if(image&&photoCount()>=photoLimit()&&!(k==="logo"&&st.djLogo)){rejected++;continue;}
+        if(!image&&st.nicheFiles.length>=20){rejected++;continue;}
+        const total=st.nicheFiles.concat(allUnitPhotos(),st.djLogo&&k!=="logo"?[st.djLogo]:[]).reduce((a,r)=>a+r.file.size,0);
+        if(total+file.size>mediaBudget()){rejected++;continue;}
+        const record={file,kind:k,preview:image?URL.createObjectURL(file):"",assetId:null};
+        if(k==="logo"){revokeRecord(st.djLogo);st.djLogo=record;}else if(k==="tile")st.unitPhotos.push(record);else st.nicheFiles.push(record);
+      }
+      updateNicheMedia();updateGallery();renderStudio();
+      if(rejected)$("nicheMediaNote").textContent+=` ${rejected} file ditolak: format, ukuran atau batas media/foto.`;
+    };
+    $("djLogo").addEventListener("change",e=>addNicheFiles(e.target.files,"logo"));
+    $("unitPhotos").addEventListener("change",e=>addNicheFiles(e.target.files,"tile"));
+    $("nicheFiles").addEventListener("change",e=>addNicheFiles(e.target.files));
+    $("djLogoRemove").addEventListener("click",()=>{if(!requireEditor())return;revokeRecord(st.djLogo);st.djLogo=null;$("djLogo").value="";updateNicheMedia();updateGallery();renderStudio();});
+    $("nicheFileList").addEventListener("click",e=>{const b=e.target.closest("[data-niche-remove]");if(!b||!requireEditor())return;const r=[...st.nicheFiles,...st.unitPhotos,...(st.djLogo?[st.djLogo]:[])][Number(b.dataset.nicheRemove)];if(!r)return;revokeRecord(r);st.nicheFiles=st.nicheFiles.filter(x=>x!==r);st.unitPhotos=st.unitPhotos.filter(x=>x!==r);if(r===st.djLogo)st.djLogo=null;updateNicheMedia();updateGallery();renderStudio();});
+    for(const id of ["djVariant","djTitle","gigTitle","gigDate","gigVenue","gigCity","gigLink","unitName","unitLocation","unitType","unitDuration","unitPrice","unitBooking"])$(id).addEventListener("input",()=>{if(requireEditor())renderStudio();});
+    $("sk").addEventListener("change",()=>{if(!requireEditor())return;clearNicheRecords();updateGallery();updateNicheMedia();renderStudio();});
+    const uploadMissingMedia = async slug => {
+      if(nicheMediaAllowed())for(const r of [...st.nicheFiles,...allUnitPhotos(),...(st.djLogo?[st.djLogo]:[])])if(!r.assetId)r.assetId=await rawUpload(slug,r);
+      if (st.a && !st.aKey) st.aKey=await uploadMediaReal(slug,"avatar",st.a);
+      if (st.c && !st.cKey) st.cKey=await uploadMediaReal(slug,"cover",st.c);
+      if (st.bgImg && !st.bgKey) st.bgKey=await uploadMediaReal(slug,"background",st.bgImg);
+      for (const tile of activeTileBuckets().flat()) if(tile.img&&!tile.assetId)tile.assetId=await uploadMediaReal(slug,"tile",tile.img);
+      for (const g of st.gallery) if(g.preview&&!g.assetId)g.assetId=await uploadMediaReal(slug,"tile",g.preview);
+    };
+    const setPhoto = (id,field,key,max) => $(id).addEventListener("change", e=>{
+      if (!requireEditor()) return;
+      if (!st[field] && !st[key] && photoCount()>=photoLimit()) {$("upn").textContent="Batas foto per halaman tercapai.";return;}
+      prepImage(e.target.files[0],max,d=>{st[field]=d;st[key]="";if(field==="bgImg")$("sbg").value="none";renderStudio();updateGallery();});
+    });
+    setPhoto("fa","a","aKey",512);
+    setPhoto("fc","c","cKey",1200);
+    setPhoto("fb","bgImg","bgKey",1200);
+    $("galleryInput").addEventListener("change", async e=>{
+      if(!requireEditor())return;
+      for(const file of Array.from(e.target.files||[])){
+        if(photoCount()>=photoLimit()){ $("galleryNote").textContent="Batas foto per halaman tercapai."; break; }
+        await prepImage(file,1200,d=>st.gallery.push({preview:d,alt:"Foto galeri"}));
+        updateGallery();renderStudio();
+      }
+      e.target.value="";
+    });
+    $("galleryUrlAdd").addEventListener("click",()=>{
+      if(!requireEditor()||photoCount()>=photoLimit())return;
+      const url=httpsUrl($("galleryUrl").value);
+      if(!url){$("galleryNote").textContent="Gunakan tautan gambar HTTPS yang sah.";return;}
+      st.gallery.push({url,alt:"Foto galeri"});$("galleryUrl").value="";updateGallery();renderStudio();
+    });
+    $("galleryList").addEventListener("click",e=>{
+      const btn=e.target.closest("[data-gallery-remove]");if(!btn||!requireEditor())return;
+      st.gallery.splice(Number(btn.dataset.galleryRemove),1);updateGallery();renderStudio();
+    });
+    $("linkLayout").addEventListener("change",()=>{if(canEdit()){st.linkLayout=$("linkLayout").value;renderStudio();}});
+    $("studioVideo").addEventListener("input",()=>{if(canEdit()){st.video=$("studioVideo").value;renderStudio();}});
+    $("videoAutoplay").addEventListener("change",()=>{if(canEdit())st.autoplay=$("videoAutoplay").checked;});
+    $("videoSlot").addEventListener("change",()=>{if(canEdit()){st.videoSlot=Number($("videoSlot").value);renderStudio();}});
+    $("photoSlot").addEventListener("change",()=>{if(canEdit()){st.photoSlot=Number($("photoSlot").value);renderStudio();}});
     $("azoom").addEventListener("input", () => { st.aZoom = Number($("azoom").value); renderStudio(); });
     $("czoom").addEventListener("input", () => { st.cZoom = Number($("czoom").value); renderStudio(); });
     $("cropReset").addEventListener("click", () => {
@@ -1496,9 +1818,7 @@
     stScr.addEventListener("pointercancel", endPan);
     ["sn", "sb", "su", "slayout", "sbg", "sfont", "sglass", "sradius"].forEach((id) => $(id).addEventListener("input", renderStudio));
 
-    syncPlanLocks();
-    renderSecControls();
-    renderStudio();
+    // Studio remains inert until the server confirms an active paid plan.
 
     // Studio Cancel, Clear Media, and Full Reset actions
     const resetStudioToNiche = (msg) => {
@@ -1506,7 +1826,11 @@
       $("sn").value = "Nama Kamu";
       $("su").value = "namakamu";
       $("sb").value = "Tulis satu kalimat tentangmu";
-      st.a = ""; st.c = ""; st.bgImg = "";
+      clearNicheRecords();st.template="";st.surface="";updateTemplatePicker();
+      st.a = ""; st.c = ""; st.bgImg = ""; st.aKey=""; st.cKey=""; st.bgKey=""; st.gallery=[]; st.video=""; st.borders={};
+      $("studioVideo").value=""; $("linkLayout").value="list"; st.linkLayout="list";
+      for(const t of [st.s2Tiles,st.s3Tiles,...st.customs.map(c=>c.tiles)].flat()){t.img="";t.assetId="";}
+      updateGallery();
       st.aPos = { x: 50, y: 50 }; st.aZoom = 1;
       st.cPos = { x: 50, y: 50 }; st.cZoom = 1;
       st.s1Links = makeS1Links(k);
@@ -1524,7 +1848,10 @@
     }
     if ($("clearMediaBtn")) {
       $("clearMediaBtn").addEventListener("click", () => {
-        st.a = ""; st.c = ""; st.bgImg = "";
+        clearNicheRecords();updateNicheMedia();
+        st.a = ""; st.c = ""; st.bgImg = ""; st.aKey=""; st.cKey=""; st.bgKey=""; st.gallery=[];
+        for(const t of [st.s2Tiles,st.s3Tiles,...st.customs.map(c=>c.tiles)].flat()){t.img="";t.assetId="";}
+        updateGallery();
         st.aPos = { x: 50, y: 50 }; st.aZoom = 1;
         st.cPos = { x: 50, y: 50 }; st.cZoom = 1;
         renderStudio();
@@ -1555,6 +1882,7 @@
     }
     if ($("copyUrlBtn")) {
       $("copyUrlBtn").addEventListener("click", () => {
+        if (!requireEditor()) return;
         const url = $("shareUrl").textContent;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(url).then(() => { $("shareNote").textContent = `Tersalin: ${url}`; });
@@ -1565,6 +1893,7 @@
     }
     if ($("dlQrBtn")) {
       $("dlQrBtn").addEventListener("click", () => {
+        if (!requireEditor()) return;
         const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "namakamu";
         const svg = makeQrSvg(`https://swink.my.id/${slug}`);
         const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
@@ -1578,6 +1907,7 @@
     }
     if ($("ltImportBtn")) {
       $("ltImportBtn").addEventListener("click", () => {
+        if (!requireEditor()) return;
         const raw = ($("ltInput").value || "").trim();
         if (!raw) { $("ltNote").textContent = "Tempel minimal satu baris tautan dulu."; return; }
         const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -1607,87 +1937,136 @@
       });
     }
     const buildPageDocV1 = () => {
-      const isXrv = st.plan === "xrv" || st.plan === "xlv";
-      const isXlv = st.plan === "xlv";
+      if (!canEdit()) throw new Error("Demo tidak menghasilkan dokumen penerbitan.");
       const cleanSocials = {};
-      Object.entries(st.socials || {}).forEach(([k, v]) => {
-        const u = String(v || "").trim();
-        if (u.startsWith("https://")) cleanSocials[k] = u;
-      });
-      const blocks = [
-        {
-          id: "links-main",
-          type: "links",
-          items: st.s1Links.map((lk, idx) => {
-            const item = {
-              label: (lk.label || "Tautan").slice(0, 40),
-              url: /^https:\/\//i.test(lk.url || "") ? lk.url : "https://swink.my.id",
-              featured: idx < 2
-            };
-            if (lk.from) item.showFrom = `${lk.from}T00:00:00Z`;
-            if (lk.until) item.showUntil = `${lk.until}T23:59:59Z`;
-            return item;
-          })
-        }
-      ];
-      if (isXrv) {
-        const maxCustom = PLAN_META[st.plan].customCount;
-        st.customs.slice(0, maxCustom).forEach((c, i) => {
-          const allowLp = (XRV_LP_PRESETS.has(c.preset) && isXrv) || (XLV_ONLY_LP_PRESETS.has(c.preset) && isXlv);
-          if (allowLp) {
-            blocks.push({
-              id: `lp-${i + 1}`,
-              type: "landing",
-              variant: c.preset,
-              title: c.title,
-              items: c.tiles.map((t) => ({ title: t.title, desc: t.desc }))
-            });
-          }
-        });
+      for(const [key,raw] of Object.entries(st.socials)){
+        if(!String(raw).trim())continue;
+        const normalized=socialUrl(key,raw);
+        if(!normalized)throw new Error("Tautan sosial "+key+" tidak valid.");
+        cleanSocials[key]=normalized;
       }
-      return {
-        version: 1,
-        niche: $("sk").value,
-        profile: {
-          name: ($("sn").value.trim() || "Nama Kamu").slice(0, 40),
-          bio: $("sb").value.trim().slice(0, 155),
-          ...(st.aKey ? { avatarAssetId: st.aKey } : {}),
-          ...(st.cKey && isXrv ? { coverAssetId: st.cKey } : {}),
-          ...(Object.keys(cleanSocials).length ? { socials: cleanSocials } : {})
-        },
-        theme: {
-          preset: `${$("sk").value}-default`,
-          accent: /^#[0-9a-fA-F]{6}$/.test(st.accent || "") ? st.accent : "#ff2fa3"
-        },
-        seo: {
-          indexable: Boolean(st.seo.indexable),
-          metaDescription: (st.seo.desc.trim() || $("sb").value.trim()).slice(0, 155)
-        },
-        blocks
-      };
+      const section = (id, title, tiles, mode, styleKey) => ({
+        id,type:"section",title,layout:mode==="cards"?"list":"grid",
+        items:tiles.map(tile=>({title:String(tile.title||"Sorotan"),desc:String(tile.desc||""),...(tile.assetId?{assetId:tile.assetId}:{})})),
+        ...docStyle(styleKey)
+      });
+      const items=st.s1Links.map((lk,idx)=>{
+        let url=httpsUrl(lk.url);
+        if(!url)throw new Error("Tombol "+(idx+1)+" memerlukan tautan HTTPS.");
+        const item={label:(lk.label||"Tautan").slice(0,40),url,featured:idx<2,...docStyle("link-"+idx)};
+        if(lk.from)item.showFrom=lk.from+"T00:00:00Z";
+        if(lk.until)item.showUntil=lk.until+"T23:59:59Z";
+        return item;
+      });
+      const blocks=[
+        {id:"links-main",type:"links",items,layout:st.linkLayout,...docStyle("links")},
+        section("story",st.s2Title,st.s2Tiles,st.s2Layout,"s2"),
+        section("niche",st.s3Title,st.s3Tiles,st.s3Style,"s3")
+      ];
+      const v=st.video.trim()?videoUrl(st.video):null;
+      if(st.video.trim()&&!v)throw new Error("Gunakan tautan video YouTube/TikTok lengkap.");
+      if(v&&st.gallery.length&&st.videoSlot===st.photoSlot)throw new Error("Video dan galeri harus memakai layar custom berbeda.");
+      let landingCount=0;
+      for(let i=0;i<PLAN_META[st.plan].customCount;i++){
+        const c=st.customs[i];
+        const k=$("sk").value;
+        if(k==="dj"&&i===0&&hasDJ()){
+          blocks.push({id:"dj-showcase",type:"dj-showcase",title:$("djTitle").value.trim()||"Showcase DJ",variant:$("djVariant").value,...(st.djLogo?{logoAssetId:st.djLogo.assetId}:{}),items:st.nicheFiles.length?st.nicheFiles.map(r=>({title:r.file.name.slice(0,60),[r.kind+"AssetId"]:r.assetId})): [{title:($("djTitle").value.trim()||"Showcase DJ")}],...docStyle("c"+i)});continue;
+        }
+        if(k==="apartment"&&i===0&&hasUnit()){
+          const units=[...st.units,...($("unitName").value.trim()?[readUnit()]:[])];if(units.length>5)throw new Error("Maksimal 5 unit.");
+          blocks.push({id:"apartment-catalog",type:"apartment-catalog",title:"Katalog unit",units:units.map(({photos,...u})=>({...u,photoAssetIds:photos.map(r=>r.assetId)})),...docStyle("c"+i)});continue;
+        }
+        if(k==="dj"&&i===1&&hasGig()){
+          const items=[...st.gigs,...($("gigTitle").value.trim()?[readGig()]:[])];if(items.length>5)throw new Error("Maksimal 5 agenda.");
+          blocks.push({id:"gig-schedule",type:"gig-schedule",items,...docStyle("c"+i)});continue;
+        }
+        if(k==="apartment"&&i===2&&st.nicheFiles.length){blocks.push({id:"media-main",type:"media",title:"Media unit",items:st.nicheFiles.map(r=>({kind:r.kind,assetId:r.assetId,title:r.file.name.slice(0,60)})),...docStyle("c"+i)});continue;}
+        if(v&&i===st.videoSlot){blocks.push({id:"video-main",type:"video",url:v,title:c.title,autoplay:st.autoplay,...docStyle("c"+i)});continue;}
+        if(st.gallery.length&&i===st.photoSlot){
+          const photos=st.gallery.map(g=>g.assetId?{assetId:g.assetId,alt:g.alt}:g.url?{url:g.url,alt:g.alt}:null);
+          if(photos.some(g=>!g))throw new Error("Galeri belum selesai diunggah.");
+          blocks.push({id:"photos-main",type:"photos",items:photos,...docStyle("c"+i)});continue;
+        }
+        const lpAllowed = XRV_LP_PRESETS.has(c.preset) || (st.plan==="xlv" && XLV_ONLY_LP_PRESETS.has(c.preset));
+        if(lpAllowed){
+          if(++landingCount>(st.plan==="xlv"?5:2))throw new Error("Batas elemen landing premium tercapai.");
+          if(c.tiles.some(t=>t.assetId||t.img))throw new Error("Gunakan Galeri atau preset Section untuk foto, bukan elemen landing.");
+          blocks.push({id:"landing-"+i,type:"landing",variant:c.preset,title:c.title,items:c.tiles.map(t=>({title:t.title,desc:t.desc})),...docStyle("c"+i)});
+        }else blocks.push(section("custom-"+i,c.title,c.tiles,c.preset,"c"+i));
+      }
+      blocks.push({id:"footer",type:"section",title:st.s6Title,layout:st.s6Footer==="pro-split"?"grid":"list",items:items.slice(0,2).map(l=>({title:l.label,desc:"Buka tautan",url:l.url})),...docStyle("footer")});
+      return {version:1,niche:$("sk").value,profile:{
+        name:($("sn").value.trim()||"Nama Kamu").slice(0,40),bio:$("sb").value.trim().slice(0,155),
+        ...(st.aKey?{avatarAssetId:st.aKey}:{}),...(st.cKey?{coverAssetId:st.cKey}:{}),...(Object.keys(cleanSocials).length?{socials:cleanSocials}:{})
+      },theme:{...(st.template?{template:st.template,surface:st.surface}:{}),preset:`${$("sk").value}-default`,accent:/^#[0-9a-fA-F]{6}$/.test(st.accent||"")?st.accent:({"dj":"#ff2fa3","dev":"#3ddc97","yt":"#e62117","sm":"#ff7aa5","gm":"#2be6ff","apartment":"#f3b63f"}[$("sk").value] || "#ff2fa3"),
+        ...(st.bgKey?{backgroundAssetId:st.bgKey}:{}),
+        ...(["aurora","prism","borealis","sunset","silk"].includes($("sbg").value)&&!st.bgKey?{canvas:$("sbg").value}:{}),
+        ...(st.plan==="xlv"?{font:$("sfont").value}:{})
+      },seo:{indexable:Boolean(st.seo.indexable),metaDescription:(st.seo.desc.trim()||$("sb").value.trim()).slice(0,155)},blocks};
     };
 
-    // Check active session silently & wire zero-touch auto-publish button
-    const authStatus = $("authStatus");
-    if (authStatus && location.protocol === "https:") {
-      fetch("/auth/me", { credentials: "include" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data && data.authenticated && data.user) {
-            authStatus.innerHTML = `Masuk sebagai <b>${esc(data.user.email)}</b> (<code>swink.${esc(data.user.plan || "free")}</code>) · Siap terbitkan otomatis.`;
+    // The public demo never fetches a session; only explicit "Masuk Studio" does.
+    $("studioEnterBtn").addEventListener("click", async () => {
+      $("studioEnterBtn").disabled = true;
+      $("authStatus").textContent = "Memverifikasi paket akun...";
+      authorized = false;
+      try {
+        const response = await fetch("/auth/me", { credentials: "include", cache: "no-store" });
+        const data = response.ok ? await response.json() : null;
+        const plan = data?.user?.plan;
+        if (!data?.authenticated) {
+          $("authStatus").textContent = "Silakan login terlebih dahulu. Demo masih bisa dilihat. ";
+          const a = document.createElement("a"); a.href = "/auth/google"; a.textContent = "Login Google"; $("authStatus").append(a);
+          return;
+        }
+        if (plan !== "xrv" && plan !== "xlv") {
+          $("authStatus").textContent = "Paket Free hanya bisa membuka demo. Pilih XRV atau XLV untuk Studio.";
+          return;
+        }
+        const expires=data.user.plan_expires_at;
+        const expiry=expires == null || expires==="" ? Infinity : Date.parse(/^\d{4}-\d{2}-\d{2} /.test(expires)?expires.replace(" ","T")+"Z":expires);
+        if(!(expiry>Date.now())) { $("authStatus").textContent="Paket telah kedaluwarsa. Demo tetap tersedia."; return; }
+        paidExpiry=expiry; st.plan = plan; authorized = true;
+        streamEnabled=false;
+        try{const capabilities=await fetch("/api/media/capabilities",{credentials:"include",cache:"no-store"});if(capabilities.ok)streamEnabled=(await capabilities.json()).streamEnabled===true;}catch{}
+        clearTimeout(expiryTimer);
+        const checkExpiry = () => {
+          if(Date.now()<paidExpiry) {
+            if(Number.isFinite(paidExpiry))expiryTimer=setTimeout(checkExpiry,Math.min(paidExpiry-Date.now(), 2147483647));
+            return;
           }
-        })
-        .catch(() => {});
-    }
+          authorized=false; $("studioDemoBtn").click(); $("authStatus").textContent="Masa aktif paket habis. Perpanjang untuk membuka Studio.";
+        };
+        checkExpiry();
+        $("studioDemo").hidden = true;
+        $("studioEditor").hidden = false; $("studioEditor").inert = false;
+        $("studioEnterBtn").hidden = true; $("studioDemoBtn").hidden = false;
+        $("authStatus").textContent = `Paket swink.${plan} aktif. Studio siap digunakan.`;
+        syncPlanLocks(); updateTemplatePicker(); updateNicheMedia(); renderSecControls(); renderStudio(); showWizardStep(wizardStep); updateGallery();
+      } catch {
+        $("authStatus").textContent = "Akun belum dapat diverifikasi. Studio tetap terkunci.";
+      } finally { $("studioEnterBtn").disabled = false; }
+    });
     if ($("publishBtn")) {
       $("publishBtn").addEventListener("click", async () => {
+        if (!requireEditor() || wizardStep !== 5) return;
+        if (uploadPending) { $("secMsg").textContent = "Tunggu proses unggah foto selesai."; return; }
         const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
         if (slug.length < 3 || RES.has(slug)) {
           $("secMsg").textContent = "Pilih alamat panggung valid (3–24 karakter, bukan nama cadangan) dulu.";
           return;
         }
-        $("secMsg").textContent = `Menerbitkan swink.my.id/${slug}...`;
+        if($("sk").value==="apartment"&&st.unitPhotos.length&&!$("unitName").value.trim()){$("secMsg").textContent="Isi nama unit sebelum mengunggah foto.";return;}
+        if(photoCount()>photoLimit()) {$("secMsg").textContent="Batas foto per halaman tercapai.";return;}
+        if(st.video.trim()&&!videoUrl(st.video)) {$("secMsg").textContent="Tautan video tidak valid.";return;}
+        if(nicheMediaAllowed()&&((($("sk").value==="dj"&&hasDJ())||($("sk").value==="apartment"&&hasUnit()))&&((st.video.trim()&&st.videoSlot===0)||(st.gallery.length&&st.photoSlot===0))||($("sk").value==="dj"&&hasGig()&&((st.video.trim()&&st.videoSlot===1)||(st.gallery.length&&st.photoSlot===1)))||($("sk").value==="apartment"&&st.nicheFiles.length&&((st.video.trim()&&st.videoSlot===2)||(st.gallery.length&&st.photoSlot===2))))){$("secMsg").textContent="Pilih layar berbeda untuk galeri/video eksternal dan konten niche.";return;}
+        if(st.video.trim()&&st.gallery.length&&st.videoSlot===st.photoSlot) {$("secMsg").textContent="Pilih layar custom berbeda untuk video dan foto.";return;}
+        if(st.s1Links.some(l=>!httpsUrl(l.url))||Object.entries(st.socials).some(([k,v])=>String(v).trim()&&!socialUrl(k,v))) {$("secMsg").textContent="Periksa tautan HTTPS dan akun sosial.";return;}
+        $("publishBtn").disabled=true;
+        $("secMsg").textContent = `Menyiapkan media dan menerbitkan swink.my.id/${slug}...`;
         try {
+          await uploadMissingMedia(slug);
           const res = await fetch(`/api/pages/${slug}/publish`, {
             method: "POST",
             credentials: "include",
@@ -1711,57 +2090,34 @@
             $("liveBannerUrl").textContent = `${liveUrl} · https://${slug}.swink.my.id`;
             $("liveOpenBtn").setAttribute("href", liveUrl);
           }
-        } catch {
-          $("secMsg").textContent = "Server API backend belum terhubung (pastikan service swink-api di Render sudah Live).";
-        }
+        } catch(error) {
+          $("secMsg").textContent = error instanceof Error ? error.message : "Server belum terhubung.";
+        } finally {$("publishBtn").disabled=false;}
       });
     }
 
-    // One-Tap 5-Layout Quick Setup Wizard (gallery uploads without image URLs + instant publish)
-    const ONE_TAP_PRESETS = {
-      "neon-stage": { niche: "dj", flow: "full", bg: "aurora", glass: "neon", s2: "bento", s3: "horizontal", accent: "#ff2fa3" },
-      "swiss-min": { niche: "dev", flow: "flow", bg: "borealis", glass: "none", s2: "editorial", s3: "horizontal", accent: "#3ddc97" },
-      "matte-creator": { niche: "yt", flow: "flow", bg: "sunset", glass: "solid", s2: "gallery", s3: "horizontal", accent: "#ff4b3e" },
-      "lookbook-pro": { niche: "sm", flow: "full", bg: "silk", glass: "solid", s2: "bento", s3: "horizontal", accent: "#ff7aa5" },
-      "landing-zero": { niche: "gm", flow: "full", bg: "prism", glass: "solid", s2: "lp-hero", s3: "lp-faq", accent: "#2be6ff" }
+    const OLD_TEMPLATES={
+      "neon-stage":["dj","full","aurora","neon","bento","horizontal","#ff2fa3"],
+      "swiss-min":["dev","flow","borealis","none","editorial","horizontal","#3ddc97"],
+      "matte-creator":["yt","flow","sunset","solid","gallery","horizontal","#ff4b3e"],
+      "lookbook-pro":["sm","full","silk","solid","bento","horizontal","#ff7aa5"],
+      "landing-zero":["gm","full","prism","soft","lp-hero","lp-faq","#2be6ff"],
+      "apartment-stage":["apartment","full","none","soft","gallery","cards","#f3b63f"]
     };
-    const otGrid = $("oneTapGrid");
-    if (otGrid) {
-      otGrid.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-ot]");
-        if (!btn) return;
-        const p = ONE_TAP_PRESETS[btn.dataset.ot];
-        if (!p) return;
-        otGrid.querySelectorAll(".ot-btn").forEach((b) => b.classList.toggle("on", b === btn));
-        $("sk").value = p.niche;
-        $("slayout").value = p.flow;
-        st.accent = p.accent;
-        const isXrv = st.plan === "xrv" || st.plan === "xlv";
-        const isXlv = st.plan === "xlv";
-        if (isXrv) $("sbg").value = p.bg;
-        if (isXlv) $("sglass").value = p.glass;
-        st.s2Layout = p.s2 === "lp-hero" && !isXrv ? "bento" : p.s2;
-        st.s3Style = p.s3 === "lp-faq" && !isXrv ? "horizontal" : p.s3;
-        st.s1Links = makeS1Links(p.niche);
-        st.s3Title = (NICHE_S3[p.niche] || NICHE_S3.dj).title;
-        st.s3Tiles = makeTilesFromNicheS3(p.niche);
-        renderSecControls();
-        renderStudio();
-        $("secMsg").textContent = `Layout One-Tap "${btn.querySelector("b").textContent}" diterapkan.`;
-      });
-    }
-    if ($("otAv")) $("otAv").addEventListener("change", (e) => prepImage(e.target.files[0], 512, (d) => { st.a = d; st.aPos = { x: 50, y: 50 }; st.aZoom = 1; renderStudio(); uploadMediaReal("avatar", d); }));
-    if ($("otCov")) $("otCov").addEventListener("change", (e) => prepImage(e.target.files[0], 1200, (d) => { st.c = d; st.cPos = { x: 50, y: 50 }; st.cZoom = 1; renderStudio(); uploadMediaReal("cover", d); }));
-    if ($("otBanner")) $("otBanner").addEventListener("change", (e) => prepImage(e.target.files[0], 900, (d) => { if (st.s2Tiles[0]) st.s2Tiles[0].img = d; renderSecControls(); renderStudio(); uploadMediaReal("tile", d); }));
-    const syncOtInputs = () => {
-      if ($("otIg") && $("otIg").value.trim()) st.socials.ig = $("otIg").value.trim();
-      if ($("otTt") && $("otTt").value.trim()) st.socials.tt = $("otTt").value.trim();
-      if ($("otYt") && $("otYt").value.trim()) st.socials.yt = $("otYt").value.trim();
-      if ($("otCta") && $("otCta").value.trim() && st.s1Links[0]) st.s1Links[0].label = $("otCta").value.trim();
-      renderStudio();
+    const updateTemplatePicker=()=>{
+      $("oneTapGrid").innerHTML=templateButtons(TEMPLATE_COLLECTION[st.plan]||[],st.template,"ot")+`<button type="button" class="ot-btn${!st.template?" on":""}" data-ot="legacy"><b>Tema lama</b><small>Palet niche asli</small></button>`+Object.keys(OLD_TEMPLATES).map(id=>`<button type="button" class="ot-btn" data-ot="${id}"><b>${id.replaceAll("-"," ")}</b><small>Preset lama</small></button>`).join("");
     };
-    ["otIg", "otTt", "otYt", "otCta"].forEach((id) => { if ($(id)) $(id).addEventListener("input", syncOtInputs); });
-    if ($("otPublishBtn")) $("otPublishBtn").addEventListener("click", () => { syncOtInputs(); if ($("publishBtn")) $("publishBtn").click(); });
+    $("oneTapGrid").addEventListener("click",e=>{
+      const b=e.target.closest("[data-ot]");if(!b||!requireEditor())return;
+      if(b.dataset.ot==="legacy"){st.template="";st.surface="";}else if(OLD_TEMPLATES[b.dataset.ot]){
+        const [niche,flow,bg,glass,s2,s3,accent]=OLD_TEMPLATES[b.dataset.ot];
+        st.template="";st.surface="";$("slayout").value=flow;$("sbg").value=bg;if(st.plan==="xlv")$("sglass").value=glass;st.s2Layout=s2;st.s3Style=s3;st.accent=accent;
+      }else{
+        const t=TEMPLATE_COLLECTION[st.plan].find(x=>x[0]===b.dataset.ot);if(!t)return;
+        [st.template,,st.surface]=t;$("slayout").value=t[3];st.linkLayout=t[4];$("linkLayout").value=t[4];
+      }
+      updateTemplatePicker();renderSecControls();renderStudio();$("secMsg").textContent="Template siap. Konten dan niche tidak diubah.";
+    });
     if ($("liveCopyBtn")) {
       $("liveCopyBtn").addEventListener("click", () => {
         const href = $("liveOpenBtn")?.getAttribute("href") || "https://swink.my.id";
@@ -1771,6 +2127,7 @@
 
     if ($("refreshStatsBtn")) {
       $("refreshStatsBtn").addEventListener("click", async () => {
+        if (!requireEditor()) return;
         const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
         if (slug.length < 3) { $("statsNote").textContent = "Isi alamat halaman (min 3 karakter) dulu."; return; }
         $("statsTotal").textContent = "Memuat...";
@@ -1793,8 +2150,13 @@
 
     if ($("expJsonBtn")) {
       $("expJsonBtn").addEventListener("click", () => {
+        if (!requireEditor()) return;
         const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24) || "namakamu";
-        const doc = buildPageDocV1();
+        let doc;
+        try {
+          if ([st.a&&!st.aKey,st.c&&!st.cKey,st.bgImg&&!st.bgKey, ...activeTileBuckets().flat().map(t=>t.img&&!t.assetId), ...st.gallery.map(g=>g.preview&&!g.assetId), ...[...st.nicheFiles,...allUnitPhotos(),...(st.djLogo?[st.djLogo]:[])].map(r=>!r.assetId)].some(Boolean)) throw new Error("Selesaikan upload melalui Terbitkan terlebih dahulu agar foto bisa dirujuk.");
+          doc = buildPageDocV1();
+        } catch(error) { $("jsonNote").textContent=error.message; return; }
         const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json;charset=utf-8" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
@@ -1806,6 +2168,7 @@
     }
     if ($("impJsonFile")) {
       $("impJsonFile").addEventListener("change", (e) => {
+        if (!requireEditor()) return;
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
@@ -2071,12 +2434,13 @@
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || "gagal memuat");
         const plan = data.plan || "free";
-        const mode = (data.billing_mode || "sandbox").toUpperCase();
+        const mode = data.billing_mode === "live" ? "CHECKOUT" : "MANUAL REVIEW";
         badge.textContent = `swink.${plan}`;
         billMode.textContent = `Billing: ${mode}`;
         if (billBadge) billBadge.textContent = `Mode ${mode}`;
         userLine.innerHTML = `Masuk sebagai <b>${esc(data.user.email)}</b> · Paket aktif: <code>swink.${esc(plan)}</code>`;
         studioBtn.hidden = false;
+        studioBtn.querySelector("span").textContent = plan==="xrv"||plan==="xlv" ? "Buka Studio" : "Lihat demo (Free)";
         logoutBtn.hidden = false;
         panels.hidden = false;
 
@@ -2094,7 +2458,7 @@
                 </div>`
               )
               .join("")
-          : `<p class="note" style="margin:0">Belum ada panggung yang diterbitkan. Buka <a href="/studio" style="color:var(--cyan)">Studio Editor</a> lalu klik <b>Terbitkan ke swink.my.id</b>.</p>`;
+          : `<p class="note" style="margin:0">Belum ada panggung yang diterbitkan. ${plan==="xrv"||plan==="xlv"?'<a href="/studio">Buka Studio Editor</a>.':'<a href="/harga">Pilih paket aktif</a> untuk menerbitkan.'}</p>`;
 
         const dList = document.getElementById("dashDomainsList");
         const doms = data.domains || [];
@@ -2358,6 +2722,8 @@
         if (!file || file.size > 5 * 1024 * 1024) throw new Error("Bukti wajib JPG, PNG, WEBP, atau PDF maksimal 5 MB.");
         const res = await fetch("/api/payments", { method: "POST", body: new FormData(form) });
         const data = await res.json();
+        if(res.status===401)throw new Error("Login Google terlebih dahulu untuk mengirim bukti pembayaran.");
+        if(res.status===409)throw new Error("Bukti sudah pernah dikirim. Periksa status pesanan.");
         if (!res.ok) throw new Error(data.error || "Pengiriman gagal.");
         localStorage.setItem("swink_payment", JSON.stringify({ id: data.payment_id, token: data.access_token }));
         if (result) result.innerHTML = `Bukti diterima. Status: menunggu konfirmasi manual.<br>ID transaksi: <code>${esc(data.payment_id)}</code>`;

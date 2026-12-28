@@ -10,10 +10,17 @@ export interface Profile {
   socials?: Record<string, string>;
 }
 
+export type SurfaceId = "pastel" | "clay" | "matte" | "abstract" | "doodle";
+export type TemplateId = "free-portrait" | "free-stack" | "free-grid" | "xrv-pastel" | "xrv-clay" | "xrv-matte" | "xrv-abstract" | "xrv-doodle" | "xlv-atelier" | "xlv-mosaic" | "xlv-gallery" | "xlv-editorial" | "xlv-arcade";
 export interface Theme {
+  template?: TemplateId;
+  surface?: SurfaceId;
   preset: string;
   accent?: string;
   lite?: boolean;
+  backgroundAssetId?: string;
+  canvas?: "aurora" | "prism" | "borealis" | "sunset" | "silk";
+  font?: "system" | "mono" | "serif" | "rounded";
 }
 
 export interface Seo {
@@ -21,7 +28,19 @@ export interface Seo {
   metaDescription?: string;
 }
 
+export interface BlockStyle {
+  border?: {
+    color?: string;
+    width?: 0 | 1 | 2 | 3 | 4;
+    radius?: number;
+  };
+  glass?: boolean;
+}
+
+export type BlockLayout = "list" | "grid";
+
 export interface LinkItem {
+  style?: BlockStyle;
   label: string;
   url: string;
   featured?: boolean;
@@ -31,8 +50,12 @@ export interface LinkItem {
 }
 
 export interface LinksBlock {
+  layout?: BlockLayout;
+  style?: BlockStyle;
   id: string;
   type: "links";
+  /** Legacy Studio documents included a title; retain compatibility. */
+  title?: string;
   items: LinkItem[];
 }
 
@@ -45,6 +68,7 @@ export interface GigScheduleItem {
 }
 
 export interface GigScheduleBlock {
+  style?: BlockStyle;
   id: string;
   type: "gig-schedule";
   items: GigScheduleItem[];
@@ -58,6 +82,7 @@ export interface MixtapeItem {
 }
 
 export interface MixtapeBlock {
+  style?: BlockStyle;
   id: string;
   type: "mixtape";
   items: MixtapeItem[];
@@ -70,12 +95,14 @@ export interface RepoItem {
 }
 
 export interface RepoBlock {
+  style?: BlockStyle;
   id: string;
   type: "repo";
   items: RepoItem[];
 }
 
 export interface CodeSnippetBlock {
+  style?: BlockStyle;
   id: string;
   type: "code-snippet";
   language: string;
@@ -83,9 +110,13 @@ export interface CodeSnippetBlock {
 }
 
 export interface VideoBlock {
+  style?: BlockStyle;
   id: string;
   type: "video";
-  youtubeId: string;
+  /** Legacy identifier; new video embeds use a provider URL. */
+  youtubeId?: string;
+  url?: string;
+  autoplay?: boolean;
   title?: string;
 }
 
@@ -97,12 +128,14 @@ export interface LiveScheduleItem {
 }
 
 export interface LiveScheduleBlock {
+  style?: BlockStyle;
   id: string;
   type: "live-schedule";
   items: LiveScheduleItem[];
 }
 
 export interface DonateBlock {
+  style?: BlockStyle;
   id: string;
   type: "donate";
   label: string;
@@ -111,6 +144,7 @@ export interface DonateBlock {
 }
 
 export interface SignupBlock {
+  style?: BlockStyle;
   id: string;
   type: "signup";
   label: string;
@@ -118,6 +152,7 @@ export interface SignupBlock {
 }
 
 export interface MediaKitBlock {
+  style?: BlockStyle;
   id: string;
   type: "media-kit";
   contactLabel: string;
@@ -128,6 +163,7 @@ export interface MediaKitBlock {
 export type ApartmentDuration = "3 jam" | "6 jam" | "9 jam" | "12 jam" | "24 jam" | "harian";
 
 export interface ApartmentCatalogBlock {
+  style?: BlockStyle;
   id: string;
   type: "apartment-catalog";
   title?: string;
@@ -141,12 +177,16 @@ export interface ApartmentCatalogBlock {
     amenities?: string[];
     durations: Array<{ duration: ApartmentDuration; price: number; originalPrice?: number; promo?: string }>;
     bookingUrl?: string;
+    photoAssetIds?: string[];
+    videoAssetId?: string;
+    pdfAssetId?: string;
   }>;
 }
 
 export type LandingVariant = "lp-hero" | "lp-faq" | "lp-pricing" | "lp-testi" | "lp-lead";
 
 export interface LandingBlock {
+  style?: BlockStyle;
   id: string;
   type: "landing";
   variant: LandingVariant;
@@ -154,7 +194,52 @@ export interface LandingBlock {
   items: Array<{ title: string; desc?: string }>;
 }
 
+export interface PhotoItem {
+  assetId?: string;
+  url?: string;
+  alt?: string;
+}
+
+export interface PhotosBlock {
+  id: string;
+  type: "photos";
+  title?: string;
+  style?: BlockStyle;
+  items: PhotoItem[];
+}
+
+export interface SectionItem {
+  title: string;
+  desc?: string;
+  url?: string;
+  assetId?: string;
+  imageUrl?: string;
+}
+
+export interface SectionBlock {
+  id: string;
+  type: "section";
+  title?: string;
+  layout?: BlockLayout;
+  style?: BlockStyle;
+  items: SectionItem[];
+}
+
+export type MediaKind = "image" | "audio" | "video" | "pdf";
+export type DjShowcaseVariant = "vinyl" | "cassette" | "deck" | "waveform" | "sleeve";
+export interface MediaBlock {
+  id: string; type: "media"; title?: string; style?: BlockStyle;
+  items: Array<{kind: "audio" | "video" | "pdf"; assetId: string; title: string; posterAssetId?: string}>;
+}
+export interface DjShowcaseBlock {
+  id: string; type: "dj-showcase"; title?: string; style?: BlockStyle;
+  variant: DjShowcaseVariant; logoAssetId?: string;
+  items: Array<{title: string; description?: string; audioAssetId?: string; videoAssetId?: string; pdfAssetId?: string; artworkAssetId?: string; url?: string}>;
+}
+
 export type Block =
+  | MediaBlock
+  | DjShowcaseBlock
   | LinksBlock
   | GigScheduleBlock
   | MixtapeBlock
@@ -166,7 +251,9 @@ export type Block =
   | SignupBlock
   | MediaKitBlock
   | ApartmentCatalogBlock
-  | LandingBlock;
+  | LandingBlock
+  | PhotosBlock
+  | SectionBlock;
 
 export interface PageDocument {
   version: 1;
