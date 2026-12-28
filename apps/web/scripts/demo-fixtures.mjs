@@ -61,7 +61,7 @@ export function buildTemplateDemos(distDir, origin) {
     if(!validatePageDoc(doc)|| (template.plan!=="free"&&!enforcePlanOnDoc(doc,template.plan).ok)) throw Error("Invalid template demo: "+path);
     const target=join(distDir,path,"index.html");
     mkdirSync(dirname(target),{recursive:true});
-    let html=renderPublicPage(doc,path,origin,{plan:template.plan});
+    let html=renderPublicPage(doc,path,origin,{plan:template.plan,preview:"sample"});
     // Static frame artwork demonstrates the intended proportions without external requests or invented media.
     if(template.niche&&["yt","sm","gm","apartment"].includes(niche)){
       const portrait=niche==="sm";

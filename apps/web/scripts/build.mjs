@@ -40,15 +40,27 @@ if (existsSync(publicSrc)) {
 }
 
 const pages = getAllPages();
+const examplesDir = resolve(webRoot, "..", "..", "packages", "blocks", "examples");
 const today = new Date().toISOString().slice(0, 10);
 
 for (const page of pages) {
-  const html = renderLayout(page).replace('href="/styles.css"','href="/'+cssFile+'"').replace('src="/client.js"','src="/'+jsFile+'"');
+  let html = renderLayout(page).replace('href="/styles.css"','href="/'+cssFile+'"').replace('src="/client.js"','src="/'+jsFile+'"');
   const outPath =
     page.path === "/"
       ? join(distDir, "index.html")
       : join(distDir, page.path.slice(1), "index.html");
   mkdirSync(dirname(outPath), { recursive: true });
+  if (page.path.startsWith("/preview/")) {
+    const niche=page.path.split("/").at(-1);
+    const doc=JSON.parse(readFileSync(join(examplesDir,niche+".json"),"utf8"));
+    const labels={dj:["Beli tiket malam ini","Dengar Mixtape Vol.3","Booking acara & EO"],dev:["Lihat repositori","Portofolio terpilih","Hubungi developer"],yt:["Tonton video terbaru","Playlist favorit","Kontak channel"],sm:["Lihat karya","Kolaborasi","Hubungi kreator"],gm:["Jadwal live","Gabung komunitas","Dukung stream"],apartment:["Lihat unit tersedia","Cek promo hari ini","Hubungi pengelola"]}[niche];
+    doc.seo={indexable:false,metaDescription:"Contoh renderer publik Swink; tidak diterbitkan sebagai profil kreator."};
+    doc.theme={...doc.theme,layout:"flow",sectionShape:"soft",buttonShape:"rounded"};
+    if(niche==="dj") doc.blocks.splice(1,0,{id:"demo-vinyl",type:"dj-showcase",title:"Midnight Frequency Vol.3",variant:"vinyl",items:[{title:"Demo mixtape"}]});
+    doc.blocks.unshift({id:"demo-primary-links",type:"links",layout:"grid",items:labels.map((label,i)=>({label,url:ORIGIN+"/studio",featured:i===0}))});
+    if(!validatePageDoc(doc))throw Error("Invalid renderer sample: "+page.path);
+    html=renderPublicPage(doc,page.path.slice(1),ORIGIN,{plan:"xrv",preview:"sample"});
+  }
   writeFileSync(outPath, html, "utf8");
 }
 
@@ -83,7 +95,6 @@ const stagesPayload = Object.fromEntries(
 writeFileSync(join(distDir, "stages.json"), JSON.stringify(stagesPayload), "utf8");
 
 // Render shared-renderer creator previews from packages/blocks/examples/*.json
-const examplesDir = resolve(webRoot, "..", "..", "packages", "blocks", "examples");
 let exampleCount = 0;
 for (const file of readdirSync(examplesDir).filter((f) => f.endsWith(".json")).sort()) {
   const doc = JSON.parse(readFileSync(join(examplesDir, file), "utf8"));
@@ -93,7 +104,7 @@ for (const file of readdirSync(examplesDir).filter((f) => f.endsWith(".json")).s
   const slug = file.replace(".json", "");
   const outPath = join(distDir, "contoh", slug, "index.html");
   mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, renderPublicPage(doc, slug, ORIGIN), "utf8");
+  writeFileSync(outPath, renderPublicPage({...doc,seo:{...doc.seo,indexable:false}}, "contoh/"+slug, ORIGIN, {plan:"xrv",preview:"sample"}), "utf8");
   exampleCount++;
 }
 

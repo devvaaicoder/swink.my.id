@@ -128,7 +128,7 @@ export default {
       const user=identity?await resolveUser(env,identity.email,identity.googleSub):null;
       return withSecurityHeaders(await handleDraftImage(url,env,user));
     }
-    const draftMatch = path.match(/^\/api\/drafts\/([a-z0-9-]{3,24})$/);
+    const draftMatch = path.match(/^\/api\/drafts\/([a-z0-9-]{3,24})(?:\/preview)?$/);
     const availabilityMatch = path.match(/^\/api\/slugs\/([a-z0-9-]{3,24})\/availability$/);
     if(host===rootHost && (path==="/api/drafts" || path.startsWith("/api/drafts/") || path.startsWith("/api/slugs/"))){
       if(path!=="/api/drafts" && !draftMatch && !availabilityMatch)return Response.json({error:"invalid_slug_or_route"},{status:400,headers:{"cache-control":"no-store"}});
