@@ -203,7 +203,7 @@ function homePage(): PageMeta {
 <section id="stage-live" data-story-sec>
   <span class="eyebrow">${iconSvg("layers")} Uji Interaksi Panggung</span>
   <h2>Uji layout nyata sebelum memilih template.</h2>
-  <p class="sub">Pilih niche dan ukuran viewport. Bandingkan susunan section tanpa bingkai perangkat yang menutupi konten.</p>
+  <p class="sub">Pilih niche, lalu ketuk perangkat untuk membawanya ke depan. Geser layar perangkat aktif untuk menjelajahi desain multi-layar. Preview hasil publish tersedia secara terpisah.</p>
   ${nicheTabs("dj", true)}
   <div class="tpl classic-device-pair">
     <div id="liveStageHost">${renderDevicePreview("dj",true)}</div>
@@ -345,7 +345,7 @@ function templateIndexPage(): PageMeta {
     body: `<section>
   <span class="eyebrow">${iconSvg("layers")} Galeri Panggung Interaktif</span>
   <h1>Satu mesin, <span class="grad-text">enam panggung khas</span>.</h1>
-  <p class="sub">Pilih niche dan satu perangkat: monitor, tablet, atau iPhone. Buka preview penuh untuk melihat setiap section.</p>
+  <p class="sub">Pilih niche dan perangkat: monitor, tablet, atau iPhone. Geser demo desain multi-layar, atau buka preview hasil publish.</p>
   ${nicheTabs(dj.slug)}
   <div class="tpl classic-device-pair">
     ${renderDevicePreview(dj.key)}

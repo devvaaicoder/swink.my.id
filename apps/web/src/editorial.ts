@@ -1,7 +1,7 @@
 import { NICHES, type NicheKey } from "./data.js";
 import { iconSvg, type IconName } from "./icons.js";
 import { escapeHtml as esc } from "./layout.js";
-import { renderNicheInner, NICHE_CLASS, NICHE_THEMES } from "./templates.js";
+import { renderStageCanvas, renderNicheInner, NICHE_CLASS, NICHE_THEMES } from "./templates.js";
 
 const NAMES: Record<NicheKey,string> = {dj:"DJ Nova",dev:"rizky.dev",yt:"Sasa Vlog",sm:"dinda.id",gm:"KAIZENPLAY",apartment:"Nusa Residence"};
 const MARKS: Record<NicheKey,IconName> = {dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"};
@@ -9,23 +9,28 @@ const MARKS: Record<NicheKey,IconName> = {dj:"headphones",dev:"code",yt:"video",
 type DeviceKind = "monitor"|"tablet"|"phone";
 const DEVICES = [{key:"phone",label:"iPhone"},{key:"tablet",label:"Tablet"},{key:"monitor",label:"Monitor PC"}] as const;
 
+function deviceFrame(key:NicheKey,kind:DeviceKind,active:boolean,lab:boolean):string {
+  const label=DEVICES.find(d=>d.key===kind)!.label;
+  return `<div class="ed-device ed-${kind}" data-device-frame="${kind}"${active?' data-focused':''}><div class="ed-screen">
+    <div class="ed-screen-nav" aria-hidden="true"><i></i><i></i><i></i><span>swink.my.id / ${esc(NAMES[key])}</span></div>
+    <div class="ed-phone-status" aria-hidden="true"><span>9:41</span><span>▴ · ◉</span></div>
+    <div class="stage-window" data-stage-window="${kind}"${lab&&!active?' inert':''}>${renderStageCanvas(key,kind)}</div>
+    <div class="ed-home-indicator" aria-hidden="true"></div>
+  </div>${lab?`<button type="button" class="device-hit" data-device-choice="${kind}" aria-label="Sorot ${label}" aria-pressed="${active}"${active?' hidden':''}></button>`:""}</div>`;
+}
+
 export function renderDevicePreview(key:NicheKey, lab=false):string {
   const n=NICHES.find(x=>x.key===key)!;
-  const kind:DeviceKind=lab?"tablet":"phone";
-  return `<figure class="ed-exhibit classic-exhibit single-exhibit${lab?" stage-lab":""}" style="--ex-accent:${n.c1};--ex-secondary:${n.c2}" data-exhibit="${key}" data-device="${kind}">
+  const kind:DeviceKind=lab?"monitor":"phone";
+  return `<figure class="ed-exhibit classic-exhibit ${lab?"spotlight-exhibit":"single-exhibit"}" style="--ex-accent:${n.c1};--ex-secondary:${n.c2}" data-exhibit="${key}" data-device="${kind}">
     <div class="device-choices" role="group" aria-label="Pilih perangkat pratinjau">${DEVICES.map(d=>`<button type="button" data-device-choice="${d.key}" aria-pressed="${d.key===kind}">${iconSvg(d.key)} ${d.label}</button>`).join("")}</div>
-    <div class="single-device-stage"><div class="ed-device ed-${kind}" data-device-frame><div class="ed-screen">
-      <div class="ed-screen-nav" aria-hidden="true"><i></i><i></i><i></i><span>swink.my.id / ${esc(NAMES[key])}</span></div>
-      <div class="ed-phone-status" aria-hidden="true"><span>9:41</span><span>▴ · ◉</span></div>
-      <div class="stage-window" data-stage-window="${kind}"><iframe title="Contoh halaman ${esc(n.name)}" src="/preview/${key}/device" sandbox loading="lazy" referrerpolicy="no-referrer"></iframe></div>
-      <div class="ed-home-indicator" aria-hidden="true"></div>
-    </div></div></div>
-    <figcaption><span><b>${esc(NAMES[key])}</b> · ${esc(n.name)} · <span data-device-label>${DEVICES.find(d=>d.key===kind)!.label}</span></span><a href="/preview/${key}">Buka preview penuh ↗</a></figcaption>
+    <div class="${lab?"ed-devices spotlight-stage":"single-device-stage"}">${lab?["monitor","tablet","phone"].map(d=>deviceFrame(key,d as DeviceKind,d===kind,true)).join(""):deviceFrame(key,kind,true,false)}</div>
+    <figcaption><span><b>${esc(NAMES[key])}</b> · ${esc(n.name)} · <span data-device-label>${DEVICES.find(d=>d.key===kind)!.label}</span> · Demo desain</span><a href="/preview/${key}">Preview hasil publish ↗</a></figcaption>
   </figure>`;
 }
 
 export function renderPreviewTemplates():string {
-  return NICHES.map(n=>`<template id="ed-template-${n.key}" data-stage-meta="${esc(JSON.stringify({slug:n.slug,name:n.name,stageRole:n.stageRole,description:n.description,contextNote:n.contextNote,highlights:n.highlights,c1:n.c1,c2:n.c2,creator:NAMES[n.key]}))}"></template>`).join("");
+  return NICHES.map(n=>`<template id="ed-template-${n.key}" data-stage-meta="${esc(JSON.stringify({slug:n.slug,name:n.name,stageRole:n.stageRole,description:n.description,contextNote:n.contextNote,highlights:n.highlights,c1:n.c1,c2:n.c2,creator:NAMES[n.key]}))}">${renderStageCanvas(n.key,"phone")}</template>`).join("");
 }
 
 export function renderStudioClassicTemplates():string {
