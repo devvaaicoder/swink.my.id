@@ -327,3 +327,16 @@ test("studio spacing and DJ hardware art stay aligned with the public renderer",
   assert.match(html,new RegExp('class="dj-visual dj-'+variant+'"[^>]+><div class="dj-disc">'));
  }
 });
+
+test("DJ variants switch within the existing frame and SoundCloud controls remain in the gated editor",()=>{
+ const studio=readFileSync(htmlPath("/studio"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
+ assert.match(studio,/id="studioEditor" hidden inert/);
+ assert.match(studio,/id="djSoundcloud" type="url"/);
+ assert.match(studio,/id="djSoundTest"/);
+ assert.match(js,/button type="button" class="btn o" data-demo-dj/);
+ assert.match(js,/jumpPreview\(\$\("demoScr"\),visual\.closest\("\.slide"\)\)/);
+ assert.doesNotMatch(js,/href="\/demo\/dj\/\$\{v\}" target="_blank"/);
+ assert.match(js,/if\(!requireEditor\(\)\|\|\$\("sk"\)\.value!=="dj"\)return/);
+ assert.match(js,/items\.push\(\{title:soundTitle\(\),url:sound\}\)/);
+ assert.match(js,/\$\("djSoundcloud"\)\.value=item\.url/);
+});

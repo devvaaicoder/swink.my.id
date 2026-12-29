@@ -2289,3 +2289,7 @@ html:not(.lite) #stScr .slide:is([data-finish=soft],[data-finish=neon]){backdrop
 /* Full pages stay independent, but the DJ artwork itself remains landscape. */
 :is(#demoScr,#stScr,.stage-canvas)>.slide:has(>.dj-visual){justify-content:center;gap:10px}
 :is(#demoScr,#stScr,.stage-canvas)>.slide>.dj-visual{flex:none}
+
+#demoDjVariants button[aria-pressed=true]{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 18%,transparent);color:var(--ink)}
+#demoDjHelp{margin:10px 0 0}
+#djSoundTestFrame{min-width:0;max-width:100%;margin-top:8px}

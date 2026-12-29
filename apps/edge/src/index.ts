@@ -827,7 +827,7 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=60, s-maxage=60",
-      "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; img-src https:; media-src ${new URL(env.PUBLIC_ORIGIN).origin}; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.tiktok.com; script-src '${AUTOPLAY_SCRIPT_HASH}' '${COUNTDOWN_SCRIPT_HASH}'; frame-ancestors 'none'`,
+      "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; img-src https:; media-src ${new URL(env.PUBLIC_ORIGIN).origin}; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://w.soundcloud.com; script-src '${AUTOPLAY_SCRIPT_HASH}' '${COUNTDOWN_SCRIPT_HASH}'; frame-ancestors 'none'`,
       ...(row.is_indexable ? {} : { "x-robots-tag": "noindex" }),
     },
   });

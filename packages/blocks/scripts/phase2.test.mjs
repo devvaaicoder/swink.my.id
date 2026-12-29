@@ -160,3 +160,29 @@ test("Studio visual presets persist, validate and render including local countdo
  const wrong=structuredClone(doc);wrong.blocks[0].countdownAt=at;reject(wrong);
  const invalid=structuredClone(glass);invalid.blocks[0].style.finish="url(javascript:alert(1))";reject(invalid);
 });
+
+test("SoundCloud track and playlist use only an official lazy player with manual playback",async()=>{
+ const {soundCloudPermalink,soundCloudPlayer}=await import("../.build/index.js");
+ const track="https://soundcloud.com/swink-qa/fixture-track";
+ const set="https://soundcloud.com/swink-qa/sets/fixture-set";
+ for(const [input,height] of [[track,166],[set,360]]){
+  const p=soundCloudPlayer(input+"?si=tracking");
+  assert.equal(p.href,input);assert.equal(p.height,height);
+  const url=new URL(p.src);assert.equal(url.origin,"https://w.soundcloud.com");assert.equal(url.searchParams.get("url"),input);assert.equal(url.searchParams.get("auto_play"),"false");
+  const d=make("dj",{layout:"full"},[{type:"dj-showcase",id:"dj",variant:"vinyl",items:[{title:"Fixture mix",url:input}]}]);
+  valid(d);assert.equal(enforcePlanOnDoc(d,"xrv").ok,true);assert.deepEqual(collectPageAssetRefs(d),[]);
+  const html=renderPublicPage(d,"fixture",origin,{plan:"xrv"});
+  assert.match(html,/iframe class="soundcloud-player" src="https:\/\/w\.soundcloud\.com\/player\/\?/);
+  assert.match(html,/loading="lazy"/);assert.match(html,/Buka di SoundCloud/);
+  for(const preview of ["draft","sample","device"]){
+   const out=renderPublicPage(d,"fixture",origin,{plan:"xrv",preview});
+   assert.doesNotMatch(out,/<iframe|https:\/\/w\.soundcloud\.com\/player/);
+   assert.match(out,/Pratinjau SoundCloud/);
+  }
+ }
+ for(const bad of ["http://soundcloud.com/a/b","https://soundcloud.com.evil.test/a/b","https://soundcloud.com@evil.test/a/b","https://soundcloud.com:123/a/b","https://on.soundcloud.com/short","https://soundcloud.com/a","https://soundcloud.com/a/b/s-secret","https://soundcloud.com/a/b?secret_token=s-secret","https://soundcloud.com/a/../x"]){
+  assert.equal(soundCloudPermalink(bad),null,bad);
+ }
+ const legacy=make("dj",{},[{id:"mix",type:"mixtape",items:[{title:"Fixture",platform:"soundcloud",url:track}]}]);
+ valid(legacy);assert.match(renderPublicPage(legacy,"fixture",origin,{plan:"xrv"}),/iframe class="soundcloud-player"/);
+});
