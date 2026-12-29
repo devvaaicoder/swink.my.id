@@ -293,3 +293,18 @@ test("Studio exposes visual three-layer controls and uses six local niche sample
   assert.match(js,/\/api\/media\/photo/);assert.match(js,/avatarCrop/);assert.match(js,/coverCrop/);assert.match(js,/st\.sectionVisualExplicit/);
   assert.match(js,/publishBtn"\)\.disabled=true;\$\("studioEditor"\)\.inert=true/);
 });
+
+test("all classic niche slides have clean public content; demo navigation owns its viewport",async()=>{
+ const {renderNicheInner}=await import("../.build/templates.js");
+ for(const niche of ["dj","dev","yt","sm","gm","apartment"]){
+  const html=renderNicheInner(niche);
+  assert.doesNotMatch(html,/powered quietly by swink|<span class="slide-tag">|<div class="hint"|Preset Teks 3D Statis/i,niche);
+  for(const other of ["dj","dev","yt","sm","gm","apartment"].filter(k=>k!==niche))assert.doesNotMatch(html,new RegExp('/assets/niche-'+other+'\\.svg'),niche);
+ }
+ const css=readFileSync(join(distDir,"styles.css"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
+ assert.match(css,/#demoScr>\.slide,#stScr\.scr-snap>\.slide[^}]+min-height:100%[^}]+scroll-snap-stop:always/);
+ assert.match(js,/watchSlides\(\$\("demoScr"\)/);
+ assert.match(js,/demoScr\.replaceChildren\(\.\.\.slides,\.\.\.rest,footer\)/);
+ assert.doesNotMatch(js,/powered quietly by swink/);
+ assert.match(js,/const branding = isPaid \? ""/);
+});
