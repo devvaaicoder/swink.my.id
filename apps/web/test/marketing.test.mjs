@@ -218,9 +218,9 @@ test("Classic marketing previews share stage templates; full preview uses actual
     assert.doesNotMatch(full,/<iframe|type="submit"/);
     assert.ok(studio.includes('<template id="classic-studio-'+key+'" data-stage-class="'+NICHE_CLASS[key]+'" data-stage-style="'+NICHE_THEMES[key]+'">'+stage+'</template>'),key+" studio");
     for(const d of ["monitor","tablet","phone"])assert.ok(tpl.includes('data-device-choice="'+d+'"'));
-    assert.equal((tpl.match(/<iframe /g)||[]).length,1);
+    assert.equal((tpl.match(/<iframe /g)||[]).length,0);
     assert.equal((tpl.match(/data-device-frame/g)||[]).length,1);
-    assert.match(tpl,new RegExp('src="/preview/'+key+'/device" sandbox'));
+    assert.match(tpl,/data-classic-preview/);assert.ok(tpl.includes(stage));assert.match(tpl,/Preview hasil publish/);
     const frame=readFileSync(htmlPath("/preview/"+key+"/device"),"utf8");
     assert.match(frame,/class="device-preview"/);
     assert.doesNotMatch(frame,/<aside class="preview-toolbar"|<iframe|type="submit"/);
@@ -234,8 +234,11 @@ test("Classic marketing previews share stage templates; full preview uses actual
   assert.match(css,/stage-canvas:is\(\.stage-monitor,\.stage-tablet\)\{[^}]*grid-auto-rows:max-content/);
   assert.match(js,/const host=hero\?edHost:stageHost/);
   assert.match(js,/setDevice\(figure,b.dataset.deviceChoice\)/);
-  assert.match(html,/class="ed-exhibit classic-exhibit single-exhibit stage-lab"/);
-  assert.equal((html.match(/<iframe title="Contoh halaman/g)||[]).length,2);
+  assert.match(html,/class="ed-exhibit classic-exhibit spotlight-exhibit"/);
+  assert.equal((html.match(/data-device-frame=/g)||[]).length,4);
+  assert.equal((html.match(/class="device-hit"/g)||[]).length,3);
+  assert.match(css,/spotlight-stage \.ed-device\[data-focused\]/);
+  assert.match(js,/toggleAttribute\("data-focused",active\)/);
   assert.match(js,/demoOptions\(demoPlan,initNiche\)/);
   assert.match(js,/typeof IntersectionObserver !== "function"/);
   assert.match(js,/\["ArrowRight","ArrowLeft","Home","End"\]/);

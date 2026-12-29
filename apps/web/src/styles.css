@@ -2152,7 +2152,7 @@ html.story-seen [data-story-sec] {
 #stScr.scr-snap .slide,#demoScr.scr-snap .slide{height:auto;min-height:0;overflow:visible;scroll-snap-stop:normal}
 @container (max-width:350px){.stage-canvas .m-grid,.studio-classic-preview .m-grid,#stScr .m-grid,#demoScr .m-grid,.stage-canvas .aptprices,.studio-classic-preview .aptprices{grid-template-columns:minmax(0,1fr)}.stage-canvas .bf-custom{display:flex;flex-direction:column}.stage-canvas .pb,#stScr .pb,#demoScr .pb{overflow-wrap:anywhere;white-space:normal}}
 
-/* One real renderer at a time: hardware hero above, unobstructed viewport lab below. */
+/* Single selectable hero above; three-device spotlight below. */
 .single-exhibit{container-type:inline-size}
 .device-choices{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 .device-choices button{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:7px 12px;border:1px solid var(--gb);border-radius:999px;background:var(--gl);color:var(--ink);font-weight:700;font-size:12px;cursor:pointer}
@@ -2170,12 +2170,43 @@ html.story-seen [data-story-sec] {
 .single-exhibit .ed-phone .ed-phone-status,.single-exhibit .ed-phone .ed-home-indicator{display:flex}
 .single-exhibit .ed-screen-nav{font-size:9px;height:26px;flex:none}
 .single-exhibit .stage-window{flex:1;min-height:0;width:100%;--stage-scale:.5}
-.single-exhibit iframe{display:block;position:absolute;inset:0 auto auto 0;width:calc(100% / var(--stage-scale));height:calc(100% / var(--stage-scale));border:0;transform:scale(var(--stage-scale));transform-origin:top left;background:#100b1e}
-.stage-lab .single-device-stage{padding:0;border:1px solid var(--gb);border-radius:22px;background:var(--gl);overflow:hidden}
-.stage-lab .ed-device{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important;margin:0!important;width:100%;aspect-ratio:16/11}
-.stage-lab .ed-device.ed-tablet{width:min(100%,480px);aspect-ratio:4/5}
-.stage-lab .ed-device.ed-phone{width:min(100%,300px);aspect-ratio:9/16}
-.stage-lab .ed-device::before,.stage-lab .ed-device::after,.stage-lab .ed-screen-nav,.stage-lab .ed-phone-status,.stage-lab .ed-home-indicator{display:none!important}
-.stage-lab .ed-screen{border-radius:0!important;border:0!important}
-.stage-lab .device-choices{justify-content:flex-start}
+/* The stage is a composition, not three equal cards. Nonselected screens
+   remain visible and clickable, while the active one can be scrolled. */
+.spotlight-stage{aspect-ratio:1.22!important;margin:8px 0 12px!important;overflow:visible;perspective:900px}
+.spotlight-stage::before{content:"";position:absolute;inset:8% 0 3%;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--ex-accent) 24%,transparent),transparent 66%);pointer-events:none}
+.spotlight-stage .ed-device{transition:transform .42s cubic-bezier(.22,.8,.26,1),opacity .3s,box-shadow .3s;transform-origin:center;opacity:.79;z-index:1}
+.spotlight-stage .ed-monitor{width:72%;height:58%;inset:6% auto auto 1%;border-radius:4%;transform:translate(-2%,-3%) scale(.9)}
+.spotlight-stage .ed-monitor::before{bottom:-17%;height:17%;z-index:0}
+.spotlight-stage .ed-monitor::after{bottom:-17%;height:2%}
+.spotlight-stage .ed-tablet{width:44%;height:68%;inset:25% 9% auto auto;border-radius:7%;transform:translate(5%,3%) scale(.9);z-index:2}
+.spotlight-stage .ed-device.ed-phone{height:59%;inset:41% 0 auto auto;transform:translate(3%,-2%) scale(.88);z-index:3}
+.spotlight-stage .ed-device[data-focused]{z-index:5;opacity:1;box-shadow:0 18px 35px #000a,0 0 0 2px var(--ex-accent),0 0 28px color-mix(in srgb,var(--ex-accent) 32%,transparent)}
+.spotlight-stage .ed-monitor[data-focused]{transform:translate(12%,17%) scale(1.13)}
+.spotlight-stage .ed-tablet[data-focused]{transform:translate(-43%,-12%) scale(1.16)}
+.spotlight-stage .ed-phone[data-focused]{transform:translate(-104%,-23%) scale(1.22)}
+.spotlight-stage .ed-phone-status,.spotlight-stage .ed-home-indicator{display:none}
+.spotlight-stage .ed-phone .ed-phone-status,.spotlight-stage .ed-phone .ed-home-indicator{display:flex}
+.device-hit{position:absolute;inset:0;z-index:6;border:0;border-radius:inherit;background:transparent;cursor:pointer;touch-action:manipulation}
+.device-hit[hidden]{display:none}
+.spotlight-stage .ed-device:not([data-focused]) .stage-canvas *{animation-play-state:paused!important}
+.device-hit:focus-visible{outline:2px solid var(--ex-accent);outline-offset:3px}
+.spotlight-exhibit .device-choices{justify-content:center}
+@media(prefers-reduced-motion:reduce){.spotlight-stage .ed-device{transition:none}}
+/* Classic slide designs: no glass wrapping every line. Keep cards only for
+   functional groups, media, pricing and the optional bento composition. */
+:is(.stage-canvas,.studio-classic-preview) :is(.handle-pill,.slide-tag){padding:0;border:0;background:none;box-shadow:none;border-radius:0}
+:is(.stage-canvas,.studio-classic-preview) .handle-pill{width:auto;color:var(--ta);margin:2px 0 8px}
+:is(.stage-canvas,.studio-classic-preview) .slide-tag{color:var(--ta);letter-spacing:.1em}
+:is(.stage-canvas,.studio-classic-preview) .m-card{background:transparent;box-shadow:none;backdrop-filter:none;border:0;border-bottom:1px solid color-mix(in srgb,var(--ti) 19%,transparent);border-radius:0;padding:10px 4px}
+:is(.stage-canvas,.studio-classic-preview) .m-card.m-accent{border:0;border-left:2px solid var(--ta);padding-left:12px;background:transparent;box-shadow:none}
+:is(.stage-canvas,.studio-classic-preview) .bento-full .m-card{background:color-mix(in srgb,var(--ti) 7%,transparent);border:1px solid color-mix(in srgb,var(--ti) 16%,transparent);border-radius:12px;padding:12px}
+:is(.stage-canvas,.studio-classic-preview) .dj-card{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding-inline:0}
+.stage-window .stage-canvas .slide{gap:8px}
+.stage-window .stage-canvas .slide h3{font-size:clamp(24px,5cqi,44px);letter-spacing:-.04em}
+.stage-window .stage-phone.scr-snap .slide{min-height:100%;scroll-snap-align:start}
+.stage-window .stage-canvas .slide :is(.m-card,.m-md,.arch-flow,.dj-card-row){min-width:0;overflow-wrap:anywhere}
+.stage-window .stage-canvas .slide .arch-flow{flex-wrap:wrap}
+.stage-window .stage-canvas .h-scroll{min-width:0;max-width:100%}
+.stage-window .stage-canvas .slide .cover-modern{flex:none}
+.stage-window .stage-canvas .slide .bento-full{grid-auto-rows:minmax(min-content,auto)}
 @media(max-width:420px){.device-choices button{font-size:11px;padding:6px 9px}.single-device-stage{padding-bottom:10px}}

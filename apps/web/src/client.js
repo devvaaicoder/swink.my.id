@@ -159,7 +159,7 @@
     });
   }
 
-  // Device heroes and the layout lab use the same read-only renderer route.
+  // Marketing design decks share the original niche stages; exact publish preview remains separate.
   const edHost = document.getElementById("edExhibitHost");
   const stageHost = document.getElementById("liveStageHost");
   const edButtons = [...document.querySelectorAll("[data-ed-niche]")];
@@ -175,18 +175,31 @@
   function setDevice(figure,kind){
     if(!screenWidths[kind])return;
     figure.dataset.device=kind;
-    const frame=figure.querySelector("[data-device-frame]"),w=figure.querySelector("[data-stage-window]");
-    frame.className="ed-device ed-"+kind;
-    w.dataset.stageWindow=kind;sizeStage(w);
+    if(figure.classList.contains("spotlight-exhibit")){
+      figure.querySelectorAll("[data-device-frame]").forEach(frame=>{
+        const active=frame.dataset.deviceFrame===kind;
+        frame.toggleAttribute("data-focused",active);
+        frame.querySelector("[data-stage-window]").inert=!active;
+        frame.querySelector(".device-hit").hidden=active;
+      });
+    }else{
+      const frame=figure.querySelector("[data-device-frame]"),w=figure.querySelector("[data-stage-window]");
+      frame.className="ed-device ed-"+kind;frame.dataset.deviceFrame=kind;
+      w.dataset.stageWindow=kind;
+      const canvas=w.querySelector(".stage-canvas");
+      canvas.classList.remove("stage-monitor","stage-tablet","stage-phone");canvas.classList.add("stage-"+kind);sizeStage(w);
+    }
     figure.querySelectorAll("[data-device-choice]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.deviceChoice===kind)));
     figure.querySelector("[data-device-label]").textContent=deviceLabels[kind];
   }
   function wireStage(container){
     if(!container)return;
     container.querySelectorAll("[data-stage-window]").forEach(w=>{sizeStage(w);stageResize?.observe(w);});
-    container.querySelectorAll(".single-exhibit").forEach(figure=>{
-      figure.querySelector(".device-choices").addEventListener("click",e=>{
-        const b=e.target.closest("[data-device-choice]");if(b)setDevice(figure,b.dataset.deviceChoice);
+    container.querySelectorAll(".single-exhibit,.spotlight-exhibit").forEach(figure=>{
+      figure.addEventListener("click",e=>{
+        const b=e.target.closest("[data-device-choice]");if(!b)return;
+        setDevice(figure,b.dataset.deviceChoice);
+        if(b.classList.contains("device-hit"))figure.querySelector('.device-choices [data-device-choice="'+b.dataset.deviceChoice+'"]').focus({preventScroll:true});
       });
     });
     container.querySelectorAll(".scr[data-niche]").forEach(wirePhone);
@@ -196,13 +209,17 @@
     const host=hero?edHost:stageHost;
     if(!template||!host)return;
     const info=JSON.parse(template.dataset.stageMeta);
-    const figure=host.querySelector(".single-exhibit");
+    const figure=host.querySelector(".single-exhibit,.spotlight-exhibit");
     if(figure.dataset.exhibit===key)return;
     figure.dataset.exhibit=key;
     figure.style.setProperty("--ex-accent",info.c1);figure.style.setProperty("--ex-secondary",info.c2);
-    const iframe=figure.querySelector("iframe");iframe.src="/preview/"+key+"/device";iframe.title="Contoh halaman "+info.name;
-    figure.querySelector(".ed-screen-nav span").textContent="swink.my.id / "+info.creator;
-    const caption=figure.querySelector("figcaption");caption.firstElementChild.replaceChildren(Object.assign(document.createElement("b"),{textContent:info.creator}),document.createTextNode(" · "+info.name+" · "),Object.assign(document.createElement("span"),{textContent:deviceLabels[figure.dataset.device]}));caption.firstElementChild.lastElementChild.setAttribute("data-device-label","");
+    figure.querySelectorAll("[data-stage-window]").forEach(w=>{
+      const canvas=template.content.firstElementChild.cloneNode(true);
+      canvas.classList.remove("stage-phone");canvas.classList.add("stage-"+w.dataset.stageWindow);
+      w.replaceChildren(canvas);wirePhone(canvas);sizeStage(w);
+    });
+    figure.querySelectorAll(".ed-screen-nav span").forEach(el=>el.textContent="swink.my.id / "+info.creator);
+    const caption=figure.querySelector("figcaption");caption.firstElementChild.replaceChildren(Object.assign(document.createElement("b"),{textContent:info.creator}),document.createTextNode(" · "+info.name+" · "),Object.assign(document.createElement("span"),{textContent:deviceLabels[figure.dataset.device]}),document.createTextNode(" · Demo desain"));caption.firstElementChild.querySelector("span").setAttribute("data-device-label","");
     caption.querySelector("a").href="/preview/"+key;
     (hero?edButtons:stageTabs).forEach(b=>{const active=(b.dataset.edNiche||b.dataset.stageTab)===key;b.classList.toggle("on",active);b.setAttribute(hero?"aria-pressed":"aria-selected",String(active));});
     if(hero){
