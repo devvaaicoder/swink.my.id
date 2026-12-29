@@ -834,7 +834,7 @@
         } else if(demoPlan==="free"){
           body=i===1?`<h3>${esc(label)}</h3><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`:`<h3>Kontak kreator</h3><p>Hubungi kreator dari profilnya.</p><span class="st">Demo Swink</span>`;
         } else if(i===2) {
-          body=`<h3>${esc(label)}</h3>${k==="dj"?'<div class="studio-dj-deck vinyl"><div class="studio-disc"><div class="disc-label">SW</div></div></div>':["yt","gm","sm"].includes(k)?frameMock(k==="sm"?"portrait":"landscape","Contoh media"):""}<div class="m-grid">${NICHE_S3[k].items.map(item=>`<div class="m-card"><b>${esc(item.b)}</b><small>${esc(item.s)}</small></div>`).join("")}</div>`;
+          body=`<h3>${esc(label)}</h3>${k==="dj"?'<div class="dj-visual dj-vinyl" aria-hidden="true"><div class="dj-disc"><span>SW</span></div><div class="dj-detail"></div></div>':["yt","gm","sm"].includes(k)?frameMock(k==="sm"?"portrait":"landscape","Contoh media"):""}<div class="m-grid">${NICHE_S3[k].items.map(item=>`<div class="m-card"><b>${esc(item.b)}</b><small>${esc(item.s)}</small></div>`).join("")}</div>`;
         } else {
           const sample = {
             1:NICHE_S3[k].items.map(item=>[item.b,item.s]),
@@ -1836,7 +1836,7 @@
     const hasUnit=()=>Boolean(st.units.length||$("unitName").value.trim());
     const hasGig=()=>Boolean(st.gigs.length||$("gigTitle").value.trim());
     const allUnitPhotos=()=>[...st.unitPhotos,...st.units.flatMap(u=>u.photos)];
-    const djPreview=()=>`<div class="studio-dj-deck ${$("djVariant").value}"><div class="studio-disc"><div class="disc-label">${st.djLogo?`<img src="${esc(st.djLogo.preview)}" alt="Logo DJ">`:studioIcon("audio")}</div></div></div><h3>${esc($("djTitle").value)}</h3>${mediaPreview()}`;
+    const djPreview=()=>`<div class="dj-visual dj-${$("djVariant").value}" aria-hidden="true"><div class="dj-disc">${st.djLogo?`<img src="${esc(st.djLogo.preview)}" alt="" width="96" height="96">`:"<span>SW</span>"}</div><div class="dj-detail"></div></div><h3>${esc($("djTitle").value)}</h3>${mediaPreview()}`;
     const unitPreview=()=>[...st.units,...($("unitName").value.trim()?[{name:$("unitName").value,location:$("unitLocation").value,capacity:$("unitCapacity").value,amenities:$("unitAmenities").value.split(",").map(x=>x.trim()).filter(Boolean),photos:st.unitPhotos,durations:[...st.durations,...($("unitPrice").value?[{duration:$("unitDuration").value,price:$("unitPrice").value,originalPrice:$("unitOriginalPrice").value,promo:$("unitPromo").value}]:[])]}]:[])].map(u=>`<div class="m-card"><div class="studio-preview-photos">${u.photos.map(r=>`<img src="${esc(r.preview)}" alt="Foto unit">`).join("")}</div><h3>${esc(u.name)}</h3><p>${esc(u.location)}${u.capacity?" · "+esc(u.capacity):""}</p>${u.amenities?.length?`<small>${esc(u.amenities.join(" · "))}</small>`:""}${u.durations.map(d=>`<small>Rp${esc(d.price)} / ${esc(d.duration)}${d.originalPrice?" · Harga awal Rp"+esc(d.originalPrice):""}${d.promo?" · "+esc(d.promo):""}</small>`).join("")}</div>`).join("");
     const mediaPreview=()=>st.nicheFiles.map(r=>`<div class="m-card"><b>${esc(r.file.name)}</b><small>${r.kind.toUpperCase()} · ${Math.ceil(r.file.size/1000)} KB</small></div>`).join("");
     const mediaKind={ "audio/mpeg":"audio","audio/mp4":"audio","audio/ogg":"audio","video/mp4":"video","video/webm":"video","application/pdf":"pdf" };

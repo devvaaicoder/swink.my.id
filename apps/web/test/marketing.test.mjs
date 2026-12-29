@@ -244,9 +244,9 @@ test("Classic marketing previews share stage templates; full preview uses actual
   assert.equal((html.match(/data-device-frame=/g)||[]).length,4);
   assert.equal((html.match(/class="device-hit"/g)||[]).length,3);
   assert.match(css,/spotlight-stage \.ed-device\[data-focused\]/);
-  assert.match(css,/slide:has\(> \.bento-full,> \.bf-horiz,> \.studio-dj-deck,> \.m-bento\)\{min-height:100%/);
+  assert.match(css,/slide:has\(> \.bento-full,> \.bf-horiz,> \.m-bento\)\{min-height:100%/);
   assert.match(css,/\.sample-tile\{min-height:clamp/);
-  assert.match(css,/\.studio-dj-deck\.vinyl\{animation:none!important/);
+  assert.match(css,/\.dj-visual\{[^}]+aspect-ratio:16\/10/);
   assert.match(css,/background-size:cover!important;background-repeat:no-repeat!important/);
   assert.match(js,/data-countdown-target/);assert.match(js,/data-finish-target/);assert.match(js,/countdownAt:st.countdowns/);assert.match(js,/style.finish=effectiveFinish/);
   assert.match(js,/OLD_TEMPLATES\[id\]\[0\]===k/);assert.match(js,/CLASSIC_STARTERS\[k\]/);assert.match(js,/st.classicNiche!==\$\("sk"\).value/);
@@ -307,4 +307,23 @@ test("all classic niche slides have clean public content; demo navigation owns i
  assert.match(js,/demoScr\.replaceChildren\(\.\.\.slides,\.\.\.rest,footer\)/);
  assert.doesNotMatch(js,/powered quietly by swink/);
  assert.match(js,/const branding = isPaid \? ""/);
+});
+
+
+test("studio spacing and DJ hardware art stay aligned with the public renderer",async()=>{
+ const {DJ_VISUAL_CSS}=await import("../../../packages/blocks/.build/index.js");
+ const {renderNicheInner}=await import("../.build/templates.js");
+ const css=readFileSync(join(distDir,"styles.css"),"utf8");
+ const client=readFileSync(join(distDir,"client.js"),"utf8");
+ assert.ok(css.includes(DJ_VISUAL_CSS),"Studio must consume the same artwork styles as publish");
+ assert.match(css,/#demoLayouts,#demoDjVariants\{margin-top:16px;gap:12px/);
+ assert.match(css,/#studioEditor \.studio-steps\{gap:10px/);
+ assert.match(renderNicheInner("dj"),/class="dj-visual dj-vinyl"[^>]+><div class="dj-disc"><span>NOVA<\/span><\/div><div class="dj-detail"/);
+ assert.match(client,/dj-visual dj-\$\{\$\("djVariant"\)\.value\}/);
+ assert.doesNotMatch(client,/studio-dj-deck/);
+ for(const variant of ["vinyl","cassette","deck","waveform","sleeve"]){
+  const html=readFileSync(htmlPath("/demo/dj/"+variant),"utf8");
+  assert.ok(html.includes(DJ_VISUAL_CSS));
+  assert.match(html,new RegExp('class="dj-visual dj-'+variant+'"[^>]+><div class="dj-disc">'));
+ }
 });

@@ -6,7 +6,7 @@ import { NICHES, ORIGIN } from "../.build/data.js";
 import { renderLayout } from "../.build/layout.js";
 import { getAllPages } from "../.build/pages.js";
 import { renderPhoneMockup } from "../.build/templates.js";
-import { renderPublicPage, validatePageDoc } from "../../../packages/blocks/.build/index.js";
+import { renderPublicPage, validatePageDoc, DJ_VISUAL_CSS } from "../../../packages/blocks/.build/index.js";
 
 import { buildTemplateDemos } from "./demo-fixtures.mjs";
 
@@ -17,13 +17,14 @@ const jsSrc = join(webRoot, "src", "client.js");
 
 rmSync(distDir, { recursive: true, force: true });
 mkdirSync(distDir, { recursive: true });
-copyFileSync(cssSrc, join(distDir, "styles.css"));
+const builtCss=join(distDir,"styles.css");
+writeFileSync(builtCss,readFileSync(cssSrc,"utf8")+"\n"+DJ_VISUAL_CSS+"\n");
 copyFileSync(jsSrc, join(distDir, "client.js"));
 // A new HTML deployment must not load older cached CSS or JS from an unchanged URL.
 const fingerprint = (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0,16);
-const cssFile = `styles.${fingerprint(cssSrc)}.css`;
+const cssFile = `styles.${fingerprint(builtCss)}.css`;
 const jsFile = `client.${fingerprint(jsSrc)}.js`;
-copyFileSync(cssSrc,join(distDir,cssFile));
+copyFileSync(builtCss,join(distDir,cssFile));
 copyFileSync(jsSrc,join(distDir,jsFile));
 const fontsSrc = join(webRoot, "src", "fonts");
 if (existsSync(fontsSrc)) {
