@@ -74,7 +74,7 @@ function homePage(): PageMeta {
 <section id="fondasi" data-story-sec>
   <span class="eyebrow">◆ Fondasi & Anatomi Sistem</span>
   <h2>Dirancang dari skema data, bukan tempelan widget.</h2>
-  <p class="sub">Setiap halaman kreator disimpan sebagai satu dokumen JSON tervalidasi. Pratinjau renderer nyata memakai mesin yang sama dengan halaman publik. Hero perangkat menggunakan renderer yang sama dalam bingkai pratinjau.</p>
+  <p class="sub">Setiap halaman kreator disimpan sebagai satu dokumen JSON tervalidasi. Pratinjau renderer nyata memakai mesin yang sama dengan halaman publik. Hero perangkat menampilkan demo desain multi-layar; gunakan Preview hasil publish untuk memeriksa output renderer.</p>
   <div class="bento-grid">
     <article class="bento-card span-7" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <div class="bento-head">
@@ -202,7 +202,7 @@ function homePage(): PageMeta {
 
 <section id="stage-live" data-story-sec>
   <span class="eyebrow">${iconSvg("layers")} Uji Interaksi Panggung</span>
-  <h2>Uji layout nyata sebelum memilih template.</h2>
+  <h2>Jelajahi desain sebelum memilih template.</h2>
   <p class="sub">Pilih niche, lalu ketuk perangkat untuk membawanya ke depan. Geser layar perangkat aktif untuk menjelajahi desain multi-layar. Preview hasil publish tersedia secara terpisah.</p>
   ${nicheTabs("dj", true)}
   <div class="tpl classic-device-pair">
