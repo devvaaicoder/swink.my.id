@@ -70,7 +70,7 @@ export function renderNicheInner(key: NicheKey): string {
       )}
 <section class="slide" data-slide="1">
   <h3>Midnight Frequency</h3>
-  <div class="studio-dj-deck vinyl" aria-label="Contoh showcase vinyl Studio"><div class="studio-disc"><div class="disc-label">NOVA</div></div></div>
+  <div class="dj-visual dj-vinyl" aria-hidden="true"><div class="dj-disc"><span>NOVA</span></div><div class="dj-detail"></div></div>
   <div class="m-card m-accent"><b>Where Bass Meets Stage</b><small>Techno &amp; house · 132 BPM · Set 58 menit.</small></div>
   <a class="pb" href="#daftar" data-noop>Dengar Mixtape Vol.3</a>
 </section>
