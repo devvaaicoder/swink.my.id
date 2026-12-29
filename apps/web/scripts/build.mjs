@@ -58,11 +58,27 @@ for (const page of pages) {
     doc.theme={...doc.theme,layout:"flow",sectionShape:"soft",buttonShape:"rounded"};
     if(niche==="dj") doc.blocks.splice(1,0,{id:"demo-vinyl",type:"dj-showcase",title:"Midnight Frequency Vol.3",variant:"vinyl",items:[{title:"Demo mixtape"}]});
     doc.blocks.unshift({id:"demo-primary-links",type:"links",layout:"grid",items:labels.map((label,i)=>({label,url:ORIGIN+"/studio",featured:i===0}))});
+    // Studio-authored section designs shown in the exact output preview, not only the device mock.
+    const art=ORIGIN+"/assets/niche-"+niche+".svg";
+    const section=(id,design,title,items,extra={})=>({id,type:"section",title,design,layout:"grid",items,...extra});
+    if(niche==="dj"){
+      doc.blocks.splice(2,0,section("demo-stage","stage-3d","Lineup & Mixtape",[{title:"DJ NOVA",desc:"Techno & house"},{title:"Midnight Frequency",desc:"58 menit · SoundCloud",imageUrl:art,imageMode:"cover"}]));
+    }else if(niche==="gm"){
+      const now=new Date(),at=new Date(now);at.setUTCHours(13,0,0,0);if(at<=now)at.setUTCDate(at.getUTCDate()+1);
+      doc.blocks.splice(1,0,section("demo-countdown","countdown","Live berikutnya",[{title:"KAIZENPLAY",desc:"20.00 WIB · YouTube & Discord",imageUrl:art,imageMode:"cover"}],{countdownAt:at.toISOString()}));
+      doc.blocks.push(section("demo-metrics","metrics","Jadwal & Komunitas",[{title:"20.00",desc:"Jam live"},{title:"Discord",desc:"Komunitas"}]));
+    }else if(niche==="dev"){
+      doc.blocks.push(section("demo-flowchart","flowchart","Arsitektur",[{title:"Web",desc:"Interface"},{title:"Edge",desc:"Routing"},{title:"API",desc:"Data"}]));
+    }else{
+      const content=niche==="apartment"?["Pilihan unit",["Studio City View","Unit siap huni"],["Stay","Durasi fleksibel"],["Transit","Jeda singkat"],["Fasilitas","Wi-Fi & dapur"],["Booking","Kontak pengelola"]]:niche==="sm"?["Katalog pilihan",["Lookbook","Afiliasi pilihan kreator"],["Reels","Video pendek"],["UGC","Kolaborasi"],["Review","Produk"],["Media Kit","Kontak brand"]]:["Merch & Membership",["Official Merch","Edisi perjalanan"],["Fan","Membership"],["Supporter","Komunitas"],["Video","Episode terbaru"],["Sponsor","Kontak channel"]];
+      doc.blocks.push(section("demo-bento","bento",content[0],content.slice(1).map(([title,desc],i)=>({title,desc,...(i===0?{imageUrl:art,imageMode:"cover"}:{})}))));
+    }
     if(!validatePageDoc(doc))throw Error("Invalid renderer sample: "+page.path);
-    html=renderPublicPage(doc,page.path.slice(1),ORIGIN,{plan:"xrv",preview:"sample"});
+    const previewNow=Date.now();
+    html=renderPublicPage(doc,page.path.slice(1),ORIGIN,{plan:"xrv",preview:"sample",now:previewNow});
     const framePath=join(dirname(outPath),"device","index.html");
     mkdirSync(dirname(framePath),{recursive:true});
-    writeFileSync(framePath,renderPublicPage(doc,page.path.slice(1),ORIGIN,{plan:"xrv",preview:"device"}),"utf8");
+    writeFileSync(framePath,renderPublicPage(doc,page.path.slice(1),ORIGIN,{plan:"xrv",preview:"device",now:previewNow}),"utf8");
   }
   writeFileSync(outPath, html, "utf8");
 }

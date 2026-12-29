@@ -1,4 +1,4 @@
-import { enforcePlanOnDoc, collectPageAssetRefs, validatePageDoc, renderPublicPage, escapeHtml, PLAN_ENTITLEMENTS, type PlanId, type PageDocument } from "../../../packages/blocks/src/index.js";
+import { COUNTDOWN_SCRIPT_HASH, enforcePlanOnDoc, collectPageAssetRefs, validatePageDoc, renderPublicPage, escapeHtml, PLAN_ENTITLEMENTS, type PlanId, type PageDocument } from "../../../packages/blocks/src/index.js";
 
 interface DraftEnv { DB: D1Database; ASSETS?: R2Bucket; PUBLIC_ORIGIN: string; DRAFTS_ENABLED?: string }
 interface Creator { id: number; googleSub: string; plan: PlanId }
@@ -76,7 +76,7 @@ export async function handleCreatorDraft(req:Request,url:URL,env:DraftEnv,user:C
       const privateUrl=escapeHtml(env.PUBLIC_ORIGIN+"/api/drafts/_image?key="+encodeURIComponent(key));
       html=html.split(publicUrl).join(privateUrl);
     }
-    return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","x-robots-tag":"noindex","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https:; form-action 'none'; frame-src 'none'; media-src 'none'; script-src 'none'; frame-ancestors 'none'"}});
+    return new Response(html,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"private, no-store","x-robots-tag":"noindex","content-security-policy":`default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https:; form-action 'none'; frame-src 'none'; media-src 'none'; script-src '${COUNTDOWN_SCRIPT_HASH}'; frame-ancestors 'none'`}});
   }
   if(req.method==="GET"){const row=await lookup();return row?result({ok:true,...representation(row)}):result({error:"draft_not_found"},404);}
   if(req.method==="DELETE"){

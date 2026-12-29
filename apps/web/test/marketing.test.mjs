@@ -204,6 +204,12 @@ test("Classic marketing previews share stage templates; full preview uses actual
   const distinct=new Set();
   for(const [key,slug] of Object.entries(slugs)){
     const stage=renderNicheInner(key);distinct.add(stage);
+    assert.match(stage,/has-img sample-tile/);
+    assert.doesNotMatch(stage,/data-a="remind"|custom CSS/);
+    if(key==="dj")assert.match(stage,/studio-shape design-stage-3d/);
+    if(key==="gm")assert.match(stage,/stage-countdown/);
+    if(key==="dev")assert.match(stage,/design-flowchart/);
+    assert.ok(stage.includes("/assets/niche-"+key+".svg"));
     const tpl=renderDevicePreview(key);
     assert.ok(html.includes('data-ed-niche="'+key+'"'));
     assert.match(html,new RegExp('id="ed-template-'+key+'"'));
@@ -238,6 +244,10 @@ test("Classic marketing previews share stage templates; full preview uses actual
   assert.equal((html.match(/data-device-frame=/g)||[]).length,4);
   assert.equal((html.match(/class="device-hit"/g)||[]).length,3);
   assert.match(css,/spotlight-stage \.ed-device\[data-focused\]/);
+  assert.match(css,/slide:has\(> \.bento-full,> \.bf-horiz,> \.studio-dj-deck,> \.m-bento\)\{min-height:100%/);
+  assert.match(css,/\.sample-tile\{min-height:clamp/);
+  assert.match(js,/data-countdown-target/);assert.match(js,/data-finish-target/);assert.match(js,/countdownAt:st.countdowns/);assert.match(js,/style.finish=effectiveFinish/);
+  assert.match(js,/OLD_TEMPLATES\[id\]\[0\]===k/);assert.match(js,/CLASSIC_STARTERS\[k\]/);assert.match(js,/st.classicNiche!==\$\("sk"\).value/);
   assert.match(js,/toggleAttribute\("data-focused",active\)/);
   assert.match(js,/demoOptions\(demoPlan,initNiche\)/);
   assert.match(js,/typeof IntersectionObserver !== "function"/);

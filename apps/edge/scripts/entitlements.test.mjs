@@ -363,3 +363,27 @@ test("exact renderer draft preview is owner-only, revision-bound and never publi
  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM pages").get().n,0);
  f.db.prepare("UPDATE users SET plan_expires_at='2000-01-01T00:00:00Z' WHERE email=?").run(a.email);assert.equal((await draftFetch(f,a,url)).status,403);
 });
+
+test("new Studio shape fields survive private draft, publish and CSP; no cross-plan or cross-owner access",async()=>{
+ const f=fixture(),a={email:"shapes-xl@example.invalid",googleSub:"shapes-xl"},b={email:"shapes-xrv@example.invalid",googleSub:"shapes-xrv"},fr={email:"shapes-free@example.invalid",googleSub:"shapes-free"};
+ f.addUser(a.email,a.googleSub,"xlv");f.addUser(b.email,b.googleSub,"xrv");f.addUser(fr.email,fr.googleSub,"free");f.env.DRAFTS_ENABLED="true";
+ const upload=await f.media(a.email,a.googleSub,"shape-stage");assert.equal(upload.status,200);const {key}=await upload.json();
+ const doc=document({niche:"dj",blocks:[
+  {id:"clock",type:"section",title:"Live",layout:"grid",design:"countdown",countdownAt:"2030-01-01T13:00:00.000Z",items:[{title:"Next"}],style:{finish:"neon",glass:true}},
+  {id:"text3d",type:"section",title:"Stage",layout:"grid",design:"stage-3d",items:[{title:"Creator",assetId:key,imageMode:"cover"}]},
+  {id:"flow",type:"section",title:"Flow",layout:"grid",design:"flowchart",items:[{title:"Start"},{title:"Finish"}]}
+ ]});
+ const path="/api/drafts/shape-stage";
+ assert.equal((await draftFetch(f,fr,path,"PUT",{doc,revision:null})).status,403);
+ assert.equal((await draftFetch(f,b,path,"PUT",{doc,revision:null})).status,403);
+ const saved=await draftFetch(f,a,path,"PUT",{doc,revision:null});assert.equal(saved.status,200);const {revision}=await saved.json();
+ assert.deepEqual((await(await draftFetch(f,a,path)).json()).doc,doc);
+ const preview=await draftFetch(f,a,path+"/preview?revision="+revision);assert.equal(preview.status,200);
+ const html=await preview.text();assert.match(html,/data-sw-countdown/);assert.match(html,/data-finish="neon"/);assert.match(html,/section-photo-cover/);assert.doesNotMatch(html,/href="https:\/\/calendar\.google\.com/);
+ assert.match(preview.headers.get("content-security-policy"),/script-src 'sha256-/);
+ assert.equal((await f.publish(b,"shape-stage",doc)).status,403);
+ assert.equal((await f.publish(a,"shape-stage",doc)).status,200);
+ const live=await edge.fetch(new Request(origin+"/shape-stage"),f.env,f.ctx);assert.equal(live.status,200);
+ const published=await live.text();assert.match(published,/calendar\.google\.com/);assert.match(published,/design-stage-3d/);assert.match(published,/data-finish="neon"/);assert.match(live.headers.get("content-security-policy"),/script-src 'sha256-[^']+' 'sha256-/);
+ assert.deepEqual(JSON.parse(f.db.prepare("SELECT doc FROM pages WHERE slug='shape-stage'").get().doc),doc);
+});

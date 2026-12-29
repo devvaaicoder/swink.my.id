@@ -881,6 +881,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "finish": {"enum":["none","solid","soft","neon","minimal"]},
         "border": {
           "$ref": "#/$defs/border"
         },
@@ -1039,6 +1040,7 @@
         "items"
       ],
       "additionalProperties": false,
+      "allOf": [{"if":{"required":["design"],"properties":{"design":{"const":"countdown"}}},"then":{"required":["countdownAt"],"properties":{"countdownAt":{}}},"else":{"not":{"required":["countdownAt"],"properties":{"countdownAt":{}}}}}],
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -1055,7 +1057,8 @@
         "layout": {
           "$ref": "#/$defs/layout"
         },
-        "design": {"enum":["bento","editorial","gallery","horizontal","cards","custom"]},
+        "design": {"enum":["bento","editorial","gallery","horizontal","cards","custom","stage-3d","countdown","flowchart","metrics"]},
+        "countdownAt": {"type":"string","format":"date-time"},
         "items": {
           "type": "array",
           "maxItems": 50,
@@ -1082,10 +1085,12 @@
               "assetId": {
                 "$ref": "#/$defs/assetId"
               },
+              "imageMode": {"enum":["cover","inline"]},
               "color": { "type":"string","pattern":"^#[0-9a-fA-F]{6}$" },
               "col": {"enum":[2,3,4,6]},
               "row": {"enum":[1,2]}
             },
+            "allOf": [{"if":{"required":["imageMode"],"properties":{"imageMode":{}}},"then":{"anyOf":[{"required":["imageUrl"],"properties":{"imageUrl":{}}},{"required":["assetId"],"properties":{"assetId":{}}}]}}],
             "not": {
               "required": [
                 "imageUrl",

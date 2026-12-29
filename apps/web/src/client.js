@@ -419,6 +419,7 @@
     const pad=v=>String(v).padStart(2,"0");
     const value=`${pad(Math.floor(seconds/3600))}:${pad(Math.floor(seconds%3600/60))}:${pad(seconds%60)}`;
     document.querySelectorAll("[data-cd2]").forEach(el=>{el.textContent=value;});
+    document.querySelectorAll("[data-st-countdown]").forEach(el=>{const sec=Math.max(0,Math.ceil((Date.parse(el.dataset.stCountdown)-Date.now())/1000));if(Number.isFinite(sec))el.textContent=sec? (Math.floor(sec/86400)?Math.floor(sec/86400)+" hari ":"")+[Math.floor(sec/3600)%24,Math.floor(sec/60)%60,sec%60].map(pad).join(":"):"Waktu acara tiba";});
   }
   wireStage(document);
   if(edHost||document.querySelector("[data-classic-preview]")||document.getElementById("studioDemo")){
@@ -666,9 +667,10 @@
       }
       return null;
     };
+    const finishOptions = target => st.plan==="xlv"&&!target.startsWith("link") ? `<label>Efek kaca section<select data-finish-target="${target}"><option value="">Ikuti tema utama</option>${["none","solid","soft","neon","minimal"].map((v,i)=>`<option value="${v}"${st.finishes[target]===v?" selected":""}>${["Kosong","Solid matte","Glass halus","Glass neon","Garis minimal"][i]}</option>`).join("")}</select></label>`:"";
     const borderControls = (target) => {
       const b=st.borders[target]||{};
-      return `<div class="studio-border-row"><label>Warna border<input type="color" data-border="${target}" data-border-key="color" value="${esc(b.color || "#a855f7")}"></label><label>Tebal<input type="number" min="0" max="4" data-border="${target}" data-border-key="width" value="${b.width ?? 1}"></label>${st.plan==="xlv"?`<label>Radius<input type="number" min="0" max="32" data-border="${target}" data-border-key="radius" value="${b.radius ?? 13}"></label>`:""}</div>`;
+      return `<div class="studio-border-row"><label>Warna border<input type="color" data-border="${target}" data-border-key="color" value="${esc(b.color || "#a855f7")}"></label><label>Tebal<input type="number" min="0" max="4" data-border="${target}" data-border-key="width" value="${b.width ?? 1}"></label>${st.plan==="xlv"?`<label>Radius<input type="number" min="0" max="32" data-border="${target}" data-border-key="radius" value="${b.radius ?? 13}"></label>`:""}</div>${finishOptions(target)}`;
     };
     const borderStyle = target => {
       const b=st.borders[target]; if(!b)return "";
@@ -677,6 +679,10 @@
       const r=st.plan==="xlv"&&Number.isInteger(b.radius)&&b.radius>=0&&b.radius<=32?b.radius:null;
       return [c&&"border-color:"+c,w!==null&&"border-style:solid;border-width:"+w+"px",r!==null&&"border-radius:"+r+"px"].filter(Boolean).join(";");
     };
+    const GLASS_FINISHES=["none","solid","soft","neon","minimal"];
+    const SECTION_DESIGNS=["bento","editorial","gallery","horizontal","cards","custom","stage-3d","countdown","flowchart","metrics"];
+    const effectiveFinish = target => {const value=st.finishes[target]||$("sglass").value;return GLASS_FINISHES.includes(value)?value:"soft";};
+    const finishAttr = target => st.plan==="xlv"&&st.glassExplicit ? ` data-finish="${effectiveFinish(target)}"`:"";
     const docStyle = target => {
       const b=st.borders[target]||{}, border={};
       if(/^#[0-9a-fA-F]{6}$/.test(b.color||""))border.color=b.color;
@@ -687,7 +693,7 @@
       }
       const style={};
       if(Object.keys(border).length)style.border=border;
-      if(st.plan==="xlv")style.glass=!["none","solid"].includes($("sglass").value);
+      if(st.plan==="xlv"){style.glass=!["none","solid"].includes(effectiveFinish(target));if(st.glassExplicit&&!target.startsWith("link-"))style.finish=effectiveFinish(target);}
       return Object.keys(style).length?{style}:{};
     };
 
@@ -700,6 +706,7 @@
       video: "",
       autoplay: true, videoAspect: "",
       gallery: [],
+      countdowns: {}, finishes: {}, glassExplicit: true,
       borders: {},
       bgKey: "",
 
@@ -918,11 +925,12 @@
         .replace(/\n/g, "<br>");
 
     const renderTile = (tile, extraClass, isPaid, tagText = "", extraStyle = "") => {
-      const hasImg = isPaid && Boolean(tile.img);
-      const style = `color:${esc(tile.color || "#ffffff")}${hasImg ? `;background-image:url('${tile.img}')` : ""}${extraStyle}`;
-      return `<div class="m-card ${extraClass}${hasImg ? " has-img" : ""}" style="${style}">
+      const hasImg = isPaid && Boolean(tile.img),cover=hasImg&&tile.imageMode==="cover";
+      const style = `color:${esc(tile.color || "#ffffff")}${cover ? `;background-image:url('${tile.img}')` : ""}${extraStyle}`;
+      return `<div class="m-card ${extraClass}${cover ? " has-img sample-tile" : ""}" style="${style}">
+        ${hasImg&&!cover?`<img class="studio-tile-inline" src="${esc(tile.img)}" alt="" width="320" height="160">`:""}
         ${tagText ? `<span class="slide-tag" style="margin:0">${esc(tagText)}</span>` : ""}
-        <div class="m-md"><b style="color:${esc(tile.color || "#ffffff")}">${esc(tile.title)}</b><small style="color:${esc(tile.color || "#ffffff")}">${renderMiniMd(tile.desc)}</small></div>
+        <div class="m-md"><b style="color:${esc(tile.color || "#ffffff")}">${esc(tile.title)}${httpsUrl(tile.url)?" ↗":""}</b><small style="color:${esc(tile.color || "#ffffff")}">${renderMiniMd(tile.desc)}</small></div>
       </div>`;
     };
 
@@ -930,7 +938,10 @@
     const XLV_ONLY_LP_PRESETS = new Set(["lp-pricing", "lp-testi", "lp-lead"]);
     const XLV_LP_PRESETS = new Set([...XRV_LP_PRESETS, ...XLV_ONLY_LP_PRESETS]);
 
-    const renderFlexibleTiles = (layout, tiles, nicheKey, isPaid, fallbackTitle, isXlv = false) => {
+    const localDateTime = at => {const d=new Date(at);if(!Number.isFinite(d.getTime()))return "";return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+    const countdownControl=(target,layout)=>layout==="countdown"?`<label>Waktu acara (zona waktu perangkat)<input type="datetime-local" data-countdown-target="${target}" value="${esc(localDateTime(st.countdowns[target]))}"></label>`:"";
+    const countdownText=at=>{const sec=Math.max(0,Math.ceil((Date.parse(at)-Date.now())/1000));if(!Number.isFinite(sec))return "Pilih waktu acara";if(!sec)return "Waktu acara tiba";const days=Math.floor(sec/86400),pad=n=>String(n).padStart(2,"0");return (days?days+" hari ":"")+[Math.floor(sec/3600)%24,Math.floor(sec/60)%60,sec%60].map(pad).join(":");};
+    const renderFlexibleTiles = (layout, tiles, nicheKey, isPaid, fallbackTitle, isXlv = false, scope="s2") => {
       const safeTiles = tiles.length ? tiles : [{ title: fallbackTitle, desc: "Tambahkan kotak di editor.", color: "#ffffff", img: "", col: 6, row: 2 }];
       const c1 = safeTiles[0];
       const c2 = safeTiles[1] || c1;
@@ -999,6 +1010,10 @@
           <a class="pb" href="#studio" data-noop style="margin:0;padding:10px;font-size:12.5px">${esc(c2.title || "Kirim Permintaan")}</a>
         </div>`;
       }
+      if (["stage-3d","countdown","flowchart","metrics"].includes(layout)&&isPaid) {
+        const clock=layout==="countdown"?`<div class="stage-countdown"><small>${esc(st.countdowns[scope]?new Date(st.countdowns[scope]).toLocaleString():"Tentukan waktu acara")}</small><strong data-st-countdown="${esc(st.countdowns[scope]||"")}">${esc(countdownText(st.countdowns[scope]))}</strong><span class="pb o">Tambahkan ke kalender (preview)</span></div>`:"";
+        return clock+`<div class="studio-shape design-${layout}">${safeTiles.map((t,i)=>renderTile(t,i===0?"m-accent":"",isPaid)).join("")}</div>`;
+      }
       if (layout === "custom" && isPaid) {
         return `<div class="bf-custom">
           ${safeTiles
@@ -1011,45 +1026,18 @@
         </div>`;
       }
       if (layout === "horizontal") {
-        const hn = HORIZ_NICHE[nicheKey] || HORIZ_NICHE.dev;
-        return `<div class="bf-horiz">
-          ${renderTile(c1, "m-accent", isPaid, hn.badge)}
-          ${hn.row2}
-          <div class="m-card" style="justify-content:center"><b>${esc(c2.title)} · ${esc(c3.title)}</b>${hn.row3}</div>
-        </div>`;
-      }
-      if (layout === "editorial") {
-        return `<div class="bento-full bf-editorial">
-          ${renderTile(c1, "m-accent t1", isPaid, "Editorial")}
-          ${renderTile(c2, "t2", isPaid)}
-          ${renderTile(c3, "t3", isPaid)}
-          <div class="m-card t4"><div class="m-num">01</div><small>Presisi</small></div>
-          <div class="m-card t5"><div class="m-num">02</div><small>Penuh</small></div>
-        </div>`;
-      }
-      if (layout === "gallery") {
-        return `<div class="bento-full bf-collage">
-          ${renderTile(c2, "t1", isPaid)}
-          ${renderTile(c1, "m-accent t2", isPaid, "Sorotan")}
-          ${renderTile(c3, "t3", isPaid)}
-          <div class="m-card t4"><b>Lanjut</b><small>Geser ke bawah →</small></div>
-        </div>`;
+        return `<div class="bf-horiz studio-horizontal">${renderTile(c1,"m-accent",isPaid)}${safeTiles.length>1?`<div class="h-scroll">${safeTiles.slice(1).map(t=>renderTile(t,"",isPaid)).join("")}</div>`:""}</div>`;
       }
       if (layout === "cards") {
-        return `<div class="m-gal">${safeTiles.map((t, i) => renderTile(t, i === 0 ? "m-accent" : "", isPaid)).join("")}</div>`;
+        return `<div class="m-gal">${safeTiles.map((t,i)=>renderTile(t,i===0?"m-accent":"",isPaid)).join("")}</div>`;
       }
-      // default: Bento Abstrak Full (4x2 + 2x1 + 2x1 + 2x1 + 4x1)
-      return `<div class="bento-full bf-mosaic">
-        ${renderTile(c1, "m-accent t1", isPaid, "Utama")}
-        ${renderTile(c2, "t2", isPaid)}
-        ${renderTile(c3, "t3", isPaid)}
-        <div class="m-card t4"><div class="m-num">${uiIcon(uiIcons.bolt)}</div><small>Ringan</small></div>
-        <div class="m-card t5"><b>${esc(fallbackTitle)}</b><small>${safeTiles.length} kotak aktif · rasio penuh 1 layar.</small></div>
-      </div>`;
+      const mode=layout==="editorial"?"editorial":layout==="gallery"?"collage":"mosaic";
+      const full=mode==="collage"?safeTiles.length===4:safeTiles.length===5;
+      return `<div class="bento-full bf-${mode}${full?"":" bf-autofit"}">${safeTiles.map((t,i)=>renderTile(t,`t${i+1}${i===0?" m-accent":""}`,isPaid)).join("")}</div>`;
     };
 
     const renderSection2 = (nicheKey, isPaid, isXlv) =>
-      renderFlexibleTiles(st.s2Layout, st.s2Tiles, nicheKey, isPaid, st.s2Title, isXlv);
+      renderFlexibleTiles(st.s2Layout, st.s2Tiles, nicheKey, isPaid, st.s2Title, isXlv,"s2");
 
     const renderCustomPreset = (preset, title) => {
       const t = esc(title);
@@ -1199,6 +1187,7 @@
         ["horizontal", "4. Horizontal Full (Niche)", false],
         ["cards", "5. Daftar Kartu Penuh", false],
         ["custom", "6. Kanvas Bebas Drag & Rasio (xrv+)", !isXrv],
+        ["stage-3d","Teks 3D Statis (xrv+)",!isXrv],["countdown","Countdown Acara + Kalender (xrv+)",!isXrv],["flowchart","Alur / Flowchart (xrv+)",!isXrv],["metrics","Grid Statistik (xrv+)",!isXrv],
         ["lp-hero", "7. Landing Hero + CTA Ganda (xrv+)", !isXrv],
         ["lp-faq", "8. FAQ Akordeon Interaktif (xrv+)", !isXrv],
         ["lp-pricing", "9. Tabel Paket & Harga (xlv)", !isXlv],
@@ -1222,6 +1211,8 @@
                 ${editable && tiles.length > 1 ? `<button type="button" class="act-btn btn-del ico-only" data-scope="${scope}" data-t-del="${ti}" title="Hapus kotak" aria-label="Hapus kotak"><svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 7h14l-1.1 12.2a2 2 0 0 1-2 1.8H8.1a2 2 0 0 1-2-1.8L5 7Z" fill="#f43f5e" fill-opacity=".28" stroke="#fb7185" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.5 7h17M9.2 7V5a1.8 1.8 0 0 1 1.8-1.8h2A1.8 1.8 0 0 1 14.8 5v2M10 11.5v5M14 11.5v5" stroke="#fda4af" stroke-width="1.8" stroke-linecap="round"/></svg></button>` : ""}
               </div>
               <input type="text" data-scope="${scope}" data-t-desc="${ti}" value="${esc(tile.desc)}" maxlength="90"${editable ? "" : " disabled"} placeholder="Markdown: **tebal**, *miring*, \`kode\`" aria-label="Teks Kotak ${ti + 1}">
+              ${tile.img||tile.assetId?`<label>Posisi foto<select data-scope="${scope}" data-t-image-mode="${ti}"><option value="cover"${tile.imageMode==="cover"?" selected":""}>Latar kotak</option><option value="inline"${tile.imageMode!=="cover"?" selected":""}>Foto di atas teks</option></select></label>`:""}
+              ${scope.startsWith("c")&&XLV_LP_PRESETS.has(st.customs[Number(scope.slice(1))]?.preset)?"":`<input type="url" data-scope="${scope}" data-t-url="${ti}" value="${esc(tile.url||"")}" maxlength="500" placeholder="Tautan kotak (opsional, HTTPS)" aria-label="URL Kotak ${ti+1}"${editable?"":" disabled"}>`}
               ${isXrv && editable ? `<div class="ratio-bar"><span>Rasio:</span>
                 <select data-scope="${scope}" data-t-col="${ti}" aria-label="Lebar Kotak ${ti + 1}">
                   <option value="2"${tile.col === 2 ? " selected" : ""}>Lebar 2/6</option>
@@ -1260,7 +1251,7 @@
               <select data-c-preset="${idx}"${unlocked ? "" : " disabled"} aria-label="Preset Layar ${slideNo}">${customPresetOpts(c.preset, isXrv, isXlv)}</select>
               <input type="text" data-c-title="${idx}" value="${esc(c.title)}" maxlength="36"${unlocked ? "" : " disabled"} aria-label="Judul Layar ${slideNo}">
             </div>
-            ${unlocked ? borderControls("c"+idx) : ""}
+            ${unlocked ? countdownControl("c"+idx,c.preset)+borderControls("c"+idx) : ""}
             ${renderTileEditor(`c${idx}`, c.tiles, isXrv, unlocked)}
           </details>`;
         })
@@ -1303,7 +1294,7 @@
             <input type="text" data-bind="s2Title" value="${esc(st.s2Title)}" maxlength="36" aria-label="Judul Section 2">
           </div>
           <p class="note" style="margin:4px 0 0">${isXrv ? "<b>Kanvas Terkunci (xrv+):</b> seret (drag ⠿) kotak untuk tukar urutan, atur rasio lebar/tinggi di grid 6×3, dan tulis isi memakai Markdown (<code>**tebal**</code>, <code>*miring*</code>, <code>`kode`</code>)." : "Edit teks &amp; warna kotak di bawah. Upgrade ke <b>swink.xrv / swink.xlv</b> untuk drag-and-drop, rasio bebas, dan gambar kotak."}</p>
-          ${borderControls("s2")}
+          ${countdownControl("s2",st.s2Layout)}${borderControls("s2")}
           ${renderTileEditor("s2", st.s2Tiles, isXrv, true)}
         </details>
         <details class="slot-card">
@@ -1312,7 +1303,7 @@
             <select data-bind="s3Style" aria-label="Layout Section 3">${customPresetOpts(st.s3Style, isXrv, isXlv,true)}</select>
             <input type="text" data-bind="s3Title" value="${esc(st.s3Title)}" maxlength="36" aria-label="Judul Section 3">
           </div>
-          ${borderControls("s3")}
+          ${countdownControl("s3",st.s3Style)}${borderControls("s3")}
           ${renderTileEditor("s3", st.s3Tiles, isXrv, true)}
         </details>
         ${customCards}
@@ -1393,8 +1384,8 @@
 
       const slides = [
         `<section class="slide slide-1" data-slide="0">${coverHtml}${avatarHtml}<h3>${esc($("sn").value || "Nama kamu")}</h3><div class="handle-pill">@${esc(s || "namakamu")}</div><p class="s-sub">${esc($("sb").value)}</p>${socialHtml ? `<div class="social-row">${socialHtml}</div>` : ""}<div class="${st.linkLayout==="grid"?"studio-links-grid":""}" style="width:100%;margin-top:4px;${borderStyle("links")}">${linksHtml}</div><div class="hint" style="margin-top:auto">Layar 1/${meta.max} · geser ke bawah ↓</div></section>`,
-        `<section class="slide" data-slide="1" style="${borderStyle("s2")}"><span class="slide-tag">Layar 2 · ${st.s2Layout === "horizontal" ? "Horizontal Full" : "Body Bento"}</span><h3>${esc(st.s2Title)}</h3>${renderSection2(k, isXrv, isXlv)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`,
-        `<section class="slide" data-slide="2" style="${borderStyle("s3")}"><span class="slide-tag">Layar 3 · ${k === "dev" ? "Projects" : "Ekspresi Niche"}${isXrv ? "" : " + Footer"}</span><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(isXrv ? st.s3Style : "cards", s3TilesToRender, k, isXrv, st.s3Title, isXlv)}${s3DockedFooter}</section>`
+        `<section class="slide" data-slide="1" style="${borderStyle("s2")}"${finishAttr("s2")}><span class="slide-tag">Layar 2 · ${st.s2Layout === "horizontal" ? "Horizontal Full" : "Body Bento"}</span><h3>${esc(st.s2Title)}</h3>${renderSection2(k, isXrv, isXlv)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`,
+        `<section class="slide" data-slide="2" style="${borderStyle("s3")}"${finishAttr("s3")}><span class="slide-tag">Layar 3 · ${k === "dev" ? "Projects" : "Ekspresi Niche"}${isXrv ? "" : " + Footer"}</span><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(isXrv ? st.s3Style : "cards", s3TilesToRender, k, isXrv, st.s3Title, isXlv,"s3")}${s3DockedFooter}</section>`
       ];
 
       if (isXrv) {
@@ -1406,12 +1397,12 @@
           const content=(k==="dj"&&i===0&&hasDJ())?djPreview(): (k==="apartment"&&i===0&&hasUnit())?unitPreview():(k==="dj"&&i===1&&hasGig())?[...st.gigs,...($("gigTitle").value.trim()?[{title:$("gigTitle").value,startDate:$("gigDate").value,venue:$("gigVenue").value,city:$("gigCity").value}]:[])].map(g=>`<div class="m-card"><b>${esc(g.title)}</b><small>${esc(g.startDate)} · ${esc(g.venue)} · ${esc(g.city)}</small></div>`).join(""):(k==="apartment"&&st.nicheFiles.length&&i===2)?mediaPreview():isVideo
             ? `${frameMock(frameAspect(st.video,st.videoAspect),videoUrl(st.video)?"Video siap diputar saat terbit":"Tautan video tidak valid")}`
             : isGallery ? `<div class="studio-preview-photos">${st.gallery.map(p=>`<img loading="lazy" src="${esc(p.preview || p.url)}" alt="${esc(p.alt || "Foto galeri")}">`).join("")}</div>`
-            : renderFlexibleTiles(c.preset,c.tiles,k,true,c.title,isXlv);
-          slides.push(`<section class="slide" data-slide="${slideIdx}" style="${borderStyle("c"+i)}"><span class="slide-tag">Layar ${slideIdx + 1} · ${isVideo?"Video":isGallery?"Galeri":`Custom #${i+1}`}</span><h3>${esc(c.title)}</h3>${content}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`);
+            : renderFlexibleTiles(c.preset,c.tiles,k,true,c.title,isXlv,"c"+i);
+          slides.push(`<section class="slide" data-slide="${slideIdx}" style="${borderStyle("c"+i)}"${finishAttr("c"+i)}><span class="slide-tag">Layar ${slideIdx + 1} · ${isVideo?"Video":isGallery?"Galeri":`Custom #${i+1}`}</span><h3>${esc(c.title)}</h3>${content}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`);
 
         }
         slides.push(
-          `<section class="slide" data-slide="${meta.max - 1}" style="${borderStyle("footer")}"><span class="slide-tag">Layar ${meta.max} · Footer Panggung</span><h3>${esc(st.s6Title)}</h3>${renderFooterContent(s, true, false)}</section>`
+          `<section class="slide" data-slide="${meta.max - 1}" style="${borderStyle("footer")}"${finishAttr("footer")}><span class="slide-tag">Layar ${meta.max} · Footer Panggung</span><h3>${esc(st.s6Title)}</h3>${renderFooterContent(s, true, false)}</section>`
         );
       }
 
@@ -1486,9 +1477,10 @@
       document.querySelectorAll("#slideDots .slide-dot").forEach((d, i) => d.classList.toggle("on", i === idx));
     };
 
-    $("sk").addEventListener("change", () => {
+    $("sk").addEventListener("change", (event) => {
       if (!canEdit()) return;
       const k = $("sk").value;
+      if(st.classicNiche&&st.classicNiche!==k){const previous=st.classicNiche;if(!applyClassicContent()){$("sk").value=previous;event.stopImmediatePropagation();return;}}
       st.s1Links = makeS1Links(k); st.borders={};
       st.s3Title = (NICHE_S3[k] || NICHE_S3.dj).title;
       st.s3Tiles = makeTilesFromNicheS3(k);
@@ -1498,6 +1490,10 @@
 
     const bindCustomChange = (e) => {
       if (!canEdit()) return;
+      const date=e.target.closest("[data-countdown-target]");
+      if(date){const millis=Date.parse(date.value);st.countdowns[date.dataset.countdownTarget]=Number.isFinite(millis)?new Date(millis).toISOString():"";renderStudio();return;}
+      const finish=e.target.closest("[data-finish-target]");
+      if(finish&&st.plan==="xlv"){st.glassExplicit=true;if(GLASS_FINISHES.includes(finish.value))st.finishes[finish.dataset.finishTarget]=finish.value;else delete st.finishes[finish.dataset.finishTarget];renderStudio();return;}
       const border = e.target.closest("[data-border]");
       if (border) {
         const target = border.dataset.border;
@@ -1546,7 +1542,7 @@
         const bucket = getTileBucket(ti.dataset.scope || "s2");
         const idx = Number(ti.dataset.tImg);
         if(!bucket || !bucket[idx] || (!bucket[idx].img&&!bucket[idx].assetId&&photoCount()>=photoLimit())) {$("upn").textContent="Batas foto per halaman tercapai.";return;}
-        prepImage(ti.files[0],900,d=>{bucket[idx].img=d;bucket[idx].assetId=""; renderSecControls();renderStudio();updateGallery();});
+        prepImage(ti.files[0],900,d=>{bucket[idx].img=d;bucket[idx].assetId="";bucket[idx].imageMode="cover"; renderSecControls();renderStudio();updateGallery();});
         return;
       }
       const tt = e.target.closest("[data-t-title]");
@@ -1565,6 +1561,10 @@
         renderStudio();
         return;
       }
+      const im=e.target.closest("[data-t-image-mode]");
+      if(im){const b=getTileBucket(im.dataset.scope||"s2"),i=Number(im.dataset.tImageMode);if(b&&b[i]&&["cover","inline"].includes(im.value))b[i].imageMode=im.value;renderStudio();return;}
+      const tu=e.target.closest("[data-t-url]");
+      if(tu){const bucket=getTileBucket(tu.dataset.scope||"s2"),idx=Number(tu.dataset.tUrl);if(bucket&&bucket[idx])bucket[idx].url=tu.value;return;}
       const tc = e.target.closest("[data-t-color]");
       if(tc)st.sectionVisualExplicit=true;
       if (tc) {
@@ -1610,7 +1610,7 @@
       if (cp) {
         const idx = Number(cp.dataset.cPreset);
         if (st.customs[idx]) st.customs[idx].preset = cp.value;
-        renderStudio();
+        st.sectionVisualExplicit=true;renderSecControls();$("secList").querySelector('[data-c-preset="'+idx+'"]')?.closest("details")?.setAttribute("open","");renderStudio();
         return;
       }
       const ct = e.target.closest("[data-c-title]");
@@ -1624,6 +1624,7 @@
       if(el&&["s2Layout","s3Style"].includes(el.dataset.bind))st.sectionVisualExplicit=true;
       if (!el) return;
       st[el.dataset.bind] = el.value;
+      if(["s2Layout","s3Style"].includes(el.dataset.bind)){renderSecControls();$("secList").querySelector('[data-bind="'+el.dataset.bind+'"]')?.closest("details")?.setAttribute("open","");}
       renderStudio();
     };
     $("linksEditor").addEventListener("input", bindCustomChange);
@@ -1804,7 +1805,7 @@
     const hasGig=()=>Boolean(st.gigs.length||$("gigTitle").value.trim());
     const allUnitPhotos=()=>[...st.unitPhotos,...st.units.flatMap(u=>u.photos)];
     const djPreview=()=>`<div class="studio-dj-deck ${$("djVariant").value}"><div class="studio-disc"><div class="disc-label">${st.djLogo?`<img src="${esc(st.djLogo.preview)}" alt="Logo DJ">`:studioIcon("audio")}</div></div></div><h3>${esc($("djTitle").value)}</h3>${mediaPreview()}`;
-    const unitPreview=()=>[...st.units,...($("unitName").value.trim()?[{name:$("unitName").value,location:$("unitLocation").value,photos:st.unitPhotos,durations:[...st.durations,...($("unitPrice").value?[{duration:$("unitDuration").value,price:$("unitPrice").value}]:[])]}]:[])].map(u=>`<div class="m-card"><div class="studio-preview-photos">${u.photos.map(r=>`<img src="${esc(r.preview)}" alt="Foto unit">`).join("")}</div><h3>${esc(u.name)}</h3><p>${esc(u.location)}</p>${u.durations.map(d=>`<small>Rp${esc(d.price)} / ${esc(d.duration)}</small>`).join("")}</div>`).join("");
+    const unitPreview=()=>[...st.units,...($("unitName").value.trim()?[{name:$("unitName").value,location:$("unitLocation").value,capacity:$("unitCapacity").value,amenities:$("unitAmenities").value.split(",").map(x=>x.trim()).filter(Boolean),photos:st.unitPhotos,durations:[...st.durations,...($("unitPrice").value?[{duration:$("unitDuration").value,price:$("unitPrice").value,originalPrice:$("unitOriginalPrice").value,promo:$("unitPromo").value}]:[])]}]:[])].map(u=>`<div class="m-card"><div class="studio-preview-photos">${u.photos.map(r=>`<img src="${esc(r.preview)}" alt="Foto unit">`).join("")}</div><h3>${esc(u.name)}</h3><p>${esc(u.location)}${u.capacity?" · "+esc(u.capacity):""}</p>${u.amenities?.length?`<small>${esc(u.amenities.join(" · "))}</small>`:""}${u.durations.map(d=>`<small>Rp${esc(d.price)} / ${esc(d.duration)}${d.originalPrice?" · Harga awal Rp"+esc(d.originalPrice):""}${d.promo?" · "+esc(d.promo):""}</small>`).join("")}</div>`).join("");
     const mediaPreview=()=>st.nicheFiles.map(r=>`<div class="m-card"><b>${esc(r.file.name)}</b><small>${r.kind.toUpperCase()} · ${Math.ceil(r.file.size/1000)} KB</small></div>`).join("");
     const mediaKind={ "audio/mpeg":"audio","audio/mp4":"audio","audio/ogg":"audio","video/mp4":"video","video/webm":"video","application/pdf":"pdf" };
     const rawUpload=async(slug,r)=>{
@@ -1816,7 +1817,7 @@
       return data.key;
     };
     const revokeRecord=r=>{if(r?.preview)URL.revokeObjectURL(r.preview);};
-    const clearNicheRecords=()=>{revokeRecord(st.djLogo);st.djLogo=null;st.nicheFiles.forEach(revokeRecord);allUnitPhotos().forEach(revokeRecord);st.nicheFiles=[];st.unitPhotos=[];st.units=[];st.gigs=[];st.durations=[];for(const id of ["djLogo","nicheFiles","unitPhotos"])$(id).value="";};
+    const clearNicheRecords=()=>{revokeRecord(st.djLogo);st.djLogo=null;st.nicheFiles.forEach(revokeRecord);allUnitPhotos().forEach(revokeRecord);st.nicheFiles=[];st.unitPhotos=[];st.units=[];st.gigs=[];st.durations=[];for(const id of ["djLogo","nicheFiles","unitPhotos","unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";};
     const updateNicheMedia=()=>{
       const k=$("sk").value, active=canEdit()&&nicheMediaAllowed();
       $("nicheMediaPanel").hidden=!active;$("djControls").hidden=k!=="dj";$("apartmentControls").hidden=k!=="apartment";
@@ -1830,13 +1831,13 @@
       $("nicheFileList").innerHTML=records.map((r,i)=>`<div class="niche-file-row"><span>${esc(r.file.name)}</span><button type="button" class="cp" data-niche-remove="${i}">Hapus</button></div>`).join("");
     };
         const typedStatus=msg=>{$("nicheMediaNote").textContent=msg;};
-    const readDuration=()=>{const price=Number($("unitPrice").value);if(!Number.isSafeInteger(price)||price<=0)throw new Error("Masukkan harga unit.");return {duration:$("unitDuration").value,price};};
+    const readDuration=()=>{const price=Number($("unitPrice").value);if(!Number.isSafeInteger(price)||price<=0)throw new Error("Masukkan harga unit.");const original=$("unitOriginalPrice").value, promo=$("unitPromo").value.trim();if(original&&(!Number.isSafeInteger(Number(original))||Number(original)<price))throw new Error("Harga awal tidak boleh lebih rendah dari harga promo.");return {duration:$("unitDuration").value,price,...(original?{originalPrice:Number(original)}:{}),...(promo?{promo}: {})};};
     const readUnit=()=>{
       const name=$("unitName").value.trim(),booking=$("unitBooking").value.trim();
       if(!name)throw new Error("Isi nama unit.");if(booking&&!httpsUrl(booking))throw new Error("URL booking harus HTTPS.");
       const durations=st.durations.filter(d=>$("unitPrice").value?d.duration!==$("unitDuration").value:true).concat($("unitPrice").value?[readDuration()]:[]);
       if(!durations.length)throw new Error("Tambahkan minimal 1 harga durasi.");
-      return {name,location:$("unitLocation").value.trim(),stayType:$("unitType").value,durations,...(booking?{bookingUrl:booking}:{}),photos:[...st.unitPhotos]};
+      const capacity=$("unitCapacity").value.trim(),amenities=$("unitAmenities").value.split(",").map(x=>x.trim()).filter(Boolean);if(amenities.length>20||amenities.some(x=>x.length>80))throw new Error("Maksimal 20 fasilitas, 80 karakter per fasilitas.");return {name,location:$("unitLocation").value.trim(),stayType:$("unitType").value,durations,...(capacity?{capacity}:{}),...(amenities.length?{amenities}:{}),...(booking?{bookingUrl:booking}:{}),photos:[...st.unitPhotos]};
     };
     const readGig=()=>{const title=$("gigTitle").value.trim(),ticket=$("gigLink").value.trim();
       if(!title||!$("gigDate").value||!$("gigVenue").value.trim()||!$("gigCity").value.trim())throw new Error("Lengkapi nama, tanggal, venue dan kota acara.");
@@ -1848,8 +1849,8 @@
       $("unitRows").innerHTML=st.units.map((r,i)=>`<div class="niche-file-row"><span>${esc(r.name)} · ${r.durations.length} harga · ${r.photos.length} foto</span><button type="button" data-remove-unit="${i}" class="cp">Hapus</button></div>`).join("");
       $("gigRows").innerHTML=st.gigs.map((r,i)=>`<div class="niche-file-row"><span>${esc(r.title)} · ${esc(r.city)}</span><button type="button" data-remove-gig="${i}" class="cp">Hapus</button></div>`).join("");
     };
-    $("durationAdd").addEventListener("click",()=>{if(!requireEditor())return;try{const d=readDuration();st.durations=st.durations.filter(x=>x.duration!==d.duration).concat(d);$("unitPrice").value="";renderTypedRows();renderStudio();}catch(e){typedStatus(e.message);}});
-    $("unitSave").addEventListener("click",()=>{if(!requireEditor()||$("sk").value!=="apartment")return;try{if(st.units.length>=5)throw new Error("Maksimal 5 unit dalam Studio.");st.units.push(readUnit());st.unitPhotos=[];st.durations=[];for(const id of ["unitName","unitLocation","unitPrice","unitBooking","unitPhotos"])$(id).value="";updateNicheMedia();updateGallery();renderStudio();}catch(e){typedStatus(e.message);}});
+    $("durationAdd").addEventListener("click",()=>{if(!requireEditor())return;try{const d=readDuration();st.durations=st.durations.filter(x=>x.duration!==d.duration).concat(d);for(const id of ["unitPrice","unitOriginalPrice","unitPromo"])$(id).value="";renderTypedRows();renderStudio();}catch(e){typedStatus(e.message);}});
+    $("unitSave").addEventListener("click",()=>{if(!requireEditor()||$("sk").value!=="apartment")return;try{if(st.units.length>=5)throw new Error("Maksimal 5 unit dalam Studio.");st.units.push(readUnit());st.unitPhotos=[];st.durations=[];for(const id of ["unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","unitPhotos"])$(id).value="";updateNicheMedia();updateGallery();renderStudio();}catch(e){typedStatus(e.message);}});
     $("gigSave").addEventListener("click",()=>{if(!requireEditor()||$("sk").value!=="dj")return;try{if(st.gigs.length>=5)throw new Error("Maksimal 5 agenda dalam Studio.");st.gigs.push(readGig());for(const id of ["gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";updateNicheMedia();renderStudio();}catch(e){typedStatus(e.message);}});
     for(const [id,key,field] of [["unitRows","removeUnit","units"],["gigRows","removeGig","gigs"],["durationRows","removeDuration","durations"]])$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!requireEditor()||b.dataset[key]===undefined)return;const r=st[field].splice(Number(b.dataset[key]),1)[0];if(r?.photos)r.photos.forEach(revokeRecord);updateNicheMedia();updateGallery();renderStudio();});
     const addNicheFiles=(files,kind)=>{
@@ -1894,8 +1895,8 @@
     $("nicheFiles").addEventListener("change",e=>addNicheFiles(e.target.files));
     $("djLogoRemove").addEventListener("click",()=>{if(!requireEditor())return;revokeRecord(st.djLogo);st.djLogo=null;$("djLogo").value="";updateNicheMedia();updateGallery();renderStudio();});
     $("nicheFileList").addEventListener("click",e=>{const b=e.target.closest("[data-niche-remove]");if(!b||!requireEditor())return;const r=[...st.nicheFiles,...st.unitPhotos,...(st.djLogo?[st.djLogo]:[])][Number(b.dataset.nicheRemove)];if(!r)return;revokeRecord(r);st.nicheFiles=st.nicheFiles.filter(x=>x!==r);st.unitPhotos=st.unitPhotos.filter(x=>x!==r);if(r===st.djLogo)st.djLogo=null;updateNicheMedia();updateGallery();renderStudio();});
-    for(const id of ["djEnabled","djVariant","djTitle","gigTitle","gigDate","gigVenue","gigCity","gigLink","unitName","unitLocation","unitType","unitDuration","unitPrice","unitBooking"])$(id).addEventListener("input",()=>{if(requireEditor()){if(["djVariant","djTitle"].includes(id))$("djEnabled").checked=true;renderStudio();}});
-    $("sk").addEventListener("change",()=>{if(!requireEditor())return;clearNicheRecords();$("djEnabled").checked=false;$("djVariant").value="vinyl";$("djTitle").value="Showcase DJ";if(st.template.startsWith("xrv-niche-")){st.template="";st.surface="";st.accent="";}updateTemplatePicker();updateGallery();updateNicheMedia();renderStudio();});
+    for(const id of ["djEnabled","djVariant","djTitle","gigTitle","gigDate","gigVenue","gigCity","gigLink","unitName","unitLocation","unitCapacity","unitAmenities","unitType","unitDuration","unitPrice","unitOriginalPrice","unitPromo","unitBooking"])$(id).addEventListener("input",()=>{if(requireEditor()){if(["djVariant","djTitle"].includes(id))$("djEnabled").checked=true;renderStudio();}});
+    $("sk").addEventListener("change",()=>{if(!requireEditor())return;clearNicheRecords();const classicDj=st.classicNiche==="dj"&&$("sk").value==="dj";$("djEnabled").checked=classicDj;$("djVariant").value="vinyl";$("djTitle").value=classicDj?"Midnight Frequency":"Showcase DJ";if(st.template.startsWith("xrv-niche-")){st.template="";st.surface="";st.accent="";}updateTemplatePicker();updateGallery();updateNicheMedia();renderStudio();});
     const uploadMissingMedia = async slug => {
       if(nicheMediaAllowed())for(const r of [...st.nicheFiles,...allUnitPhotos(),...(st.djLogo?[st.djLogo]:[])])if(!r.assetId)r.assetId=await (r.kind==="logo"&&r.dataUrl?uploadMediaReal(slug,"tile",r.dataUrl):rawUpload(slug,r));
       if (st.a && !st.aKey) st.aKey=await uploadMediaReal(slug,"avatar",st.a);
@@ -2002,6 +2003,7 @@
     };
     stScr.addEventListener("pointerup", endPan);
     stScr.addEventListener("pointercancel", endPan);
+    $("sglass").addEventListener("input",()=>{if(requireEditor())st.glassExplicit=true;});
     ["sn", "sb", "su", "slayout", "sbg", "sfont", "sglass", "sradius"].forEach((id) => $(id).addEventListener("input", renderStudio));
 
     // Studio remains inert until the server confirms an active paid plan.
@@ -2012,7 +2014,7 @@
       $("sn").value = "Nama Kamu";
       $("su").value = "namakamu";
       $("sb").value = "Tulis satu kalimat tentangmu";
-      clearNicheRecords();st.template="";st.surface="";st.buttonShape="";st.sectionShape="";st.layoutExplicit=true;st.sectionVisualExplicit=true;[$("studioSurface"),$("buttonShape"),$("sectionShape")].forEach(e=>e.value="");updateTemplatePicker();
+      clearNicheRecords();st.classicNiche=null;st.countdowns={};st.finishes={};st.glassExplicit=true;st.template="";st.surface="";st.buttonShape="";st.sectionShape="";st.layoutExplicit=true;st.sectionVisualExplicit=true;[$("studioSurface"),$("buttonShape"),$("sectionShape")].forEach(e=>e.value="");updateTemplatePicker();
       clearProfilePhoto("a","aKey");clearProfilePhoto("c","cKey");clearProfilePhoto("bgImg","bgKey");st.gallery=[]; st.video=""; st.borders={};
       $("studioVideo").value=""; st.videoAspect="";$("videoAspect").value="";$("djEnabled").checked=false;$("djVariant").value="vinyl";$("djTitle").value="Showcase DJ"; $("linkLayout").value="list"; st.linkLayout="list";
       for(const t of [st.s2Tiles,st.s3Tiles,...st.customs.map(c=>c.tiles)].flat()){t.img="";t.assetId="";}
@@ -2124,6 +2126,7 @@
     }
     const buildPageDocV1 = () => {
       if (!canEdit()) throw new Error("Demo tidak menghasilkan dokumen penerbitan.");
+      if(st.classicNiche&&st.classicNiche!==$("sk").value)throw new Error("Isi contoh berasal dari niche sebelumnya. Terapkan contoh niche aktif atau kembali ke niche awal.");
       const cleanSocials = {};
       for(const [key,raw] of Object.entries(st.socials)){
         if(!String(raw).trim())continue;
@@ -2131,12 +2134,16 @@
         if(!normalized)throw new Error("Tautan sosial "+key+" tidak valid.");
         cleanSocials[key]=normalized;
       }
-      const section = (id, title, tiles, mode, styleKey) => ({
+      const section = (id, title, tiles, mode, styleKey) => {
+        if(tiles.some(t=>t.url&&!httpsUrl(t.url)))throw new Error("Tautan kotak harus HTTPS.");
+        if(mode==="countdown"&&!Number.isFinite(Date.parse(st.countdowns[styleKey])))throw new Error("Isi waktu countdown yang valid pada "+title+".");
+        return ({
         id,type:"section",title,layout:mode==="cards"?"list":"grid",
-        ...(st.sectionVisualExplicit?{design:["bento","editorial","gallery","horizontal","cards","custom"].includes(mode)?mode:"bento"}:{}),
-        items:tiles.map(tile=>({title:String(tile.title||"Sorotan"),desc:String(tile.desc||""),...(tile.assetId?{assetId:tile.assetId}:{}),...(st.sectionVisualExplicit?{...(tile.color&&tile.color!=="#ffffff"?{color:tile.color}:{}),col:[2,3,4,6].includes(tile.col)?tile.col:3,row:tile.row===2?2:1}:{})})),
+        ...(st.sectionVisualExplicit?{design:SECTION_DESIGNS.includes(mode)?mode:"bento"}:{}),
+        ...(mode==="countdown"?{countdownAt:st.countdowns[styleKey]}:{}),
+        items:tiles.map(tile=>({title:String(tile.title||"Sorotan"),desc:String(tile.desc||""),...(tile.assetId?{assetId:tile.assetId,...(tile.imageMode?{imageMode:tile.imageMode}:{})}:{}),...(tile.url?{url:httpsUrl(tile.url)}:{}),...(st.sectionVisualExplicit?{...(tile.color&&tile.color!=="#ffffff"?{color:tile.color}:{}),col:[2,3,4,6].includes(tile.col)?tile.col:3,row:tile.row===2?2:1}:{})})),
         ...docStyle(styleKey)
-      });
+      });};
       const items=st.s1Links.map((lk,idx)=>{
         let url=httpsUrl(lk.url);
         if(!url)throw new Error("Tombol "+(idx+1)+" memerlukan tautan HTTPS.");
@@ -2181,7 +2188,7 @@
         const lpAllowed = XRV_LP_PRESETS.has(c.preset) || (st.plan==="xlv" && XLV_ONLY_LP_PRESETS.has(c.preset));
         if(lpAllowed){
           if(++landingCount>(st.plan==="xlv"?5:2))throw new Error("Batas elemen landing premium tercapai.");
-          if(c.tiles.some(t=>t.assetId||t.img))throw new Error("Gunakan Galeri atau preset Section untuk foto, bukan elemen landing.");
+          if(c.tiles.some(t=>t.assetId||t.img||t.url))throw new Error("Gunakan preset Section untuk foto atau tautan kotak, bukan elemen landing.");
           blocks.push({id:"landing-"+i,type:"landing",variant:c.preset,title:c.title,items:c.tiles.map(t=>({title:t.title,desc:t.desc})),...docStyle("c"+i)});
         }else blocks.push(section("custom-"+i,c.title,c.tiles,c.preset,"c"+i));
       }
@@ -2228,35 +2235,35 @@
       const blocks=doc.blocks,links=blocks[0],story=blocks[1],niche=blocks[2],footer=blocks.at(-1);
       if(links.id!=="links-main"||links.type!=="links"||story.id!=="story"||story.type!=="section"||niche.id!=="niche"||niche.type!=="section"||footer.id!=="footer"||footer.type!=="section")
         throw new Error("Struktur draf belum didukung editor ini; tidak ada perubahan disimpan.");
-      const ids=["sk","sn","su","sb","sbg","sfont","sglass","sradius","slayout","studioSurface","buttonShape","sectionShape","azoom","czoom","linkLayout","studioVideo","videoAspect","videoAutoplay","videoSlot","photoSlot","seoIndex","seoDesc","djTitle","djVariant","djEnabled","unitName","unitLocation","unitPrice","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"];
+      const ids=["sk","sn","su","sb","sbg","sfont","sglass","sradius","slayout","studioSurface","buttonShape","sectionShape","azoom","czoom","linkLayout","studioVideo","videoAspect","videoAutoplay","videoSlot","photoSlot","seoIndex","seoDesc","djTitle","djVariant","djEnabled","unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"];
       const controls=ids.map(id=>[$(id),$(id).value,$(id).checked]);
       const before={...st}; // original mutable nested objects are not modified until verification
-      const border=(target,style)=>{if(style?.border)st.borders[target]={...style.border};};
-      const tiles=(items)=>items.map((it,i)=>({title:it.title,desc:it.desc||"",assetId:it.assetId||"",img:imageForDraft(it.assetId),color:it.color||"#ffffff",col:it.col??(i===0?4:2),row:it.row??(i===0?2:1)}));
+      const border=(target,style)=>{if(style?.border)st.borders[target]={...style.border};if(style?.finish)st.finishes[target]=style.finish;};
+      const tiles=(items)=>items.map((it,i)=>({title:it.title,desc:it.desc||"",url:it.url||"",assetId:it.assetId||"",img:imageForDraft(it.assetId),imageMode:it.imageMode||"",color:it.color||"#ffffff",col:it.col??(i===0?4:2),row:it.row??(i===0?2:1)}));
       const record=(assetId,kind,title)=>({assetId,kind,preview:kind==="tile"||kind==="logo"?imageForDraft(assetId):"",file:{name:title||assetId.split("/").at(-1),size:0}});
       try{
-        $("sk").value=doc.niche;$("sn").value=doc.profile.name;$("su").value=slug;$("sb").value=doc.profile.bio||"";
+        st.classicNiche=null;$("sk").value=doc.niche;$("sn").value=doc.profile.name;$("su").value=slug;$("sb").value=doc.profile.bio||"";
         st.aKey=doc.profile.avatarAssetId||"";st.cKey=doc.profile.coverAssetId||"";st.bgKey=doc.theme.backgroundAssetId||"";
         st.a=imageForDraft(st.aKey);st.c=imageForDraft(st.cKey);st.bgImg=imageForDraft(st.bgKey);
         st.aPos=doc.profile.avatarCrop?{x:doc.profile.avatarCrop.x,y:doc.profile.avatarCrop.y}:{x:50,y:50};st.cPos=doc.profile.coverCrop?{x:doc.profile.coverCrop.x,y:doc.profile.coverCrop.y}:{x:50,y:50};st.aZoom=(doc.profile.avatarCrop?.zoom||100)/100;st.cZoom=(doc.profile.coverCrop?.zoom||100)/100;$("azoom").value=String(st.aZoom);$("czoom").value=String(st.cZoom);
         st.template=doc.theme.template||"";st.surface=doc.theme.surface||"";st.accent=doc.theme.accent||"";st.layoutExplicit=Boolean(doc.theme.layout);st.sectionVisualExplicit=doc.blocks.some(b=>b.type==="section"&&b.design!==undefined);$("slayout").value=doc.theme.layout||"full";st.buttonShape=doc.theme.buttonShape||"";st.sectionShape=doc.theme.sectionShape||"";$("studioSurface").value=st.surface;$("buttonShape").value=st.buttonShape;$("sectionShape").value=st.sectionShape;
         $("sbg").value=doc.theme.canvas||"none";$("sfont").value=doc.theme.font||"system";
-        $("sglass").value=links.style?.glass===false?"none":"soft";
+        $("sglass").value=links.style?.finish||(links.style?.glass===false?"none":"soft");st.glassExplicit=doc.blocks.some(b=>b.style?.finish);
         st.socials={...(doc.profile.socials||{})};st.seo={indexable:!!doc.seo?.indexable,desc:doc.seo?.metaDescription||""};
         $("seoIndex").checked=st.seo.indexable;$("seoDesc").value=st.seo.desc;
-        st.borders={};border("links",links.style);st.linkLayout=links.layout||"list";$("linkLayout").value=st.linkLayout;
+        st.borders={};st.countdowns={};st.finishes={};border("links",links.style);st.linkLayout=links.layout||"list";$("linkLayout").value=st.linkLayout;
         st.s1Links=links.items.map((it,i)=>{border("link-"+i,it.style);return {label:it.label,url:it.url,from:it.showFrom?.slice(0,10)||"",until:it.showUntil?.slice(0,10)||""};});
-        st.s2Title=story.title;st.s2Layout=story.design||(story.layout==="list"?"cards":"bento");st.s2Tiles=tiles(story.items);border("s2",story.style);
+        if(story.countdownAt)st.countdowns.s2=story.countdownAt;if(niche.countdownAt)st.countdowns.s3=niche.countdownAt;st.s2Title=story.title;st.s2Layout=story.design||(story.layout==="list"?"cards":"bento");st.s2Tiles=tiles(story.items);border("s2",story.style);
         st.s3Title=niche.title;st.s3Style=niche.design||(niche.layout==="list"?"cards":"bento");st.s3Tiles=tiles(niche.items);border("s3",niche.style);
         st.s6Title=footer.title;st.s6Footer=footer.layout==="grid"?"pro-split":"basic-cta";border("footer",footer.style);
         st.customs=before.customs.map(c=>({...c,tiles:c.tiles.map(t=>({...t,img:"",assetId:""}))}));
         st.video="";st.gallery=[];st.nicheFiles=[];st.djLogo=null;st.units=[];st.unitPhotos=[];st.gigs=[];st.durations=[];
         st.videoSlot=0;st.photoSlot=1;st.autoplay=true;st.videoAspect="";$("djEnabled").checked=false;
         $("djTitle").value="Showcase DJ";$("djVariant").value="vinyl";
-        for(const id of ["unitName","unitLocation","unitPrice","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";
+        for(const id of ["unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";
         for(let i=0;i<count;i++){
           const b=blocks[i+3],c=st.customs[i];border("c"+i,b.style);
-          if(b.id==="custom-"+i&&b.type==="section"){c.title=b.title;c.preset=b.design||(b.layout==="list"?"cards":"bento");c.tiles=tiles(b.items);}
+          if(b.id==="custom-"+i&&b.type==="section"){c.title=b.title;c.preset=b.design||(b.layout==="list"?"cards":"bento");c.tiles=tiles(b.items);if(b.countdownAt)st.countdowns["c"+i]=b.countdownAt;}
           else if(b.id==="landing-"+i&&b.type==="landing"){c.title=b.title;c.preset=b.variant;c.tiles=tiles(b.items);}
           else if(b.id==="video-main"&&b.type==="video"){st.video=b.url;st.videoSlot=i;st.autoplay=!!b.autoplay;st.videoAspect=b.aspect||"";c.title=b.title;}
           else if(b.id==="photos-main"&&b.type==="photos"){st.photoSlot=i;st.gallery=b.items.map(x=>({...x,preview:imageForDraft(x.assetId)}));}
@@ -2415,13 +2422,41 @@
       "landing-zero":["gm","full","prism","soft","lp-hero","lp-faq","#2be6ff"],
       "apartment-stage":["apartment","full","none","soft","gallery","cards","#f3b63f"]
     };
+    const CLASSIC_STARTERS={
+      dj:{story:["stage-3d","Lineup & Mixtape",[["DJ NOVA","Techno & house"],["Midnight Frequency","58 menit · SoundCloud"],["Neon Warehouse","Jadwal acara · Jakarta"]]],custom:[["cards","Showcase DJ",[["Midnight Frequency","Pilih vinyl atau cassette di bagian DJ"]]],["horizontal","Agenda & Booking",[["Neon Warehouse","Jakarta · 22.00"],["Rooftop Sessions","Bandung · 21.00"]]],["bento","Jadwal & Mixtape",[["Next Gig","Neon Warehouse"],["58m","Vol.3 Set"],["132","BPM Avg"],["3","Kota Tour"],["Midnight Frequency","Dengar di SoundCloud"]]]]},
+      dev:{story:["metrics","Fokus Engineering",[["Systems","Web tooling"],["Rust","TypeScript & Go"],["Open Source","Repositori publik"]]],custom:[["flowchart","Arsitektur",[["Web","Antarmuka"],["Edge","Routing"],["API","Validasi"],["DB","Penyimpanan"]]],["horizontal","Projects",[["Nimbus","Monorepo bundler"],["Gotenks UI","Komponen UI"]]],["cards","Tulisan & Newsletter",[["Catatan Engineering","Artikel dan kontak"]]]]},
+      yt:{story:["gallery","Episode Terbaru",[["24 Jam Keliling Bandung","Vlog · 12:40"],["Review Kamera","09:15"],["Edit Video di HP","11:02"]]],custom:[["cards","Video Unggulan",[["Video terbaru","Masukkan tautan YouTube di Media"]]],["bento","Merch & Membership",[["Official Merch","Produk channel"],["Fan","15 rb"],["Supporter","49 rb"]]],["cards","Kerja Sama Brand",[["Media Kit","Kontak sponsor"]]]]},
+      sm:{story:["bento","Lookbook & Afiliasi",[["Kode Promo","Konten pilihan"],["Reels","Video pendek"],["UGC","Kolaborasi"],["Review","Produk"],["Media Kit","Kontak brand"]]],custom:[["horizontal","Katalog Pilihan",[["Earphone","Rekomendasi"],["Tripod","Perlengkapan konten"]]],["editorial","Paket Kerja Sama",[["Endorse","Video"],["UGC","Konten brand"],["Review","Produk"],["Brief","Kontak"],["HD","9:16"]]],["cards","Kirim Brief",[["Media Kit","Tautan kontak"]]]]},
+      gm:{story:["countdown","Live berikutnya",[["KAIZENPLAY","20.00 WIB · YouTube & Discord"],["Komunitas","Gabung Discord"]]],custom:[["horizontal","Jadwal Live & Game",[["Open World","Eksplorasi"],["Co-op","Komunitas"]]],["gallery","Setup & Gear",[["Headset","Gear stream"],["Keyboard","Mekanik"],["Mouse","Ultralight"],["Kode","Promo"]]],["metrics","Statistik Arena",[["20.00","Jadwal live"],["Discord","Komunitas"]]]]},
+      apartment:{story:["bento","Temukan Unit",[["Promo weekday","Hubungi pengelola"],["Studio","Stay"],["1BR","Keluarga"],["Transit","Durasi singkat"],["Booking","Kontak"]]],custom:[["cards","Katalog Unit",[["Studio City View","Tambahkan unit dan harga di Apartment"]]],["gallery","Fasilitas & Foto",[["Fasilitas","Wi-Fi"],["Unit","Foto portofolio"],["Lokasi","Akses"]]],["cards","Booking",[["Hubungi pengelola","Cek ketersediaan"]]]]}
+    };
+    const classicTiles=rows=>rows.map(([title,desc],i)=>({title,desc,color:"#ffffff",img:"",col:i===0?6:3,row:1}));
+    const applyClassicContent=()=>{
+      const k=$("sk").value,preset=CLASSIC_STARTERS[k];if(!preset)return false;
+      const media=[...st.s2Tiles,...st.s3Tiles,...st.customs.flatMap(c=>c.tiles)];
+      if(media.some(t=>t.img||t.assetId||t.url)||st.video||st.gallery.length||st.units.length||st.gigs.length||st.nicheFiles.length||st.djLogo||st.unitPhotos.length||hasUnit()||hasGig()){$("secMsg").textContent="Preset contoh tidak menimpa media atau tautan kotak yang telah diisi. Gunakan pengaturan tampilan saja.";return false;}
+      if(!window.confirm("Isi contoh "+k+" akan mengganti teks dan layout section, tanpa mengubah profil atau tautan utama. Lanjutkan?"))return false;
+      st.template="";st.surface="";st.buttonShape="";st.sectionShape="";
+      const theme=Object.values(OLD_TEMPLATES).find(x=>x[0]===k);
+      if(theme){$("slayout").value=theme[1];$("sbg").value=st.bgImg?"none":theme[2];st.accent=theme[6];if(st.plan==="xlv"){$("sglass").value=theme[3];st.glassExplicit=true;}}
+      [st.s2Layout,st.s2Title]=preset.story;st.s2Tiles=classicTiles(preset.story[2]);
+      st.s3Style="horizontal";st.s3Title=NICHE_S3[k].title;st.s3Tiles=makeTilesFromNicheS3(k);
+      st.customs=st.customs.map((c,i)=>{
+        const v=preset.custom[i]|| (i===3?["cards","Tentang "+k,[["Informasi kreator",NICHE_S3[k].title]]]:i===4?["lp-pricing","Pilihan layanan",[["Paket utama","Isi harga dan ketentuan sendiri"]]]:["lp-faq","Pertanyaan umum",[["Bagaimana menghubungi kreator?","Gunakan tautan kontak di halaman"]]]);
+        return {preset:v[0],title:v[1],tiles:classicTiles(v[2])};
+      });
+      st.countdowns={};if(k==="gm"){const now=new Date(),at=new Date(now);at.setUTCHours(13,0,0,0);if(at<=now)at.setUTCDate(at.getUTCDate()+1);st.countdowns.s2=at.toISOString();}
+      if(k==="dj"){$("djEnabled").checked=true;$("djTitle").value="Midnight Frequency";$("djVariant").value="vinyl";}
+      st.classicNiche=k;return true;
+    };
     const updateTemplatePicker=()=>{
-      $("oneTapGrid").innerHTML=templateButtons(templatesFor(st.plan,$("sk").value),st.template,"ot",$("sk").value)+`<button type="button" class="ot-btn${!st.template?" on":""}" data-ot="legacy"><b>Tema lama</b><small>Palet niche asli</small></button>`+Object.keys(OLD_TEMPLATES).map(id=>`<button type="button" class="ot-btn" data-ot="${id}"><b>${id.replaceAll("-"," ")}</b><small>Preset lama</small></button>`).join("");
+      const k=$("sk").value;
+      $("oneTapGrid").innerHTML=templateButtons(templatesFor(st.plan,k),st.template,"ot",k)+`<button type="button" class="ot-btn" data-ot="classic-content"><b>Isi contoh klasik</b><small>Layout &amp; teks sesuai niche aktif</small></button><button type="button" class="ot-btn${!st.template?" on":""}" data-ot="legacy"><b>Tema lama</b><small>Palet niche asli</small></button>`+Object.keys(OLD_TEMPLATES).filter(id=>OLD_TEMPLATES[id][0]===k).map(id=>`<button type="button" class="ot-btn" data-ot="${id}"><b>${id.replaceAll("-"," ")}</b><small>Preset lama · niche aktif</small></button>`).join("");
     };
     $("oneTapGrid").addEventListener("click",e=>{
       const b=e.target.closest("[data-ot]");if(!b||!requireEditor())return;
-      if(b.dataset.ot==="legacy"){st.template="";st.surface="";st.buttonShape="";st.sectionShape="";}else if(OLD_TEMPLATES[b.dataset.ot]){
-        const [niche,flow,bg,glass,s2,s3,accent]=OLD_TEMPLATES[b.dataset.ot];
+      if(b.dataset.ot==="classic-content"){if(!applyClassicContent())return;}else if(b.dataset.ot==="legacy"){st.template="";st.surface="";st.buttonShape="";st.sectionShape="";}else if(OLD_TEMPLATES[b.dataset.ot]){
+        const [niche,flow,bg,glass,s2,s3,accent]=OLD_TEMPLATES[b.dataset.ot];if(niche!==$("sk").value)return;
         st.template="";st.surface="";st.buttonShape="";st.sectionShape="";$("slayout").value=flow;$("sbg").value=bg;if(st.plan==="xlv")$("sglass").value=glass;st.s2Layout=s2.startsWith("lp-")?"bento":s2;st.s3Style=s3.startsWith("lp-")?"cards":s3;st.accent=accent;
       }else{
         const t=templatesFor(st.plan,$("sk").value).find(x=>x[0]===b.dataset.ot);if(!t)return;
@@ -2430,7 +2465,7 @@
         // Visual preset never inserts content or moves a user-selected video slot.
       }
       st.layoutExplicit=true;st.sectionVisualExplicit=true;$("studioSurface").value=st.surface;$("buttonShape").value=st.buttonShape;$("sectionShape").value=st.sectionShape;
-      updateTemplatePicker();renderSecControls();renderStudio();$("secMsg").textContent="Template diterapkan. Foto, tautan dan konten tetap utuh.";
+      updateTemplatePicker();renderSecControls();renderStudio();updateNicheMedia();$("secMsg").textContent=b.dataset.ot==="classic-content"?"Contoh niche diterapkan. Edit teks, foto dan tautan sebelum terbit.":"Template diterapkan. Foto, tautan dan konten tetap utuh.";
     });
     if ($("liveCopyBtn")) {
       $("liveCopyBtn").addEventListener("click", () => {

@@ -30,8 +30,8 @@ const date = (v: unknown) => typeof v === "string" &&
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i.test(v) && Number.isFinite(Date.parse(v));
 const obj = (v: unknown, keys: string[], fn: (item: Obj) => boolean) => isObj(v) && only(v, keys) && fn(v);
 const layout = (v: unknown) => v === "list" || v === "grid";
-const style = (v: unknown) => obj(v, ["border", "glass"], (a) =>
-  optional(a.glass, bool) && optional(a.border, (b) => obj(b, ["color", "width", "radius"], (c) =>
+const style = (v: unknown) => obj(v, ["border", "glass", "finish"], (a) =>
+  optional(a.finish,x=>typeof x==="string"&&["none","solid","soft","neon","minimal"].includes(x)) && optional(a.glass, bool) && optional(a.border, (b) => obj(b, ["color", "width", "radius"], (c) =>
     optional(c.color, hex) && optional(c.width, (n) => integer(n, 0, 4)) && optional(c.radius, (n) => integer(n, 0, 32)))));
 
 function socials(v: unknown): boolean {
@@ -92,10 +92,11 @@ function block(v: unknown): v is Block {
       return has("title", "items") && optional(v.title, label) && list(v.items, 50, (i) => obj(i, ["assetId", "url", "alt"], (a) =>
         textOpt(a.alt, 140) && ((imageId(a.assetId) && a.url === undefined) || (a.assetId === undefined && url(a.url)))), 1);
     case "section":
-      return has("title", "items", "layout", "design") && optional(v.title, label) && optional(v.layout, layout) && optional(v.design,x=>typeof x==="string"&&["bento","editorial","gallery","horizontal","cards","custom"].includes(x)) &&
-        list(v.items, 50, (i) => obj(i, ["title", "desc", "url", "assetId", "imageUrl", "color", "col", "row"], (a) =>
+      return has("title", "items", "layout", "design", "countdownAt") && optional(v.title, label) && optional(v.layout, layout) && optional(v.design,x=>typeof x==="string"&&["bento","editorial","gallery","horizontal","cards","custom","stage-3d","countdown","flowchart","metrics"].includes(x)) &&
+        (v.design==="countdown" ? date(v.countdownAt) : v.countdownAt===undefined) &&
+        list(v.items, 50, (i) => obj(i, ["title", "desc", "url", "assetId", "imageUrl", "imageMode", "color", "col", "row"], (a) =>
           label(a.title) && textOpt(a.desc, 600) && optional(a.url, url) &&
-          optional(a.color,hex) && optional(a.col,x=>x===2||x===3||x===4||x===6) && optional(a.row,x=>x===1||x===2) && optional(a.assetId, imageId) && optional(a.imageUrl, url) && !(a.assetId !== undefined && a.imageUrl !== undefined)));
+          optional(a.imageMode,x=>x==="cover"||x==="inline") && (a.imageMode===undefined||a.assetId!==undefined||a.imageUrl!==undefined) && optional(a.color,hex) && optional(a.col,x=>x===2||x===3||x===4||x===6) && optional(a.row,x=>x===1||x===2) && optional(a.assetId, imageId) && optional(a.imageUrl, url) && !(a.assetId !== undefined && a.imageUrl !== undefined)));
     case "media":
       return has("title","items") && optional(v.title,label) && list(v.items,20,i=>obj(i,["kind","assetId","title","posterAssetId"],a=>
         (a.kind==="audio"||a.kind==="video"||a.kind==="pdf") && isTypedAssetId(a.assetId,a.kind) && label(a.title) &&

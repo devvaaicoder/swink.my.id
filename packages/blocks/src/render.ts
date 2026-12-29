@@ -96,14 +96,14 @@ function formatShortDate(iso: string): { day: string; month: string } {
 function styleAttr(style?: BlockStyle): string {
   if (!style) return "";
   const css: string[] = [];
-  if (style.glass === false) css.push("background:transparent", "box-shadow:none");
+  if (style.glass === false && !style.finish) css.push("background:transparent", "box-shadow:none");
   if (style.border) {
     const { color, width, radius } = style.border;
     if (typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color)) css.push(`border-color:${color}`);
     if (typeof width === "number" && Number.isInteger(width) && width >= 0 && width <= 4) css.push("border-style:solid", `border-width:${width}px`);
     if (typeof radius === "number" && Number.isInteger(radius) && radius >= 0 && radius <= 32) css.push(`border-radius:${radius}px`);
   }
-  return css.length ? ` style="${css.join(";")}"` : "";
+  return (css.length ? ` style="${css.join(";")}"` : "") + (style.finish && ["none","solid","soft","neon","minimal"].includes(style.finish) ? ` data-finish="${style.finish}"` : "");
 }
 
 function mediaSrc(origin: string, assetId?: string, external?: string): string | null {
@@ -230,13 +230,16 @@ function renderBlockCore(block: Block, nowMs: number, slug: string, origin: stri
     case "section": {
       const items = block.items.map((item) => {
         const src = mediaSrc(origin, item.assetId, item.imageUrl);
-        const image = src ? photoMarkup(src, item.title, "section-image") : "";
+        const cover=src&&item.imageMode==="cover";
+        const image = src ? photoMarkup(src, item.title, cover?"section-image section-cover":"section-image") : "";
         const inner = `${image}<div><b>${e(item.title)}</b>${item.desc ? `<small>${e(item.desc)}</small>` : ""}</div>`;
         const visual=[item.color&&/^#[0-9a-fA-F]{6}$/.test(item.color)?`--item-color:${item.color}`:"",item.col?`--item-col:${item.col}`:"",item.row?`--item-row:${item.row}`:""].filter(Boolean).join(";");
         const iv=visual?` style="${visual}"`:"";
-        return parseHttpsUrl(item.url) ? `<a class="card section-item"${iv} href="${e(item.url!)}" rel="ugc nofollow noopener">${inner}</a>` : `<div class="card section-item"${iv}>${inner}</div>`;
-      }).join("");
-      return `<section class="blk">${block.title ? `<h2>${e(block.title)}</h2>` : ""}<div class="section-items${block.layout === "grid" ? " section-grid" : ""}${block.design?" design-"+block.design:""}">${items}</div></section>`;
+        return parseHttpsUrl(item.url) ? `<a class="card section-item${cover?" section-photo-cover":""}"${iv} href="${e(item.url!)}" rel="ugc nofollow noopener">${inner}</a>` : `<div class="card section-item${cover?" section-photo-cover":""}"${iv}>${inner}</div>`;
+      });
+      const tileHtml=block.design==="horizontal"&&items.length>1?items[0]+`<div class="section-track">${items.slice(1).join("")}</div>`:items.join("");
+      const countdown = block.design==="countdown" && block.countdownAt && Number.isFinite(Date.parse(block.countdownAt)) ? countdownMarkup(block.countdownAt,block.title||"Acara",nowMs) : "";
+      return `<section class="blk">${block.title ? `<h2>${e(block.title)}</h2>` : ""}${countdown}<div class="section-items${block.layout === "grid" ? " section-grid" : ""}${block.design?" design-"+block.design:""}">${tileHtml}</div></section>`;
     }
 
     case "live-schedule":
@@ -430,13 +433,46 @@ audio,.local-video{display:block;width:100%;max-width:100%}.local-video{aspect-r
 .sections-soft .page-sections .blk{border-radius:16px}
 .sections-round .page-sections .blk{border-radius:28px}
 .sections-square .page-sections .blk{border-radius:4px}
-.section-item b{color:var(--item-color,currentColor)}
+.section-item b,.section-item small{color:var(--item-color,currentColor)}
+.section-item.section-photo-cover{position:relative;overflow:hidden;min-height:clamp(155px,42cqi,260px);justify-content:flex-end;color:white;background:#17101d;border-radius:12px;padding:14px}.section-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}.section-photo-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#08061110 0%,#080611aa 65%,#080611ee 100%);pointer-events:none}.section-photo-cover>div{position:relative;z-index:1}.section-photo-cover b,.section-photo-cover small{color:var(--item-color,#fff)}
 .section-items.design-cards{display:grid;grid-template-columns:1fr;gap:8px}
 .section-items.design-bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.design-bento .section-item:first-child{grid-column:1/-1}
 .section-items.design-editorial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.design-editorial .section-item:first-child{grid-column:1/-1;font-size:1.22em}
 .section-items.design-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.design-gallery .section-image{aspect-ratio:1;object-fit:cover}.design-gallery .section-item:nth-child(3n+1){grid-column:1/-1}
-.section-items.design-horizontal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}.design-horizontal .section-item{min-width:0}
+.section-items.design-horizontal{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.design-horizontal .section-item{min-width:0}.section-track{display:flex;overflow-x:auto;gap:8px;scroll-snap-type:x mandatory;scrollbar-width:thin;min-width:0}.section-track>.section-item{flex:0 0 min(82%,280px);scroll-snap-align:start;margin:0;min-width:0}
 .section-items.design-custom{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(74px,auto);gap:8px}.design-custom .section-item{grid-column:span var(--item-col,3);grid-row:span var(--item-row,1);min-width:0}
+/* Actual Studio section shapes; responsive geometry without WebGL or repeated glass. */
+.section-items.design-stage-3d,.section-items.design-countdown,.section-items.design-flowchart,.section-items.design-metrics{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.design-stage-3d .section-item:first-child{min-height:180px;display:grid;align-content:center;text-align:center;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--ta) 31%,transparent),#100d1c);border-color:var(--ta);color:#fff;border-radius:18px}
+.design-stage-3d .section-item:first-child b{display:block;font:900 clamp(32px,9cqi,70px)/.96 var(--tf,system-ui);text-transform:uppercase;color:#fff;letter-spacing:-.04em;transform:perspective(600px) rotateX(12deg) rotateY(-9deg);text-shadow:1px 1px 0 #c91878,2px 2px 0 #a91367,3px 3px 0 #8a0f55,4px 4px 0 #6b0b43,5px 5px 0 #4d0731,0 12px 24px #0007;overflow-wrap:anywhere}
+.design-flowchart{counter-reset:steps}.design-flowchart .section-item{counter-increment:steps;position:relative;padding-left:42px}.design-flowchart .section-item::before{content:counter(steps,decimal-leading-zero);position:absolute;left:12px;top:12px;font-weight:800;color:var(--ta)}
+.design-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}.design-metrics .section-item{margin:0}.design-metrics b{font-size:clamp(18px,4.5cqi,36px);font-weight:900;color:var(--ta)}
+.stage-countdown{display:grid;gap:12px;text-align:center;padding:18px 10px;margin:0 0 12px;border-bottom:1px solid color-mix(in srgb,var(--ta) 35%,transparent)}
+.stage-countdown strong{font:800 clamp(25px,6cqi,56px)/1.1 ui-monospace,monospace;color:var(--ta);overflow-wrap:anywhere}.stage-countdown time{font-size:12px;opacity:.8}
+@media(max-width:340px){.design-metrics{grid-template-columns:1fr!important}}
+/* Full bento layouts use the same 6-column geometry as Studio on 4/5 real tiles. */
+.design-bento:has(>.section-item:nth-child(5):last-child),.design-editorial:has(>.section-item:nth-child(5):last-child),.design-gallery:has(>.section-item:nth-child(4):last-child){grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(86px,auto))}
+.design-bento:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(1){grid-column:1/5;grid-row:1/3}
+.design-bento:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(2){grid-column:5/7;grid-row:1}
+.design-bento:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(3){grid-column:5/7;grid-row:2}
+.design-bento:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(4){grid-column:1/3;grid-row:3}
+.design-bento:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(5){grid-column:3/7;grid-row:3}
+.design-editorial:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(1){grid-column:1/7;grid-row:1}
+.design-editorial:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(2){grid-column:1/3;grid-row:2/4}
+.design-editorial:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(3){grid-column:3/7;grid-row:2}
+.design-editorial:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(4){grid-column:3/5;grid-row:3}
+.design-editorial:has(>.section-item:nth-child(5):last-child)>.section-item:nth-child(5){grid-column:5/7;grid-row:3}
+.design-gallery:has(>.section-item:nth-child(4):last-child)>.section-item:nth-child(1){grid-column:1/4;grid-row:1}
+.design-gallery:has(>.section-item:nth-child(4):last-child)>.section-item:nth-child(2){grid-column:4/7;grid-row:1/3}
+.design-gallery:has(>.section-item:nth-child(4):last-child)>.section-item:nth-child(3){grid-column:1/4;grid-row:2/4}
+.design-gallery:has(>.section-item:nth-child(4):last-child)>.section-item:nth-child(4){grid-column:4/7;grid-row:3}
+@container(max-width:350px){.design-bento:has(>.section-item:nth-child(5):last-child),.design-editorial:has(>.section-item:nth-child(5):last-child),.design-gallery:has(>.section-item:nth-child(4):last-child){grid-template-columns:1fr;grid-template-rows:auto}.design-bento>.section-item,.design-editorial>.section-item,.design-gallery>.section-item{grid-column:1/-1!important;grid-row:auto!important}}
+[data-finish=none],[data-finish=none] .card{background:transparent;box-shadow:none;border-color:transparent;backdrop-filter:none}
+[data-finish=solid],[data-finish=solid] .card{background:color-mix(in srgb,var(--ti) 12%,transparent);box-shadow:none;backdrop-filter:none}
+[data-finish=soft],[data-finish=soft] .card{background:color-mix(in srgb,var(--ti) 10%,transparent);border-color:color-mix(in srgb,var(--ti) 22%,transparent);backdrop-filter:none}
+[data-finish=neon],[data-finish=neon] .card{background:color-mix(in srgb,var(--ta) 12%,transparent);border-color:var(--ta);box-shadow:0 0 18px -8px var(--ta);backdrop-filter:none}
+html:not(.lite) .blk[data-finish=soft],html:not(.lite) .blk[data-finish=neon]{backdrop-filter:blur(6px)}
+[data-finish=minimal],[data-finish=minimal] .card{background:transparent;border-style:dashed;box-shadow:none;backdrop-filter:none}
 @media(max-width:340px){.section-items.design-custom .section-item{grid-column:1/-1}.section-items.design-bento,.section-items.design-editorial,.section-items.design-gallery{grid-template-columns:1fr}}
 
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -546,6 +582,19 @@ body{min-height:100svh;display:block}
 .render-preview .page-background{position:absolute;inset:0;max-height:100%}.render-preview .wm{position:absolute}
 
 `.trim();
+
+// Countdown is a bounded, local-only fixed script; no network or notification permission.
+export const COUNTDOWN_SCRIPT_HASH = "sha256-2REr8sUv3UAHASsAL+cr3WOrMW16RZFqUy4cfECUKC0=";
+const COUNTDOWN_SCRIPT = "(()=>{const nodes=[...document.querySelectorAll(\"[data-sw-countdown]\")];let timer;const update=()=>{let pending=false;for(const n of nodes){const sec=Math.max(0,Math.ceil((Date.parse(n.dataset.swCountdown)-Date.now())/1000));if(!Number.isFinite(sec))continue;pending||=sec>0;const d=Math.floor(sec/86400),h=Math.floor(sec/3600)%24,m=Math.floor(sec/60)%60;const pad=x=>String(x).padStart(2,\"0\");n.textContent=sec?[(d?d+\" hari \":\"\")+pad(h),pad(m),pad(sec%60)].join(\":\"):\"Waktu acara tiba\"}if(!pending&&timer)clearInterval(timer)};update();if(nodes.some(n=>Date.parse(n.dataset.swCountdown)>Date.now()))timer=setInterval(update,1000);document.addEventListener(\"visibilitychange\",update)})();";
+function countdownMarkup(at:string,title:string,now:number):string {
+  const start=new Date(at),end=new Date(start.getTime()+3600000);
+  const sec=Math.max(0,Math.ceil((start.getTime()-now)/1000));
+  const pad=(v:number)=>String(v).padStart(2,"0");
+  const count=sec?[(Math.floor(sec/86400)?Math.floor(sec/86400)+" hari ":"")+pad(Math.floor(sec/3600)%24),pad(Math.floor(sec/60)%60),pad(sec%60)].join(":"):"Waktu acara tiba";
+  const format=(d:Date)=>d.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+  const calendar="https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:title,dates:format(start)+"/"+format(end)}).toString();
+  return `<div class="stage-countdown"><time datetime="${escapeHtml(start.toISOString())}">${escapeHtml(new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(start))} WIB</time><strong data-sw-countdown="${escapeHtml(start.toISOString())}">${escapeHtml(count)}</strong><a class="pb o" href="${escapeHtml(calendar)}" rel="noopener noreferrer">Tambahkan ke kalender</a></div>`;
+}
 
 // Fixed inline script only; edge CSP authorizes its exact SHA-256, no unsafe-inline.
 export const AUTOPLAY_SCRIPT_HASH = "sha256-odWX/o0zlp/Tg/b1u2mmmxQ87fE9Pw2KYQ06UyyX8Gk=";
@@ -683,6 +732,7 @@ ${backgroundHtml}
 ${showWatermark ? `<a class="wm" href="${e(origin)}">✦ <b>swink.my.id</b></a>` : ""}
 </div>
 ${blocksHtml.includes("data-sw-autoplay=") ? `<script>${AUTOPLAY_SCRIPT}</script>` : ""}
+${options.preview!=="device"&&blocksHtml.includes("data-sw-countdown=") ? `<script>${COUNTDOWN_SCRIPT}</script>` : ""}
 </body>
 </html>`;
 }

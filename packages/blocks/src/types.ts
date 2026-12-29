@@ -41,6 +41,7 @@ export interface BlockStyle {
     radius?: number;
   };
   glass?: boolean;
+  finish?: "none" | "solid" | "soft" | "neon" | "minimal";
 }
 
 export type BlockLayout = "list" | "grid";
@@ -221,6 +222,7 @@ export interface SectionItem {
   url?: string;
   assetId?: string;
   imageUrl?: string;
+  imageMode?: "cover" | "inline";
   color?: string;
   col?: 2 | 3 | 4 | 6;
   row?: 1 | 2;
@@ -231,7 +233,8 @@ export interface SectionBlock {
   type: "section";
   title?: string;
   layout?: BlockLayout;
-  design?: "bento" | "editorial" | "gallery" | "horizontal" | "cards" | "custom";
+  design?: "bento" | "editorial" | "gallery" | "horizontal" | "cards" | "custom" | "stage-3d" | "countdown" | "flowchart" | "metrics";
+  countdownAt?: string;
   style?: BlockStyle;
   items: SectionItem[];
 }

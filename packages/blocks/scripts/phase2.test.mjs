@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import { createValidator } from "./validate-examples.mjs";
-import {TEMPLATES, DJ_SHOWCASE_VARIANTS, validatePageDoc, renderPublicPage, enforcePlanOnDoc, collectPageAssetRefs, countPagePhotos, getMediaByteLimit, SOURCE_PHOTO_BYTES, SOURCE_VIDEO_BYTES, AUTOPLAY_SCRIPT_HASH} from "../.build/index.js";
+import {TEMPLATES, DJ_SHOWCASE_VARIANTS, validatePageDoc, renderPublicPage, enforcePlanOnDoc, collectPageAssetRefs, countPagePhotos, getMediaByteLimit, SOURCE_PHOTO_BYTES, SOURCE_VIDEO_BYTES, AUTOPLAY_SCRIPT_HASH, COUNTDOWN_SCRIPT_HASH} from "../.build/index.js";
 const origin="https://swink.my.id";
 const schema=createValidator();
 const make=(niche="dj",theme={},blocks=[])=>({version:1,niche,profile:{name:"Demo studio"},theme:{preset:"default",...theme},blocks});
@@ -137,4 +137,26 @@ test("responsive renderer demo is same CSS and content as public page; preview d
   assert.doesNotMatch(demo,/type="submit"|href="https:\/\/example\.invalid"/);
   assert.match(publicHtml,/type="submit"/);
   assert.match(demo,/<link rel="canonical" href="https:\/\/swink\.my\.id\/preview\/apartment">/);
+});
+
+test("Studio visual presets persist, validate and render including local countdown and per-section glass",()=>{
+ const at="2030-01-01T13:00:00.000Z", now=Date.parse("2030-01-01T12:59:00Z");
+ const blocks=["stage-3d","countdown","flowchart","metrics"].map((design,i)=>({id:"shape-"+i,type:"section",title:"Shape "+i,layout:"grid",design,items:[{title:"<demo>",desc:"Example"},{title:"Next",desc:"detail"}],...(design==="countdown"?{countdownAt:at}:{})}));
+ const doc=make("gm",{},blocks);
+ valid(doc);assert.equal(enforcePlanOnDoc(doc,"xrv").ok,true);assert.equal(enforcePlanOnDoc(doc,"free").ok,false);
+ const html=renderPublicPage(doc,"sample",origin,{plan:"xrv",now});
+ for(const design of ["stage-3d","countdown","flowchart","metrics"])assert.match(html,new RegExp("design-"+design));
+ assert.match(html,/00:01:00/);assert.match(html,/calendar\.google\.com\/calendar\/render/);assert.doesNotMatch(html,/<demo>/);
+ const script=html.match(/<script>(\(\(\)=>\{const nodes=.*?)<\/script>/s)?.[1];
+ assert.ok(script);assert.equal("sha256-"+createHash("sha256").update(script).digest("base64"),COUNTDOWN_SCRIPT_HASH);
+ const preview=renderPublicPage(doc,"sample",origin,{plan:"xrv",preview:"draft",now});assert.doesNotMatch(preview,/href="https:\/\/calendar\.google\.com/);
+ const glass=structuredClone(doc);glass.blocks[0].style={finish:"neon",glass:true};valid(glass);
+ assert.equal(enforcePlanOnDoc(glass,"xlv").ok,true);assert.equal(enforcePlanOnDoc(glass,"xrv").ok,false);
+ assert.match(renderPublicPage(glass,"sample",origin,{plan:"xlv",now}),/data-finish="neon"/);
+ const photo=structuredClone(doc);photo.blocks[0].items[1].imageUrl="https://example.org/image.webp";photo.blocks[0].items[1].imageMode="cover";valid(photo);
+ assert.match(renderPublicPage(photo,"sample",origin,{plan:"xrv",now}),/class="card section-item section-photo-cover"/);
+ delete photo.blocks[0].items[1].imageUrl;reject(photo);
+ const bad=structuredClone(doc);delete bad.blocks[1].countdownAt;reject(bad);
+ const wrong=structuredClone(doc);wrong.blocks[0].countdownAt=at;reject(wrong);
+ const invalid=structuredClone(glass);invalid.blocks[0].style.finish="url(javascript:alert(1))";reject(invalid);
 });

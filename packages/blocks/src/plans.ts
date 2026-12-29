@@ -170,7 +170,7 @@ export function collectPageAssetIds(doc: PageDocument, origins?: readonly string
 }
 
 function hasXLVStyle(style?: BlockStyle): boolean {
-  return style?.glass !== undefined || style?.border?.radius !== undefined;
+  return style?.finish !== undefined || style?.glass !== undefined || style?.border?.radius !== undefined;
 }
 
 /** Publish authorization, never a prerequisite for rendering built-in demos or historical public pages. */
