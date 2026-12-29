@@ -246,6 +246,8 @@ test("Classic marketing previews share stage templates; full preview uses actual
   assert.match(css,/spotlight-stage \.ed-device\[data-focused\]/);
   assert.match(css,/slide:has\(> \.bento-full,> \.bf-horiz,> \.studio-dj-deck,> \.m-bento\)\{min-height:100%/);
   assert.match(css,/\.sample-tile\{min-height:clamp/);
+  assert.match(css,/\.studio-dj-deck\.vinyl\{animation:none!important/);
+  assert.match(css,/background-size:cover!important;background-repeat:no-repeat!important/);
   assert.match(js,/data-countdown-target/);assert.match(js,/data-finish-target/);assert.match(js,/countdownAt:st.countdowns/);assert.match(js,/style.finish=effectiveFinish/);
   assert.match(js,/OLD_TEMPLATES\[id\]\[0\]===k/);assert.match(js,/CLASSIC_STARTERS\[k\]/);assert.match(js,/st.classicNiche!==\$\("sk"\).value/);
   assert.match(js,/toggleAttribute\("data-focused",active\)/);
