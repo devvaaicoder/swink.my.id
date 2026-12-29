@@ -55,7 +55,7 @@ for (const page of pages) {
     const doc=JSON.parse(readFileSync(join(examplesDir,niche+".json"),"utf8"));
     const labels={dj:["Beli tiket malam ini","Dengar Mixtape Vol.3","Booking acara & EO"],dev:["Lihat repositori","Portofolio terpilih","Hubungi developer"],yt:["Tonton video terbaru","Playlist favorit","Kontak channel"],sm:["Lihat karya","Kolaborasi","Hubungi kreator"],gm:["Jadwal live","Gabung komunitas","Dukung stream"],apartment:["Lihat unit tersedia","Cek promo hari ini","Hubungi pengelola"]}[niche];
     doc.seo={indexable:false,metaDescription:"Contoh renderer publik Swink; tidak diterbitkan sebagai profil kreator."};
-    doc.theme={...doc.theme,layout:"flow",sectionShape:"soft",buttonShape:"rounded"};
+    doc.theme={...doc.theme,layout:["dj","sm","gm"].includes(niche)?"full":"flow",sectionShape:"soft",buttonShape:"rounded"};
     if(niche==="dj") doc.blocks.splice(1,0,{id:"demo-vinyl",type:"dj-showcase",title:"Midnight Frequency Vol.3",variant:"vinyl",items:[{title:"Demo mixtape"}]});
     doc.blocks.unshift({id:"demo-primary-links",type:"links",layout:"grid",items:labels.map((label,i)=>({label,url:ORIGIN+"/studio",featured:i===0}))});
     // Studio-authored section designs shown in the exact output preview, not only the device mock.

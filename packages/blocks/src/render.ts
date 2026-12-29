@@ -580,6 +580,23 @@ body{min-height:100svh;display:block}
 .render-preview:has(#pv-1024:checked) .page-viewport{max-width:1024px}
 .render-preview:has(#pv-desktop:checked) .page-viewport{max-width:1440px}
 .render-preview .page-background{position:absolute;inset:0;max-height:100%}.render-preview .wm{position:absolute}
+/* Full mode represents discrete landing-page screens; compact flow remains unchanged.
+   Long screens may grow, and proximity snapping never traps overflow content. */
+html.layout-full{scroll-snap-type:y proximity;scroll-padding-top:0}
+.layout-full .page-viewport>main{display:block;min-width:0}
+.layout-full .page-sections{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+.layout-full .profile-head,.layout-full .page-sections>.blk{box-sizing:border-box;min-height:100svh;min-width:0;margin:0!important;padding:clamp(18px,4cqi,32px);scroll-snap-align:start;scroll-margin-top:0;position:relative;overflow:clip;isolation:isolate;align-content:center}
+.layout-full .profile-head{display:block;position:relative!important;top:auto!important}
+.layout-full .page-sections>.blk{grid-column:1/-1!important;display:block}
+.layout-full .profile-links{display:flow-root;max-width:100%;width:100%;margin:15px auto 0}
+.layout-full .profile-links>.blk{margin:0;background:transparent;border:0;box-shadow:none;padding:0}
+.layout-full.buttons-pill .profile-links .pb{border-radius:999px}
+.layout-full.buttons-rounded .profile-links .pb{border-radius:16px}
+.layout-full.buttons-square .profile-links .pb{border-radius:4px}
+.layout-full .page-viewport>main{padding-block:0}
+.layout-full .page-viewport>main>footer{padding-block:14px;scroll-snap-align:end}
+html.layout-full:has(.render-preview){scroll-snap-type:none}
+
 
 `.trim();
 
@@ -668,15 +685,16 @@ export function renderPublicPage(
 
   // Only one automatically playing embedded player at a time. Lite mode remains click-to-play.
   let autoplayAvailable = !doc.theme.lite && !options.preview;
-  let blocksHtml = doc.blocks.map((b) => {
+  const renderedBlocks = doc.blocks.map((b) => {
     const auto = autoplayAvailable;
     if (b.type === "video" && b.autoplay !== false && parseVideoEmbed(b.url) || blockHasLocalVideo(b)) autoplayAvailable = false;
     return renderBlock(b, nowMs, slug, origin, auto);
-  }).join("");
-  if(options.preview){
-    // A preview is visual only: no real lead capture, external navigation or autoplay.
-    blocksHtml=blocksHtml.replace(/href="[^"]*"/g,'href="#preview-readonly"').replace(/action="[^"]*"/g,'action="#preview-readonly"').replace(/type="submit"/g,'type="button"').replace(/<iframe class="([^"]+)"[^>]*><\/iframe>/g,'<div class="$1" role="img" aria-label="Pratinjau video">Pratinjau video</div>');
-  }
+  });
+  // In full-screen mode the profile and its first link block form one screen,
+  // matching the Studio's first screen. Subsequent blocks keep their own screen.
+  const profileLinks = doc.theme.layout==="full" && doc.blocks[0]?.type==="links" ? renderedBlocks.shift()||"" : "";
+  const readOnly = (html: string) => options.preview ? html.replace(/href="[^"]*"/g,'href="#preview-readonly"').replace(/action="[^"]*"/g,'action="#preview-readonly"').replace(/type="submit"/g,'type="button"').replace(/<iframe class="([^"]+)"[^>]*><\/iframe>/g,'<div class="$1" role="img" aria-label="Pratinjau video">Pratinjau video</div>') : html;
+  const blocksHtml = readOnly(renderedBlocks.join(""));
   const sample=options.preview==="sample"||options.preview==="device"?`${origin}/assets/niche-${doc.niche}.svg`:null;
   const coverSrc = mediaSrc(origin, doc.profile.coverAssetId) || sample;
   const cropStyle = (c: typeof doc.profile.avatarCrop) => c ? ` style="object-position:${c.x}% ${c.y}%;transform-origin:${c.x}% ${c.y}%;transform:scale(${c.zoom/100})"` : "";
@@ -725,9 +743,10 @@ ${backgroundHtml}
   <h1>${name}</h1>
   ${bio ? `<p class="bio">${bio}</p>` : ""}
   ${socialHtml}
+  ${profileLinks ? `<div class="profile-links">${readOnly(profileLinks)}</div>` : ""}
   </header>
   <div class="page-sections">${blocksHtml}</div>
-  <footer><a href="${e(origin)}">swink.my.id/${e(slug)}</a>${options.preview?" · Preview hanya-baca":` · <a href="${e(origin)}/lapor?slug=${e(slug)}">Laporkan halaman</a>`}</footer>
+  ${options.preview ? "" : `<footer><a href="${e(origin)}/lapor?slug=${e(slug)}">Laporkan halaman</a></footer>`}
 </main>
 ${showWatermark ? `<a class="wm" href="${e(origin)}">✦ <b>swink.my.id</b></a>` : ""}
 </div>

@@ -541,7 +541,7 @@
       dev: ["GitHub Repositories", "Baca Tulisan Teknis", "Sponsor Open Source"],
       yt: ["Subscribe YouTube", "Video Terbaru (12:40)", "Merch & Sponsor"],
       sm: ["TikTok & Reels Terbaru", "Kode Promo Produk", "Media Kit Brand"],
-      gm: ["Tonton Live Stream", "Dukung via QRIS", "Gabung Discord"],
+      gm: ["Tonton Live Stream", "Dukung kreator", "Gabung Discord"],
       apartment: ["Lihat Katalog Unit", "Cek Ketersediaan", "Booking & Kontak"]
     };
     const NICHE_S3 = {
@@ -811,58 +811,88 @@
       $("demoLayouts").innerHTML=templateButtons(options,tpl[0],"demo-template",k);
       const classic=tpl[0]==="classic-niche"?$("classic-studio-"+k):null;
       $("demoScr").className=classic?classic.dataset.stageClass+" studio-classic-preview":"scr scr-snap template-"+tpl[0]+(tpl[0].startsWith("xrv-niche-")?"":" surface-"+tpl[2]);
-      const labels = (demoPlan==="free"?["Profil kreator","Kumpulan tautan", "Kontak"]: [
-        "Profil & Tautan", "Cerita & Sorotan", NICHE_S3[k].title,
-        "Jadwal & Agenda", "Katalog & Rekomendasi", "Media & Portofolio",
-        ...(n === 10 ? ["Hero Penawaran", "Harga & Testimoni", "FAQ & Lead"] : []), "Footer Panggung"
-      ]);
+      const demoScr=$("demoScr");
+      demoScr.classList.remove("scr-flow");
+      demoScr.classList.add("scr-snap");
+      const extraTitles={
+        dj:["Behind the Deck","Agenda & Booking","Mixtape Pilihan","Foto Panggung","Bersama DJ Nova","Paket Acara","Booking & Request","Kontak DJ"],
+        dev:["Tentang Developer","Catatan Engineering","Stack & Tools","Portofolio Proyek","Layanan Engineering","Kolaborasi Proyek","FAQ Proyek","Kontak Developer"],
+        yt:["Tentang Channel","Jadwal Episode","Playlist Pilihan","Galeri Produksi","Kerja Sama Channel","Paket Sponsor","FAQ Channel","Kontak Channel"],
+        sm:["Tentang Kreator","Agenda Konten","Koleksi Favorit","Portofolio Brand","Kolaborasi Kreator","Paket Endorse","Kirim Brief","Kontak Kreator"],
+        gm:["Tentang Streamer","Jadwal Mabar","Gear Streaming","Klip Pilihan","Gabung Komunitas","Sponsor Stream","FAQ Komunitas","Kontak Streamer"],
+        apartment:["Tentang Hunian","Jadwal Survei","Katalog Unit","Galeri Fasilitas","Penawaran Stay","Harga & Durasi","FAQ Booking","Kontak Pengelola"]
+      }[k];
+      const labels = demoPlan==="free"?["Profil kreator","Kumpulan tautan","Kontak"]:[
+        "Profil & Tautan",extraTitles[0],NICHE_S3[k].title,...extraTitles.slice(1,4),
+        ...(n===10?extraTitles.slice(4,7):[]),extraTitles[7]
+      ];
       $("demoScr").setAttribute("style", classic?classic.dataset.stageStyle:tpl[0].startsWith("xrv-niche-")?editionTheme(k):th[k]);
       $("demoScr").innerHTML = labels.map((label,i) => {
         let body;
         if(i===0) {
-          body=`<div class="cover-modern sample-cover"><img src="/assets/niche-${k}.svg" alt="" width="300" height="120"></div><div class="av"><img src="/assets/niche-${k}.svg" alt="Avatar contoh" width="80" height="80"></div><h3>${esc(({dj:"DJ Nova",dev:"rizky.dev",yt:"Ruang Frame",sm:"Naya Studio",gm:"RakaGame",apartment:"Ruang & Rupa"})[k])}</h3><p class="s-sub">Panggung contoh Swink • bukan website terbit</p><div class="social-row">${["ig","tt","yt","x"].map(key=>`<span class="soc-btn">${studioIcon(key)}</span>`).join("")}</div><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`;
+          body=`<div class="cover-modern sample-cover"><img src="/assets/niche-${k}.svg" alt="" width="300" height="120"></div><div class="av"><img src="/assets/niche-${k}.svg" alt="Avatar contoh" width="80" height="80"></div><h3>${esc(({dj:"DJ Nova",dev:"rizky.dev",yt:"Ruang Frame",sm:"Naya Studio",gm:"RakaGame",apartment:"Ruang & Rupa"})[k])}</h3><p class="s-sub">${esc(({dj:"Techno & house · Jakarta",dev:"Developer tools & open source",yt:"Vlog dan tutorial video",sm:"Kreator lifestyle dan konten brand",gm:"Live stream & komunitas gaming",apartment:"Hunian dan stay · Jakarta"})[k])}</p><div class="social-row">${["ig","tt","yt","x"].map(key=>`<span class="soc-btn">${studioIcon(key)}</span>`).join("")}</div><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`;
         } else if(demoPlan==="free"){
           body=i===1?`<h3>${esc(label)}</h3><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`:`<h3>Kontak kreator</h3><p>Hubungi kreator dari profilnya.</p><span class="st">Demo Swink</span>`;
         } else if(i===2) {
-          body=`<h3>${esc(label)}</h3>${k==="dj"?'<div class="studio-dj-deck vinyl"><div class="studio-disc"><div class="disc-label">SW</div></div></div>':["yt","gm","sm","apartment"].includes(k)?frameMock(k==="sm"?"portrait":"landscape","Contoh media"):""}<div class="m-grid">${NICHE_S3[k].items.map(item=>`<div class="m-card"><b>${esc(item.b)}</b><small>${esc(item.s)}</small></div>`).join("")}</div>`;
+          body=`<h3>${esc(label)}</h3>${k==="dj"?'<div class="studio-dj-deck vinyl"><div class="studio-disc"><div class="disc-label">SW</div></div></div>':["yt","gm","sm"].includes(k)?frameMock(k==="sm"?"portrait":"landscape","Contoh media"):""}<div class="m-grid">${NICHE_S3[k].items.map(item=>`<div class="m-card"><b>${esc(item.b)}</b><small>${esc(item.s)}</small></div>`).join("")}</div>`;
         } else {
           const sample = {
-            1:[["Cerita kreator","Perkenalkan identitas dan karya utama."],["Kolaborasi","Karya, pencapaian dan kontak bisnis."],["Sorotan","Konten favorit pilihan kreator."]],
-            3:[["Agenda terbaru","Tampilkan waktu, lokasi, dan informasi acara."],["Jadwal berikutnya","Tambahkan jadwal sesuai niche."]],
-            4:[["Pilihan unggulan","Soroti produk atau layanan dalam katalog."],["Rekomendasi kreator","Tautkan kebutuhan pengunjung dengan cepat."]],
-            5:[["Portofolio pilihan","Susun frame video atau galeri gambar."],["Karya lainnya","Tautan ke media publik milik kreator."]],
-            6:[["Temukan solusi","Tampilkan pesan utama dan CTA pilihan."],["Hubungi kreator","Kustomisasi tombol aksi."]],
-            7:[["Pilihan paket","Tampilkan opsi dan manfaat dengan jelas."],["Testimoni","Gunakan ulasan nyata milik kreator."]],
-            8:[["Pertanyaan umum","Jelaskan cara pesan atau menghubungi."],["Kirim lead","Sediakan tombol kontak yang sesuai."]]
+            1:NICHE_S3[k].items.map(item=>[item.b,item.s]),
+            3:[[extraTitles[1],NICHE_S3[k].items[0].s],[NICHE_S3[k].items[1].b,NICHE_S3[k].items[1].s]],
+            4:NICHE_S3[k].items.slice(1).map(item=>[item.b,item.s]),
+            5:[[extraTitles[3],NICHE_S3[k].items[2].s]],
+            6:[[extraTitles[4],NICHE_LINKS[k][0]],[NICHE_LINKS[k][1],NICHE_LINKS[k][2]]],
+            7:[[extraTitles[5],NICHE_LINKS[k][2]],["Informasi","Hubungi melalui tautan resmi."]],
+            8:[[extraTitles[6],NICHE_LINKS[k][2]],["Kontak","Tanyakan informasi melalui profil."]]
           };
           const isFooter=i===n-1;
-          const rows=isFooter?[["Terhubung dengan kreator","Buka profil dan tautan sosial."],["Kontak","Temukan kanal resmi kreator."]]:sample[i]||[];
-          body=`<h3>${esc(label)}</h3>${i===5?'<div class="studio-video-frame">'+studioIcon("yt")+'<span>Contoh frame media</span></div>':""}<div class="m-grid">${rows.map(([title,desc])=>`<div class="m-card"><b>${esc(title)}</b><small>${esc(desc)}</small></div>`).join("")}</div>${isFooter?'<span class="st">powered quietly by swink</span>':""}`;
+          const rows=isFooter?NICHE_LINKS[k].slice(1).map(label=>[label,"Hubungi melalui tautan profil."]):sample[i]||[];
+          body=`<h3>${esc(label)}</h3>${i===5?`<div class="m-card has-img sample-tile" style="background-image:url('/assets/niche-${k}.svg');background-size:cover;background-repeat:no-repeat;min-height:168px"></div>`:""}<div class="m-grid">${rows.map(([title,desc])=>`<div class="m-card"><b>${esc(title)}</b><small>${esc(desc)}</small></div>`).join("")}</div>`;
         }
-        return `<section class="slide demo-slide${i===0?" slide-1":""}" data-demo-slide="${i}"><span class="slide-tag">Layar ${i+1}/${n} · ${esc(label)}</span>${body}</section>`;
+        return `<section class="slide demo-slide${i===0?" slide-1":""}" data-demo-slide="${i}">${body}</section>`;
       }).join("");
       if(classic){
         const original=classic.content.cloneNode(true);
         const slides=[...original.querySelectorAll(".slide")];
-        slides.forEach((slide,i)=>{slide.classList.add("demo-slide");slide.dataset.demoSlide=i;});
-        const rest=[...$("demoScr").querySelectorAll(".demo-slide")].slice(slides.length);
-        $("demoScr").replaceChildren(...slides,...rest);
+        // The classic contact screen is the footer, not an extra middle screen.
+        const footer=slides.pop();
+        const rest=[...demoScr.querySelectorAll(".demo-slide")].slice(slides.length,n-1);
+        demoScr.replaceChildren(...slides,...rest,footer);
+        [...demoScr.children].forEach((slide,i)=>{slide.classList.add("demo-slide");slide.dataset.demoSlide=i;});
         $("demoScr").dataset.niche=k;
         wirePhone($("demoScr"));tickPreviewClocks();
       }
-      $("demoDots").innerHTML = labels.map((_,i)=>`<button type="button" class="slide-dot${i===0?" on":""}" data-demo-jump="${i}" aria-label="Layar ${i+1}">${i+1}</button>`).join("");
+      $("demoDots").innerHTML = labels.map((_,i)=>`<button type="button" class="slide-dot${i===0?" on":""}" data-demo-jump="${i}" aria-label="Layar ${i+1}" aria-current="${i===0?"step":"false"}">${i+1}</button>`).join("");
       $("demoTitle").textContent = `Panggung ${demoPlan.toUpperCase()} · ${n} layar`;
       $("demoInfo").textContent = `Contoh niche ${$("demoNiche").selectedOptions[0].textContent.trim()}. Geser atau pilih nomor layar. Hanya-baca.`;
       $("demoFullLink").href = classic?"/preview/"+k:`/demo/${tpl[0]}/${k}${demoPlan==="xlv"&&tpl[0].startsWith("xrv-niche-")?"/xlv":""}`;
       $("demoDjVariants").hidden = k !== "dj";
       $("demoDjVariants").innerHTML = k === "dj" ? ["vinyl","cassette","deck","waveform","sleeve"].map(v=>`<a class="btn o" href="/demo/dj/${v}" target="_blank" rel="noopener">${esc(v)}</a>`).join("") : "";
       document.querySelectorAll("[data-demo-plan]").forEach(el=>{const active=el.dataset.demoPlan===demoPlan;el.classList.toggle("on",active);el.setAttribute("aria-selected",String(active));});
-      $("demoScr").scrollTop = 0;
+      demoScr.scrollTo({top:0,behavior:"instant"});
     };
     document.querySelectorAll("[data-demo-plan]").forEach(b=>b.addEventListener("click",()=>{demoPlan=b.dataset.demoPlan;demoTemplate=demoOptions(demoPlan,$("demoNiche").value)[0][0];renderDemo();}));
     $("demoNiche").addEventListener("change",()=>{demoTemplate=demoOptions(demoPlan,$("demoNiche").value)[0][0];renderDemo();});
     $("demoLayouts").addEventListener("click",e=>{const b=e.target.closest("[data-demo-template]");if(b){demoTemplate=b.dataset.demoTemplate;renderDemo();}});
-    $("demoDots").addEventListener("click",e=>{const btn=e.target.closest("[data-demo-jump]");if(btn){$("demoDots").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));$("demoScr").querySelector(`[data-demo-slide="${btn.dataset.demoJump}"]`)?.scrollIntoView({behavior:"smooth",block:"start"});}});
+    // Scroll inside the device only. Keep its external numbered navigation in sync with swipes.
+    const slideTop=(scroller,slide)=>slide.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop;
+    const jumpPreview=(scroller,slide)=>{if(slide)scroller.scrollTo({top:slideTop(scroller,slide),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});};
+    const watchSlides=(scroller,selector,update)=>{
+      let pending=false;
+      scroller.addEventListener("scroll",()=>{
+        if(pending)return;pending=true;
+        requestAnimationFrame(()=>{
+          pending=false;
+          const slides=[...scroller.querySelectorAll(selector)];
+          const top=scroller.getBoundingClientRect().top+2;
+          const active=slides.findLast(slide=>slide.getBoundingClientRect().top<=top)||slides[0];
+          if(active)update(active);
+        });
+      },{passive:true});
+    };
+    const setDemoDot=i=>$("demoDots").querySelectorAll("button").forEach((b,j)=>{b.classList.toggle("on",i===j);b.setAttribute("aria-current",i===j?"step":"false");});
+    $("demoDots").addEventListener("click",e=>{const btn=e.target.closest("[data-demo-jump]");if(btn)jumpPreview($("demoScr"),$("demoScr").querySelector(`[data-demo-slide="${btn.dataset.demoJump}"]`));});
+    watchSlides($("demoScr"),"[data-demo-slide]",slide=>setDemoDot(Number(slide.dataset.demoSlide)));
     $("studioDemoBtn").addEventListener("click",()=>{$("studioEditor").hidden=true;$("studioEditor").inert=true;$("studioDemo").hidden=false;$("studioDemoBtn").hidden=true;$("studioEnterBtn").hidden=false;$("authStatus").textContent="Mode demo · tanpa aksi pengeditan.";});
     renderDemo();
     $("studioSteps").addEventListener("click",e=>{const b=e.target.closest("[data-wizard-step]");if(b&&canEdit())showWizardStep(Number(b.dataset.wizardStep));});
@@ -950,14 +980,13 @@
       if (canUseLp) {
         if (layout === "lp-hero") {
           return `<div class="lp-box">
-            <span class="slide-tag" style="margin:0">✦ Zero-Coding Landing Hero (xlv)</span>
             <h4 class="lp-h">${esc(c1.title)}</h4>
             <p class="lp-p">${renderMiniMd(c1.desc)}</p>
             <div class="lp-cta-row">
               <a class="pb" href="#studio" data-noop style="margin:0;padding:10px 14px;font-size:13px">${esc(c2.title)}</a>
               <a class="pb o" href="#studio" data-noop style="margin:0;padding:10px 14px;font-size:13px">${esc(c3.title)}</a>
             </div>
-            <div class="lp-trust"><span>${uiIcon(uiIcons.bolt)} Tanpa Coding</span><span>${uiIcon(uiIcons.lock)} HTTPS Aktif</span><span>${uiIcon(uiIcons.phone)} Siap Mobile</span></div>
+
           </div>`;
         }
         if (layout === "lp-pricing") {
@@ -1020,7 +1049,7 @@
             .map((tile, idx) => {
               const c = Math.max(2, Math.min(6, Number(tile.col) || 3));
               const r = Math.max(1, Math.min(2, Number(tile.row) || 1));
-              return renderTile(tile, idx === 0 ? "m-accent" : "", true, idx === 0 ? "Kanvas" : "", `;grid-column:span ${c};grid-row:span ${r}`);
+              return renderTile(tile, idx === 0 ? "m-accent" : "", true, "", `;grid-column:span ${c};grid-row:span ${r}`);
             })
             .join("")}
         </div>`;
@@ -1127,9 +1156,7 @@
           break;
       }
 
-      const branding = isPaid
-        ? `<div class="foot-brand-subtle">powered quietly by swink · ${esc(slug || "namakamu")}</div>`
-        : `<a class="foot-brand-free" href="/daftar"><span>✦ Dibuat dengan <u>swink.my.id</u></span><span>Lihat demo gratis →</span></a>`;
+      const branding = isPaid ? "" : `<a class="foot-brand-free" href="/daftar"><span>✦ Dibuat dengan <u>swink.my.id</u></span><span>Lihat demo gratis →</span></a>`;
 
       return body + branding;
     };
@@ -1379,13 +1406,13 @@
         })
         .join("");
 
-      const s3DockedFooter = !isXrv ? `<div class="s3-foot-dock">${renderFooterContent(s, false, true)}</div>` : `<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div>`;
+      const s3DockedFooter = !isXrv ? `<div class="s3-foot-dock">${renderFooterContent(s, false, true)}</div>` : "";
       const s3TilesToRender = isXrv ? st.s3Tiles : st.s3Tiles.slice(0, 2);
 
       const slides = [
-        `<section class="slide slide-1" data-slide="0">${coverHtml}${avatarHtml}<h3>${esc($("sn").value || "Nama kamu")}</h3><div class="handle-pill">@${esc(s || "namakamu")}</div><p class="s-sub">${esc($("sb").value)}</p>${socialHtml ? `<div class="social-row">${socialHtml}</div>` : ""}<div class="${st.linkLayout==="grid"?"studio-links-grid":""}" style="width:100%;margin-top:4px;${borderStyle("links")}">${linksHtml}</div><div class="hint" style="margin-top:auto">Layar 1/${meta.max} · geser ke bawah ↓</div></section>`,
-        `<section class="slide" data-slide="1" style="${borderStyle("s2")}"${finishAttr("s2")}><span class="slide-tag">Layar 2 · ${st.s2Layout === "horizontal" ? "Horizontal Full" : "Body Bento"}</span><h3>${esc(st.s2Title)}</h3>${renderSection2(k, isXrv, isXlv)}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`,
-        `<section class="slide" data-slide="2" style="${borderStyle("s3")}"${finishAttr("s3")}><span class="slide-tag">Layar 3 · ${k === "dev" ? "Projects" : "Ekspresi Niche"}${isXrv ? "" : " + Footer"}</span><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(isXrv ? st.s3Style : "cards", s3TilesToRender, k, isXrv, st.s3Title, isXlv,"s3")}${s3DockedFooter}</section>`
+        `<section class="slide slide-1" data-slide="0">${coverHtml}${avatarHtml}<h3>${esc($("sn").value || "Nama kamu")}</h3><div class="handle-pill">@${esc(s || "namakamu")}</div><p class="s-sub">${esc($("sb").value)}</p>${socialHtml ? `<div class="social-row">${socialHtml}</div>` : ""}<div class="${st.linkLayout==="grid"?"studio-links-grid":""}" style="width:100%;margin-top:4px;${borderStyle("links")}">${linksHtml}</div></section>`,
+        `<section class="slide" data-slide="1" style="${borderStyle("s2")}"${finishAttr("s2")}><h3>${esc(st.s2Title)}</h3>${renderSection2(k, isXrv, isXlv)}</section>`,
+        `<section class="slide" data-slide="2" style="${borderStyle("s3")}"${finishAttr("s3")}><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(isXrv ? st.s3Style : "cards", s3TilesToRender, k, isXrv, st.s3Title, isXlv,"s3")}${s3DockedFooter}</section>`
       ];
 
       if (isXrv) {
@@ -1398,11 +1425,11 @@
             ? `${frameMock(frameAspect(st.video,st.videoAspect),videoUrl(st.video)?"Video siap diputar saat terbit":"Tautan video tidak valid")}`
             : isGallery ? `<div class="studio-preview-photos">${st.gallery.map(p=>`<img loading="lazy" src="${esc(p.preview || p.url)}" alt="${esc(p.alt || "Foto galeri")}">`).join("")}</div>`
             : renderFlexibleTiles(c.preset,c.tiles,k,true,c.title,isXlv,"c"+i);
-          slides.push(`<section class="slide" data-slide="${slideIdx}" style="${borderStyle("c"+i)}"${finishAttr("c"+i)}><span class="slide-tag">Layar ${slideIdx + 1} · ${isVideo?"Video":isGallery?"Galeri":`Custom #${i+1}`}</span><h3>${esc(c.title)}</h3>${content}<div class="hint" style="margin-top:6px;text-align:center">geser ke bawah ↓</div></section>`);
+          slides.push(`<section class="slide" data-slide="${slideIdx}" style="${borderStyle("c"+i)}"${finishAttr("c"+i)}><h3>${esc(c.title)}</h3>${content}</section>`);
 
         }
         slides.push(
-          `<section class="slide" data-slide="${meta.max - 1}" style="${borderStyle("footer")}"${finishAttr("footer")}><span class="slide-tag">Layar ${meta.max} · Footer Panggung</span><h3>${esc(st.s6Title)}</h3>${renderFooterContent(s, true, false)}</section>`
+          `<section class="slide" data-slide="${meta.max - 1}" style="${borderStyle("footer")}"${finishAttr("footer")}><h3>${esc(st.s6Title)}</h3>${renderFooterContent(s, true, false)}</section>`
         );
       }
 
@@ -1473,9 +1500,14 @@
       st.activeSlide = idx;
       $("secMsg").textContent = "";
       const target = stScr.querySelector(`[data-slide="${idx}"]`);
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (target) jumpPreview(stScr,target);
       document.querySelectorAll("#slideDots .slide-dot").forEach((d, i) => d.classList.toggle("on", i === idx));
     };
+
+    watchSlides(stScr,"[data-slide]",slide=>{
+      const i=Number(slide.dataset.slide);st.activeSlide=i;
+      $("slideDots").querySelectorAll(".slide-dot").forEach((d,j)=>{d.classList.toggle("on",j===i);d.setAttribute("aria-current",j===i?"step":"false");});
+    });
 
     $("sk").addEventListener("change", (event) => {
       if (!canEdit()) return;

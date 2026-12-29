@@ -118,3 +118,21 @@ test("Free is demo-only; paid landing elements, visual styles, and images are pl
   assert.equal(PLAN_ENTITLEMENTS.xrv.mediaBytes,5000000);
   assert.equal(PLAN_ENTITLEMENTS.xlv.mediaBytes,15000000);
 });
+
+test("paid full-page renderer groups profile and primary links without editor labels or branding",()=>{
+ const doc=makeDoc(1);
+ doc.theme.layout="full";
+ doc.blocks.unshift({id:"links-main",type:"links",items:[{label:"Contact me",url:"https://example.com/contact"}]});
+ for(const plan of ["xrv","xlv"]){
+  for(const preview of [undefined,"draft","sample","device"]){
+   const html=renderPublicPage(doc,"sample","https://swink.my.id",{plan,preview});
+   assert.match(html,/<header class="profile-head">[\s\S]*?<div class="profile-links">[\s\S]*?Contact me[\s\S]*?<\/header>/);
+   const canvas=html.split('<div class="page-viewport">')[1];
+   assert.equal((canvas.match(/Contact me/g)||[]).length,1);
+   assert.doesNotMatch(canvas,/class="wm"|powered quietly|Layar \d|swink\.my\.id\/sample<\/a>/i);
+   if(preview)assert.doesNotMatch(canvas,/href="https:\/\/example\.com\/contact"/);
+  }
+ }
+ doc.theme.layout="flow";
+ assert.doesNotMatch(renderPublicPage(doc,"sample","https://swink.my.id",{plan:"xlv"}),/class="profile-links"/);
+});
