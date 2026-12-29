@@ -117,3 +117,22 @@ export function videoEmbedSrc(video: VideoEmbed, autoplay: boolean): string {
   if (!TT_ID.test(video.id)) return "";
   return `https://www.tiktok.com/player/v1/${video.id}?autoplay=${autoplay ? 1 : 0}&muted=${autoplay ? 1 : 0}`;
 }
+
+// SoundCloud public track and playlist permalinks only. Never resolve unknown
+// URLs server-side or accept private share tokens as part of a public page.
+export function soundCloudPermalink(value: unknown): string | null {
+  const u=parseHttpsUrl(value);
+  if(!u||u.port||!["soundcloud.com","www.soundcloud.com"].includes(u.hostname)||u.searchParams.has("secret_token"))return null;
+  const path=u.pathname.replace(/\/$/,"");
+  const match=path.match(/^\/([a-z0-9_-]{1,100})\/(?:sets\/)?[a-z0-9_-]{1,150}$/i);
+  if(!match||["discover","search","stream","you","charts","upload","settings","pages","terms-of-use"].includes(match[1]!.toLowerCase()))return null;
+  return "https://soundcloud.com"+path;
+}
+
+export function soundCloudPlayer(value: unknown): { href:string; src:string; height:number } | null {
+  const href=soundCloudPermalink(value);
+  if(!href)return null;
+  const height=new URL(href).pathname.split("/").length===4?360:166;
+  const params=new URLSearchParams({url:href,auto_play:"false",show_comments:"false",show_artwork:"true",show_reposts:"false",show_teaser:"false",single_active:"true",visual:"false"});
+  return {href,src:"https://w.soundcloud.com/player/?"+params.toString(),height};
+}

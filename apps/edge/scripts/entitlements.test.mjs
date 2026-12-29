@@ -387,3 +387,21 @@ test("new Studio shape fields survive private draft, publish and CSP; no cross-p
  const published=await live.text();assert.match(published,/calendar\.google\.com/);assert.match(published,/design-stage-3d/);assert.match(published,/data-finish="neon"/);assert.match(live.headers.get("content-security-policy"),/script-src 'sha256-[^']+' 'sha256-/);
  assert.deepEqual(JSON.parse(f.db.prepare("SELECT doc FROM pages WHERE slug='shape-stage'").get().doc),doc);
 });
+
+test("SoundCloud links persist in paid DJ drafts and publish only as trusted click-to-play embeds",async()=>{
+ const f=fixture(),a={email:"soundqa@example.invalid",googleSub:"soundqa"},b={email:"soundfree@example.invalid",googleSub:"soundfree"};
+ f.addUser(a.email,a.googleSub,"xrv");f.addUser(b.email,b.googleSub,"free");f.env.DRAFTS_ENABLED="true";
+ const url="https://soundcloud.com/swink-qa/fixture-mixtape";
+ const doc=document({niche:"dj",blocks:[{id:"dj-showcase",type:"dj-showcase",title:"DJ set",variant:"cassette",items:[{title:"Fixture track",url}]}]});
+ const path="/api/drafts/sound-fixture";
+ assert.equal((await draftFetch(f,b,path,"PUT",{doc,revision:null})).status,403);
+ const saved=await draftFetch(f,a,path,"PUT",{doc,revision:null});assert.equal(saved.status,200);
+ const {revision}=await saved.json();
+ assert.deepEqual((await(await draftFetch(f,a,path)).json()).doc,doc);
+ const preview=await draftFetch(f,a,path+"/preview?revision="+revision);assert.equal(preview.status,200);
+ assert.doesNotMatch(await preview.text(),/<iframe|https:\/\/w\.soundcloud\.com\/player/);
+ assert.equal((await f.publish(a,"sound-fixture",doc)).status,200);
+ const published=await edge.fetch(new Request(origin+"/sound-fixture"),f.env,f.ctx);assert.equal(published.status,200);
+ assert.match(published.headers.get("content-security-policy"),/frame-src[^;]+https:\/\/w\.soundcloud\.com;/);
+ const html=await published.text();assert.match(html,/iframe class="soundcloud-player" src="https:\/\/w\.soundcloud\.com\/player\//);assert.match(html,/auto_play=false/);assert.match(html,/Buka di SoundCloud/);
+});

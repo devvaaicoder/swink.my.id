@@ -46,7 +46,7 @@ const permanentSection1 = (
   <div class="social-row">${socials.map((s) => `<a class="soc-btn" href="#daftar" data-noop>${s}</a>`).join("")}</div>
   <div style="width:100%;margin-top:4px">
     <a class="pb" href="#daftar" data-noop>${links[0]}</a>
-    <a class="pb" href="#daftar" data-noop>${links[1]}</a>
+    ${sampleKey==="dj"?`<button class="pb" type="button" data-preview-mixtape>${links[1]}</button>`:`<a class="pb" href="#daftar" data-noop>${links[1]}</a>`}
     <a class="pb o" href="#daftar" data-noop>${links[2]}</a>
   </div>
 </section>`;
@@ -72,7 +72,7 @@ export function renderNicheInner(key: NicheKey): string {
   <h3>Midnight Frequency</h3>
   <div class="dj-visual dj-vinyl" aria-hidden="true"><div class="dj-disc"><span>NOVA</span></div><div class="dj-detail"></div></div>
   <div class="m-card m-accent"><b>Where Bass Meets Stage</b><small>Techno &amp; house · 132 BPM · Set 58 menit.</small></div>
-  <a class="pb" href="#daftar" data-noop>Dengar Mixtape Vol.3</a>
+  <div class="soundcloud-placeholder" aria-label="Contoh SoundCloud player"><b>SoundCloud</b><small>Midnight Frequency Vol. 3 · audio belum ditautkan</small></div>
 </section>
 <section class="slide" data-slide="2">
   <h3>Lineup &amp; Mixtape</h3>

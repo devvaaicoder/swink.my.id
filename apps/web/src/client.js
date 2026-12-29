@@ -327,6 +327,11 @@
 
 
     el.addEventListener("click", (e) => {
+      if(e.target.closest("[data-preview-mixtape]")){
+        const slide=el.querySelector(".dj-visual")?.closest(".slide");
+        if(slide)el.scrollTo({top:slide.getBoundingClientRect().top-el.getBoundingClientRect().top+el.scrollTop,behavior:"smooth"});
+        return;
+      }
       const noop = e.target.closest("[data-noop]");
       if (noop) { e.preventDefault(); return; }
       const b = e.target.closest("[data-a]");
@@ -802,6 +807,8 @@
     const templateButtons=(rows,active,attribute,k)=>rows.map(([id,label,surface,flow,links])=>`<button type="button" class="ot-btn${id===active?" on":""}" data-${attribute}="${id}" aria-pressed="${id===active}"><span class="template-thumb surface-${surface} template-${id} thumb-${links}"><img src="/assets/niche-${k}.svg" alt="" width="140" height="60"><i></i><i></i><i></i></span><b>${label}</b><small>${surface} · ${flow==="full"?"Layar penuh":"Ringkas"} · ${links==="grid"?"Grid":"List"}</small></button>`).join("");
     let demoPlan=urlPlan==="free"?"free":urlPlan==="xlv"?"xlv":"xrv";
     let demoTemplate=demoOptions(demoPlan,initNiche)[0][0];
+    let demoDjVariant="vinyl";
+    const djVariants=["vinyl","cassette","deck","waveform","sleeve"];
     $("demoNiche").value = initNiche;
     const renderDemo = () => {
       const k = $("demoNiche").value;
@@ -834,7 +841,7 @@
         } else if(demoPlan==="free"){
           body=i===1?`<h3>${esc(label)}</h3><div class="${tpl[4]==="grid"?"studio-links-grid":""}">${NICHE_LINKS[k].map(l=>`<span class="pb o">${esc(l)}</span>`).join("")}</div>`:`<h3>Kontak kreator</h3><p>Hubungi kreator dari profilnya.</p><span class="st">Demo Swink</span>`;
         } else if(i===2) {
-          body=`<h3>${esc(label)}</h3>${k==="dj"?'<div class="dj-visual dj-vinyl" aria-hidden="true"><div class="dj-disc"><span>SW</span></div><div class="dj-detail"></div></div>':["yt","gm","sm"].includes(k)?frameMock(k==="sm"?"portrait":"landscape","Contoh media"):""}<div class="m-grid">${NICHE_S3[k].items.map(item=>`<div class="m-card"><b>${esc(item.b)}</b><small>${esc(item.s)}</small></div>`).join("")}</div>`;
+          body=`<h3>${esc(label)}</h3>${k==="dj"?'<div class="dj-visual dj-vinyl" aria-hidden="true"><div class="dj-disc"><span>SW</span></div><div class="dj-detail"></div></div><div class="soundcloud-placeholder"><b>SoundCloud</b><small>Audio belum ditautkan</small></div>':["yt","gm","sm"].includes(k)?frameMock(k==="sm"?"portrait":"landscape","Contoh media"):""}<div class="m-grid">${NICHE_S3[k].items.map(item=>`<div class="m-card"><b>${esc(item.b)}</b><small>${esc(item.s)}</small></div>`).join("")}</div>`;
         } else {
           const sample = {
             1:NICHE_S3[k].items.map(item=>[item.b,item.s]),
@@ -866,8 +873,14 @@
       $("demoTitle").textContent = `Panggung ${demoPlan.toUpperCase()} · ${n} layar`;
       $("demoInfo").textContent = `Contoh niche ${$("demoNiche").selectedOptions[0].textContent.trim()}. Geser atau pilih nomor layar. Hanya-baca.`;
       $("demoFullLink").href = classic?"/preview/"+k:`/demo/${tpl[0]}/${k}${demoPlan==="xlv"&&tpl[0].startsWith("xrv-niche-")?"/xlv":""}`;
-      $("demoDjVariants").hidden = k !== "dj";
-      $("demoDjVariants").innerHTML = k === "dj" ? ["vinyl","cassette","deck","waveform","sleeve"].map(v=>`<a class="btn o" href="/demo/dj/${v}" target="_blank" rel="noopener">${esc(v)}</a>`).join("") : "";
+      const djVisible=k==="dj"&&demoPlan!=="free";
+      $("demoDjVariants").hidden=!djVisible;
+      $("demoDjHelp").hidden=!djVisible;
+      $("demoDjVariants").innerHTML=djVisible?djVariants.map(v=>`<button type="button" class="btn o" data-demo-dj="${v}" aria-pressed="${v===demoDjVariant}">${esc(({vinyl:"Vinyl",cassette:"Cassette",deck:"DJ Deck",waveform:"Waveform",sleeve:"Sleeve"})[v])}</button>`).join(""):"";
+      if(djVisible){
+        const visual=demoScr.querySelector(".dj-visual");
+        if(visual)visual.className="dj-visual dj-"+demoDjVariant;
+      }
       document.querySelectorAll("[data-demo-plan]").forEach(el=>{const active=el.dataset.demoPlan===demoPlan;el.classList.toggle("on",active);el.setAttribute("aria-selected",String(active));});
       demoScr.scrollTo({top:0,behavior:"instant"});
     };
@@ -893,6 +906,15 @@
     const setDemoDot=i=>$("demoDots").querySelectorAll("button").forEach((b,j)=>{b.classList.toggle("on",i===j);b.setAttribute("aria-current",i===j?"step":"false");});
     $("demoDots").addEventListener("click",e=>{const btn=e.target.closest("[data-demo-jump]");if(btn)jumpPreview($("demoScr"),$("demoScr").querySelector(`[data-demo-slide="${btn.dataset.demoJump}"]`));});
     watchSlides($("demoScr"),"[data-demo-slide]",slide=>setDemoDot(Number(slide.dataset.demoSlide)));
+    $("demoDjVariants").addEventListener("click",e=>{
+      const b=e.target.closest("[data-demo-dj]");
+      if(!b||!djVariants.includes(b.dataset.demoDj)||$("demoNiche").value!=="dj"||demoPlan==="free")return;
+      const visual=$("demoScr").querySelector(".dj-visual");
+      if(!visual)return;
+      demoDjVariant=b.dataset.demoDj;visual.className="dj-visual dj-"+demoDjVariant;
+      $("demoDjVariants").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",String(el===b)));
+      jumpPreview($("demoScr"),visual.closest(".slide"));
+    });
     $("studioDemoBtn").addEventListener("click",()=>{$("studioEditor").hidden=true;$("studioEditor").inert=true;$("studioDemo").hidden=false;$("studioDemoBtn").hidden=true;$("studioEnterBtn").hidden=false;$("authStatus").textContent="Mode demo · tanpa aksi pengeditan.";});
     renderDemo();
     $("studioSteps").addEventListener("click",e=>{const b=e.target.closest("[data-wizard-step]");if(b&&canEdit())showWizardStep(Number(b.dataset.wizardStep));});
@@ -1425,7 +1447,8 @@
             ? `${frameMock(frameAspect(st.video,st.videoAspect),videoUrl(st.video)?"Video siap diputar saat terbit":"Tautan video tidak valid")}`
             : isGallery ? `<div class="studio-preview-photos">${st.gallery.map(p=>`<img loading="lazy" src="${esc(p.preview || p.url)}" alt="${esc(p.alt || "Foto galeri")}">`).join("")}</div>`
             : renderFlexibleTiles(c.preset,c.tiles,k,true,c.title,isXlv,"c"+i);
-          slides.push(`<section class="slide" data-slide="${slideIdx}" style="${borderStyle("c"+i)}"${finishAttr("c"+i)}><h3>${esc(c.title)}</h3>${content}</section>`);
+          const title=k==="dj"&&i===0&&hasDJ()?($("djTitle").value.trim()||"Showcase DJ"):c.title;
+          slides.push(`<section class="slide" data-slide="${slideIdx}" style="${borderStyle("c"+i)}"${finishAttr("c"+i)}><h3>${esc(title)}</h3>${content}</section>`);
 
         }
         slides.push(
@@ -1832,11 +1855,23 @@
     };
     const nicheMediaAllowed=()=>["dj","apartment"].includes($("sk").value);
     const mediaBudget=()=>1000000*(nicheMediaAllowed()?(st.plan==="xlv"?100:50):(st.plan==="xlv"?15:5));
-    const hasDJ=()=>Boolean($("djEnabled").checked||st.djLogo||st.nicheFiles.length);
+    const soundCloudUrl=raw=>{
+      const candidate=String(raw||"").trim();
+      const url=httpsUrl(candidate.startsWith("soundcloud.com/")?"https://"+candidate:candidate);
+      if(!url)return null;
+      const u=new URL(url);
+      if(u.port||!["soundcloud.com","www.soundcloud.com"].includes(u.hostname)||u.searchParams.has("secret_token"))return null;
+      const path=u.pathname.replace(/\/$/,""),match=path.match(/^\/([a-z0-9_-]{1,100})\/(?:sets\/)?[a-z0-9_-]{1,150}$/i);
+      if(!match||["discover","search","stream","you","charts","upload","settings","pages","terms-of-use"].includes(match[1].toLowerCase()))return null;
+      return "https://soundcloud.com"+path;
+    };
+    const soundTitle=()=>$("djSoundTitle").value.trim()||$("djTitle").value.trim()||"Mixtape";
+    const clearSoundTest=()=>{$("djSoundTestFrame").replaceChildren();$("djSoundTestFrame").hidden=true;};
+    const hasDJ=()=>Boolean($("djEnabled").checked||st.djLogo||st.nicheFiles.length||$("djSoundcloud").value.trim());
     const hasUnit=()=>Boolean(st.units.length||$("unitName").value.trim());
     const hasGig=()=>Boolean(st.gigs.length||$("gigTitle").value.trim());
     const allUnitPhotos=()=>[...st.unitPhotos,...st.units.flatMap(u=>u.photos)];
-    const djPreview=()=>`<div class="dj-visual dj-${$("djVariant").value}" aria-hidden="true"><div class="dj-disc">${st.djLogo?`<img src="${esc(st.djLogo.preview)}" alt="" width="96" height="96">`:"<span>SW</span>"}</div><div class="dj-detail"></div></div><h3>${esc($("djTitle").value)}</h3>${mediaPreview()}`;
+    const djPreview=()=>`<div class="dj-visual dj-${$("djVariant").value}" aria-hidden="true"><div class="dj-disc">${st.djLogo?`<img src="${esc(st.djLogo.preview)}" alt="" width="96" height="96">`:"<span>SW</span>"}</div><div class="dj-detail"></div></div>${$("djSoundcloud").value.trim()?`<div class="soundcloud-placeholder"><b>SoundCloud · ${esc(soundTitle())}</b><small>${soundCloudUrl($("djSoundcloud").value)?"Player tersedia saat terbit. Gunakan Coba audio player untuk mendengar.":"Periksa tautan SoundCloud."}</small></div>`:""}${mediaPreview()}`;
     const unitPreview=()=>[...st.units,...($("unitName").value.trim()?[{name:$("unitName").value,location:$("unitLocation").value,capacity:$("unitCapacity").value,amenities:$("unitAmenities").value.split(",").map(x=>x.trim()).filter(Boolean),photos:st.unitPhotos,durations:[...st.durations,...($("unitPrice").value?[{duration:$("unitDuration").value,price:$("unitPrice").value,originalPrice:$("unitOriginalPrice").value,promo:$("unitPromo").value}]:[])]}]:[])].map(u=>`<div class="m-card"><div class="studio-preview-photos">${u.photos.map(r=>`<img src="${esc(r.preview)}" alt="Foto unit">`).join("")}</div><h3>${esc(u.name)}</h3><p>${esc(u.location)}${u.capacity?" · "+esc(u.capacity):""}</p>${u.amenities?.length?`<small>${esc(u.amenities.join(" · "))}</small>`:""}${u.durations.map(d=>`<small>Rp${esc(d.price)} / ${esc(d.duration)}${d.originalPrice?" · Harga awal Rp"+esc(d.originalPrice):""}${d.promo?" · "+esc(d.promo):""}</small>`).join("")}</div>`).join("");
     const mediaPreview=()=>st.nicheFiles.map(r=>`<div class="m-card"><b>${esc(r.file.name)}</b><small>${r.kind.toUpperCase()} · ${Math.ceil(r.file.size/1000)} KB</small></div>`).join("");
     const mediaKind={ "audio/mpeg":"audio","audio/mp4":"audio","audio/ogg":"audio","video/mp4":"video","video/webm":"video","application/pdf":"pdf" };
@@ -1849,14 +1884,14 @@
       return data.key;
     };
     const revokeRecord=r=>{if(r?.preview)URL.revokeObjectURL(r.preview);};
-    const clearNicheRecords=()=>{revokeRecord(st.djLogo);st.djLogo=null;st.nicheFiles.forEach(revokeRecord);allUnitPhotos().forEach(revokeRecord);st.nicheFiles=[];st.unitPhotos=[];st.units=[];st.gigs=[];st.durations=[];for(const id of ["djLogo","nicheFiles","unitPhotos","unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";};
+    const clearNicheRecords=()=>{revokeRecord(st.djLogo);st.djLogo=null;st.nicheFiles.forEach(revokeRecord);allUnitPhotos().forEach(revokeRecord);st.nicheFiles=[];st.unitPhotos=[];st.units=[];st.gigs=[];st.durations=[];clearSoundTest();$("djSoundStatus").textContent="Tempel tautan publik (bukan tautan pendek atau privat).";for(const id of ["djSoundTitle","djSoundcloud","djLogo","nicheFiles","unitPhotos","unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";};
     const updateNicheMedia=()=>{
       const k=$("sk").value, active=canEdit()&&nicheMediaAllowed();
       $("nicheMediaPanel").hidden=!active;$("djControls").hidden=k!=="dj";$("apartmentControls").hidden=k!=="apartment";
       $("nicheMediaTitle").textContent=k==="dj"?"DJ · showcase dan agenda":"Apartment · katalog unit";
       for(const id of ["unitPhotos","nicheFiles"])$(id).disabled=!streamEnabled;
       $("djLogo").disabled=!active||k!=="dj";
-      $("djEnabled").disabled=Boolean(st.djLogo||st.nicheFiles.length&&k==="dj");
+      $("djEnabled").disabled=Boolean(st.djLogo||st.nicheFiles.length&&k==="dj"||$("djSoundcloud").value.trim());
       const records=[...st.nicheFiles,...st.unitPhotos,...(st.djLogo?[st.djLogo]:[])];
       renderTypedRows();
       $("nicheMediaNote").textContent=`Media lokal ${Math.ceil([...records,...st.units.flatMap(u=>u.photos)].reduce((a,r)=>a+r.file.size,0)/1000)} KB / ${mediaBudget()/1000000} MB akun (server memeriksa penggunaan tersimpan).${streamEnabled?"":" Unggahan file besar belum diaktifkan; galeri/tautan biasa tetap tersedia."}`;
@@ -1892,7 +1927,7 @@
         const k=kind||mediaKind[file.type], image=k==="logo"||k==="tile";
         if(!k||file.size<1||file.size>(image?3000000:100000000)||(k==="logo"&&file.type!=="image/png")||(k==="tile"&&!/^image\/(png|jpeg|webp)$/.test(file.type))){rejected++;continue;}
         if(image&&photoCount()>=photoLimit()&&!(k==="logo"&&st.djLogo)){rejected++;continue;}
-        if(!image&&st.nicheFiles.length>=20){rejected++;continue;}
+        if(!image&&st.nicheFiles.length>=($("sk").value==="dj"&&$("djSoundcloud").value.trim()?19:20)){rejected++;continue;}
         const total=st.nicheFiles.concat(allUnitPhotos(),st.djLogo&&k!=="logo"?[st.djLogo]:[]).reduce((a,r)=>a+r.file.size,0);
         if(total+file.size>mediaBudget()){rejected++;continue;}
         const record={file,kind:k,preview:image?URL.createObjectURL(file):"",assetId:null};
@@ -1927,6 +1962,24 @@
     $("nicheFiles").addEventListener("change",e=>addNicheFiles(e.target.files));
     $("djLogoRemove").addEventListener("click",()=>{if(!requireEditor())return;revokeRecord(st.djLogo);st.djLogo=null;$("djLogo").value="";updateNicheMedia();updateGallery();renderStudio();});
     $("nicheFileList").addEventListener("click",e=>{const b=e.target.closest("[data-niche-remove]");if(!b||!requireEditor())return;const r=[...st.nicheFiles,...st.unitPhotos,...(st.djLogo?[st.djLogo]:[])][Number(b.dataset.nicheRemove)];if(!r)return;revokeRecord(r);st.nicheFiles=st.nicheFiles.filter(x=>x!==r);st.unitPhotos=st.unitPhotos.filter(x=>x!==r);if(r===st.djLogo)st.djLogo=null;updateNicheMedia();updateGallery();renderStudio();});
+    for(const id of ["djSoundcloud","djSoundTitle"])$(id).addEventListener("input",()=>{
+      if(!requireEditor()||$("sk").value!=="dj")return;
+      clearSoundTest();
+      const raw=$("djSoundcloud").value.trim(),valid=soundCloudUrl(raw);
+      if(raw)$("djEnabled").checked=true;
+      $("djSoundStatus").textContent=valid?"Tautan siap. Coba player sebelum terbit.":raw?"Gunakan URL lengkap track atau playlist publik SoundCloud.":"Belum ada mixtape.";
+      updateNicheMedia();renderStudio();
+    });
+    $("djSoundTest").addEventListener("click",()=>{
+      if(!requireEditor()||$("sk").value!=="dj")return;
+      const href=soundCloudUrl($("djSoundcloud").value);
+      clearSoundTest();
+      if(!href){$("djSoundStatus").textContent="Masukkan URL track atau playlist publik yang valid.";return;}
+      const frame=document.createElement("iframe"),params=new URLSearchParams({url:href,auto_play:"false",show_comments:"false",show_artwork:"true",show_reposts:"false",show_teaser:"false",single_active:"true",visual:"false"});
+      frame.className="soundcloud-player";frame.title=soundTitle()+" · SoundCloud";frame.src="https://w.soundcloud.com/player/?"+params.toString();frame.width="100%";frame.height=new URL(href).pathname.split("/").length===4?"360":"166";frame.loading="lazy";frame.setAttribute("scrolling","no");frame.referrerPolicy="strict-origin-when-cross-origin";
+      $("djSoundTestFrame").append(frame);$("djSoundTestFrame").hidden=false;
+      $("djSoundStatus").textContent="Tekan Play di player. Jika audio dibatasi pemiliknya, gunakan halaman SoundCloud asli.";
+    });
     for(const id of ["djEnabled","djVariant","djTitle","gigTitle","gigDate","gigVenue","gigCity","gigLink","unitName","unitLocation","unitCapacity","unitAmenities","unitType","unitDuration","unitPrice","unitOriginalPrice","unitPromo","unitBooking"])$(id).addEventListener("input",()=>{if(requireEditor()){if(["djVariant","djTitle"].includes(id))$("djEnabled").checked=true;renderStudio();}});
     $("sk").addEventListener("change",()=>{if(!requireEditor())return;clearNicheRecords();const classicDj=st.classicNiche==="dj"&&$("sk").value==="dj";$("djEnabled").checked=classicDj;$("djVariant").value="vinyl";$("djTitle").value=classicDj?"Midnight Frequency":"Showcase DJ";if(st.template.startsWith("xrv-niche-")){st.template="";st.surface="";st.accent="";}updateTemplatePicker();updateGallery();updateNicheMedia();renderStudio();});
     const uploadMissingMedia = async slug => {
@@ -2200,7 +2253,12 @@
         const c=st.customs[i];
         const k=$("sk").value;
         if(k==="dj"&&i===0&&hasDJ()){
-          blocks.push({id:"dj-showcase",type:"dj-showcase",title:$("djTitle").value.trim()||"Showcase DJ",variant:$("djVariant").value,...(st.djLogo?{logoAssetId:st.djLogo.assetId}:{}),items:st.nicheFiles.length?st.nicheFiles.map(r=>({title:r.file.name.slice(0,60),[r.kind+"AssetId"]:r.assetId})): [{title:($("djTitle").value.trim()||"Showcase DJ")}],...docStyle("c"+i)});continue;
+          const raw=$("djSoundcloud").value.trim(),sound=soundCloudUrl(raw);
+          if(raw&&!sound)throw new Error("Tautan SoundCloud harus URL publik lengkap track atau playlist.");
+          const items=st.nicheFiles.map(r=>({title:r.file.name.slice(0,60),[r.kind+"AssetId"]:r.assetId}));
+          if(sound)items.push({title:soundTitle(),url:sound});
+          if(items.length>20)throw new Error("Maksimal 20 media showcase termasuk SoundCloud.");
+          blocks.push({id:"dj-showcase",type:"dj-showcase",title:$("djTitle").value.trim()||"Showcase DJ",variant:$("djVariant").value,...(st.djLogo?{logoAssetId:st.djLogo.assetId}:{}),items:items.length?items:[{title:($("djTitle").value.trim()||"Showcase DJ")}],...docStyle("c"+i)});continue;
         }
         if(k==="apartment"&&i===0&&hasUnit()){
           const units=[...st.units,...($("unitName").value.trim()?[readUnit()]:[])];if(units.length>5)throw new Error("Maksimal 5 unit.");
@@ -2267,7 +2325,7 @@
       const blocks=doc.blocks,links=blocks[0],story=blocks[1],niche=blocks[2],footer=blocks.at(-1);
       if(links.id!=="links-main"||links.type!=="links"||story.id!=="story"||story.type!=="section"||niche.id!=="niche"||niche.type!=="section"||footer.id!=="footer"||footer.type!=="section")
         throw new Error("Struktur draf belum didukung editor ini; tidak ada perubahan disimpan.");
-      const ids=["sk","sn","su","sb","sbg","sfont","sglass","sradius","slayout","studioSurface","buttonShape","sectionShape","azoom","czoom","linkLayout","studioVideo","videoAspect","videoAutoplay","videoSlot","photoSlot","seoIndex","seoDesc","djTitle","djVariant","djEnabled","unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"];
+      const ids=["sk","sn","su","sb","sbg","sfont","sglass","sradius","slayout","studioSurface","buttonShape","sectionShape","azoom","czoom","linkLayout","studioVideo","videoAspect","videoAutoplay","videoSlot","photoSlot","seoIndex","seoDesc","djTitle","djVariant","djEnabled","djSoundcloud","djSoundTitle","unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"];
       const controls=ids.map(id=>[$(id),$(id).value,$(id).checked]);
       const before={...st}; // original mutable nested objects are not modified until verification
       const border=(target,style)=>{if(style?.border)st.borders[target]={...style.border};if(style?.finish)st.finishes[target]=style.finish;};
@@ -2291,7 +2349,7 @@
         st.customs=before.customs.map(c=>({...c,tiles:c.tiles.map(t=>({...t,img:"",assetId:""}))}));
         st.video="";st.gallery=[];st.nicheFiles=[];st.djLogo=null;st.units=[];st.unitPhotos=[];st.gigs=[];st.durations=[];
         st.videoSlot=0;st.photoSlot=1;st.autoplay=true;st.videoAspect="";$("djEnabled").checked=false;
-        $("djTitle").value="Showcase DJ";$("djVariant").value="vinyl";
+        $("djTitle").value="Showcase DJ";$("djVariant").value="vinyl";$("djSoundcloud").value="";$("djSoundTitle").value="";
         for(const id of ["unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"])$(id).value="";
         for(let i=0;i<count;i++){
           const b=blocks[i+3],c=st.customs[i];border("c"+i,b.style);
@@ -2301,7 +2359,10 @@
           else if(b.id==="photos-main"&&b.type==="photos"){st.photoSlot=i;st.gallery=b.items.map(x=>({...x,preview:imageForDraft(x.assetId)}));}
           else if(b.id==="dj-showcase"&&b.type==="dj-showcase"&&i===0){$("djTitle").value=b.title;$("djVariant").value=b.variant;$("djEnabled").checked=true;
             if(b.logoAssetId)st.djLogo=record(b.logoAssetId,"logo");
-            for(const item of b.items)for(const kind of ["audio","video","pdf"])if(item[kind+"AssetId"])st.nicheFiles.push(record(item[kind+"AssetId"],kind,item.title));}
+            for(const item of b.items){
+              for(const kind of ["audio","video","pdf"])if(item[kind+"AssetId"])st.nicheFiles.push(record(item[kind+"AssetId"],kind,item.title));
+              if(item.url&&soundCloudUrl(item.url)){if($("djSoundcloud").value)throw new Error("Draf memiliki lebih dari satu tautan SoundCloud. Draf tetap aman.");$("djSoundcloud").value=item.url;$("djSoundTitle").value=item.title;}
+            }}
           else if(b.id==="gig-schedule"&&b.type==="gig-schedule"&&i===1)st.gigs=b.items.map(x=>({...x}));
           else if(b.id==="apartment-catalog"&&b.type==="apartment-catalog"&&i===0)st.units=b.units.map(({photoAssetIds,...u})=>({...u,photos:(photoAssetIds||[]).map(k=>record(k,"tile"))}));
           else if(b.id==="media-main"&&b.type==="media"&&i===2)st.nicheFiles=b.items.map(x=>record(x.assetId,x.kind,x.title));
@@ -2310,7 +2371,7 @@
         $("studioVideo").value=st.video;$("videoAspect").value=st.videoAspect;$("videoAutoplay").checked=st.autoplay;$("videoSlot").value=String(st.videoSlot);$("photoSlot").value=String(st.photoSlot);
         if(stableJSON(buildPageDocV1())!==stableJSON(doc))throw new Error("Draf tidak dapat dipulihkan tanpa mengubah isi. Draf tetap aman di server.");
       }catch(error){Object.assign(st,before);for(const [el,value,checked] of controls){el.value=value;el.checked=checked;}throw error;}
-      updateTemplatePicker();renderSecControls();renderStudio();updateGallery();updateNicheMedia();
+      clearSoundTest();updateTemplatePicker();renderSecControls();renderStudio();updateGallery();updateNicheMedia();
     };
     const draftAction=async(fn)=>{
       if(!draftEnabled||draftBusy||!requireEditor())return;
@@ -2466,7 +2527,7 @@
     const applyClassicContent=()=>{
       const k=$("sk").value,preset=CLASSIC_STARTERS[k];if(!preset)return false;
       const media=[...st.s2Tiles,...st.s3Tiles,...st.customs.flatMap(c=>c.tiles)];
-      if(media.some(t=>t.img||t.assetId||t.url)||st.video||st.gallery.length||st.units.length||st.gigs.length||st.nicheFiles.length||st.djLogo||st.unitPhotos.length||hasUnit()||hasGig()){$("secMsg").textContent="Preset contoh tidak menimpa media atau tautan kotak yang telah diisi. Gunakan pengaturan tampilan saja.";return false;}
+      if(media.some(t=>t.img||t.assetId||t.url)||st.video||st.gallery.length||st.units.length||st.gigs.length||st.nicheFiles.length||st.djLogo||$("djSoundcloud").value.trim()||st.unitPhotos.length||hasUnit()||hasGig()){$("secMsg").textContent="Preset contoh tidak menimpa media atau tautan kotak yang telah diisi. Gunakan pengaturan tampilan saja.";return false;}
       if(!window.confirm("Isi contoh "+k+" akan mengganti teks dan layout section, tanpa mengubah profil atau tautan utama. Lanjutkan?"))return false;
       st.template="";st.surface="";st.buttonShape="";st.sectionShape="";
       const theme=Object.values(OLD_TEMPLATES).find(x=>x[0]===k);

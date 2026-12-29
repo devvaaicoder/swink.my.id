@@ -1,6 +1,6 @@
 import type { Block, BlockStyle, GigScheduleBlock, MediaKind, Niche, PageDocument } from "./types.js";
 import { PLAN_ENTITLEMENTS, type PlanId } from "./plans.js";
-import { isSafeAssetId, isTypedAssetId, isWechatId, normalizeSocialUrl, parseHttpsUrl, parseVideoEmbed, socialProvider, videoEmbedSrc } from "./urls.js";
+import { isSafeAssetId, isTypedAssetId, isWechatId, normalizeSocialUrl, parseHttpsUrl, parseVideoEmbed, socialProvider, videoEmbedSrc, soundCloudPlayer } from "./urls.js";
 
 import { getTemplate, SURFACES, DJ_SHOWCASE_VARIANTS } from "./templates.js";
 
@@ -130,6 +130,12 @@ function blockHasLocalVideo(block:Block):boolean {
     block.type==="dj-showcase" && block.items.some(i=>isTypedAssetId(i.videoAssetId,"video")) ||
     block.type==="apartment-catalog" && block.units.some(i=>isTypedAssetId(i.videoAssetId,"video"));
 }
+function soundCloudMarkup(value: unknown,title: string): string {
+  const player=soundCloudPlayer(value);
+  if(!player)return "";
+  return `<div class="soundcloud-audio"><iframe class="soundcloud-player" src="${escapeHtml(player.src)}" title="${escapeHtml(title)} · SoundCloud" width="100%" height="${player.height}" loading="lazy" scrolling="no" referrerpolicy="strict-origin-when-cross-origin"></iframe><a class="soundcloud-link" href="${escapeHtml(player.href)}" rel="ugc nofollow noopener">Buka di SoundCloud ↗</a></div>`;
+}
+
 export function renderBlock(block: Block, nowMs: number = Date.now(), slug: string = "", origin: string = "", autoplay = true): string {
   const html = renderBlockCore(block, nowMs, slug, origin, autoplay);
   return html.replace(/^<section class="([^"]+)"/, (_match, classes: string) => `<section class="${classes}"${styleAttr(block.style)}`);
@@ -168,7 +174,9 @@ function renderBlockCore(block: Block, nowMs: number, slug: string, origin: stri
       return `<section class="blk"><h2>Mixtape</h2>${block.items
         .map(
           (m) =>
-            `<a class="card" href="${e(m.url)}" rel="ugc nofollow noopener"><i>${functionalIcon("play")}</i><div><b>${e(m.title)}</b><small>${m.minutes ? `${m.minutes} menit · ` : ""}${e(m.platform)}</small></div></a>`
+            m.platform==="soundcloud"&&soundCloudPlayer(m.url)
+              ? `<article class="media-item"><b>${e(m.title)}</b>${soundCloudMarkup(m.url,m.title)}</article>`
+              : `<a class="card" href="${e(m.url)}" rel="ugc nofollow noopener"><i>${functionalIcon("play")}</i><div><b>${e(m.title)}</b><small>${m.minutes ? `${m.minutes} menit · ` : ""}${e(m.platform)}</small></div></a>`
         )
         .join("")}</section>`;
 
@@ -215,7 +223,7 @@ function renderBlockCore(block: Block, nowMs: number, slug: string, origin: stri
       const items=block.items.map(i=>{
         const play=auto&&isTypedAssetId(i.videoAssetId,"video"); if(play) auto=false;
         const art=isTypedAssetId(i.artworkAssetId,"image")?mediaSrc(origin,i.artworkAssetId):null;
-        return `<article class="media-item">${art?photoMarkup(art,i.title):""}<b>${e(i.title)}</b>${i.description?`<p>${e(i.description)}</p>`:""}${localMedia("audio",i.audioAssetId,i.title,origin)}${localMedia("video",i.videoAssetId,i.title,origin,play)}${localMedia("pdf",i.pdfAssetId,i.title,origin)}${parseHttpsUrl(i.url)?`<a class="pb o" href="${e(i.url!)}" rel="ugc nofollow noopener">Lihat detail</a>`:""}</article>`;
+        return `<article class="media-item">${art?photoMarkup(art,i.title):""}<b>${e(i.title)}</b>${i.description?`<p>${e(i.description)}</p>`:""}${localMedia("audio",i.audioAssetId,i.title,origin)}${localMedia("video",i.videoAssetId,i.title,origin,play)}${localMedia("pdf",i.pdfAssetId,i.title,origin)}${soundCloudMarkup(i.url,i.title)||(parseHttpsUrl(i.url)?`<a class="pb o" href="${e(i.url!)}" rel="ugc nofollow noopener">Lihat detail</a>`:"")}</article>`;
       }).join("");
       return `<section class="blk dj-showcase"><h2>${e(block.title||"DJ showcase")}</h2>${visual}${items}</section>`;
     }
@@ -345,7 +353,7 @@ export const DJ_VISUAL_CSS = `
 .dj-waveform{--disc-size:34%;--disc-left:27%;--disc-top:43%}
 .dj-waveform::before{inset:16% 4% 17%;transform:none;background:linear-gradient(135deg,#252036,#141522)}
 .dj-waveform .dj-detail{right:8%;width:50%;top:24%;height:42%;background:repeating-linear-gradient(90deg,transparent 0 4%,var(--ta) 5% 8%,transparent 9% 12%);clip-path:polygon(0 44%,10% 29%,20% 69%,30% 6%,40% 60%,50% 14%,60% 80%,70% 30%,80% 68%,90% 9%,100% 43%,100% 63%,90% 91%,80% 47%,70% 74%,60% 30%,50% 85%,40% 39%,30% 92%,20% 44%,10% 77%,0 60%)}
-.dj-sleeve{--disc-size:52%;--disc-left:67%;--disc-top:46%}
+.dj-sleeve{--disc-size:46%;--disc-left:64%;--disc-top:46%}
 .dj-sleeve::before{inset:10% 51% 13% 6%;transform:rotate(-7deg);border-radius:4%;background:linear-gradient(150deg,color-mix(in srgb,var(--ta) 60%,#2b203f),#171421 70%);z-index:3}
 .dj-sleeve .dj-detail{left:12%;top:22%;width:29%;aspect-ratio:1;z-index:4;border-radius:50%;border:2px solid #f3d8cb89;background:repeating-conic-gradient(from 15deg,#f2c7ab77 0 15deg,transparent 16deg 48deg)}
 .dj-sleeve .dj-detail::after{left:0;right:0;bottom:-30%;height:12%;border-block:1px solid #f2c7ab77}
@@ -353,6 +361,12 @@ export const DJ_VISUAL_CSS = `
 @keyframes sw-dj-tape{to{transform:translateY(-50%) rotate(360deg)}}
 .lite .dj-disc,.lite .dj-detail::after,.dj-visual:hover .dj-disc,.dj-visual:hover .dj-detail::after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.dj-disc,.dj-detail::after{animation:none!important}}
+.soundcloud-audio{width:100%;min-width:0;max-width:100%;display:grid;gap:8px;margin:8px 0}
+.soundcloud-player{width:100%;max-width:100%;border:0;background:#fff;border-radius:12px;display:block}
+.soundcloud-link{font-size:12px;color:var(--ta);overflow-wrap:anywhere;text-decoration:underline}
+.soundcloud-placeholder{width:100%;min-width:0;padding:12px;display:grid;gap:8px;background:#17151e;color:#fff;border-radius:12px;border:1px solid #ff77004d}
+.soundcloud-placeholder b{color:#ff983e}.soundcloud-placeholder small{line-height:1.45;color:#e8e1ef}
+
 `.trim();
 
 const PUBLIC_PAGE_CSS = `
@@ -722,7 +736,7 @@ export function renderPublicPage(
   // In full-screen mode the profile and its first link block form one screen,
   // matching the Studio's first screen. Subsequent blocks keep their own screen.
   const profileLinks = doc.theme.layout==="full" && doc.blocks[0]?.type==="links" ? renderedBlocks.shift()||"" : "";
-  const readOnly = (html: string) => options.preview ? html.replace(/href="[^"]*"/g,'href="#preview-readonly"').replace(/action="[^"]*"/g,'action="#preview-readonly"').replace(/type="submit"/g,'type="button"').replace(/<iframe class="([^"]+)"[^>]*><\/iframe>/g,'<div class="$1" role="img" aria-label="Pratinjau video">Pratinjau video</div>') : html;
+  const readOnly = (html: string) => options.preview ? html.replace(/href="[^"]*"/g,'href="#preview-readonly"').replace(/action="[^"]*"/g,'action="#preview-readonly"').replace(/type="submit"/g,'type="button"').replace(/<iframe class="soundcloud-player"[^>]*><\/iframe>/g,'<div class="soundcloud-placeholder" role="img" aria-label="Pratinjau SoundCloud"><b>SoundCloud</b><small>Player aktif pada halaman terbit.</small></div>').replace(/<iframe class="([^"]+)"[^>]*><\/iframe>/g,'<div class="$1" role="img" aria-label="Pratinjau video">Pratinjau video</div>') : html;
   const blocksHtml = readOnly(renderedBlocks.join(""));
   const sample=options.preview==="sample"||options.preview==="device"?`${origin}/assets/niche-${doc.niche}.svg`:null;
   const coverSrc = mediaSrc(origin, doc.profile.coverAssetId) || sample;
