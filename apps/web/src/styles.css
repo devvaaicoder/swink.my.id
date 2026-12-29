@@ -2254,3 +2254,12 @@ html:not(.lite) #stScr .slide:is([data-finish=soft],[data-finish=neon]){backdrop
 
 .studio-tile-inline{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-bottom:8px}
 #stScr .sample-tile{min-height:clamp(145px,42cqi,240px);display:flex;flex-direction:column;justify-content:flex-end;background-size:cover;background-position:center;position:relative;overflow:hidden;color:#fff}
+
+/* Fix retained legacy .vinyl animation on the deck wrapper: spin the disc only. */
+.studio-dj-deck.vinyl{animation:none!important;transform:none;will-change:auto;max-width:100%;border-radius:12px}
+:is(.stage-canvas,.studio-classic-preview) .bento-full .m-card.has-img,
+:is(.stage-canvas,.studio-classic-preview,#stScr) .m-card.sample-tile{background-size:cover!important;background-repeat:no-repeat!important;background-position:center!important}
+:is(.stage-canvas,.studio-classic-preview) .bento-full .m-card:has(>.m-num){justify-content:center;gap:7px}
+:is(.stage-canvas,.studio-classic-preview) .bento-full .m-card>.m-num{font-size:clamp(23px,7cqi,40px);line-height:1.05}
+:is(.stage-canvas,.studio-classic-preview) .bento-full .m-card b{font-size:clamp(15px,4cqi,20px);line-height:1.2}
+:is(.stage-canvas,.studio-classic-preview) .bento-full .m-card small{font-size:clamp(12px,3.5cqi,15px);line-height:1.35}
