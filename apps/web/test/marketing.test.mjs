@@ -302,7 +302,7 @@ test("all classic niche slides have clean public content; demo navigation owns i
   for(const other of ["dj","dev","yt","sm","gm","apartment"].filter(k=>k!==niche))assert.doesNotMatch(html,new RegExp('/assets/niche-'+other+'\\.svg'),niche);
  }
  const css=readFileSync(join(distDir,"styles.css"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
- assert.match(css,/#demoScr>\.slide,#stScr\.scr-snap>\.slide[^}]+min-height:100%[^}]+scroll-snap-stop:always/);
+ assert.match(css,/#demoScr\.scr-snap>\.slide,#stScr\.scr-snap>\.slide[^}]+min-height:100%[^}]+scroll-snap-stop:always/);
  assert.match(js,/watchSlides\(\$\("demoScr"\)/);
  assert.match(js,/demoScr\.replaceChildren\(\.\.\.slides,\.\.\.rest,footer\)/);
  assert.doesNotMatch(js,/powered quietly by swink/);

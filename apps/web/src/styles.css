@@ -2268,7 +2268,7 @@ html:not(.lite) #stScr .slide:is([data-finish=soft],[data-finish=neon]){backdrop
    of shrinking or overlapping the following slide. The compact public mode
    still flows naturally; numbered demos keep screen navigation isolated. */
 #demoScr,#stScr,.stage-window .stage-phone{overscroll-behavior-y:contain}
-#demoScr>.slide,#stScr.scr-snap>.slide,.stage-window .stage-phone.scr-snap>.slide{box-sizing:border-box;flex:none;height:auto;min-height:100%;width:100%;padding:20px 14px;overflow:hidden;isolation:isolate;scroll-snap-align:start;scroll-snap-stop:always}
+#demoScr.scr-snap>.slide,#stScr.scr-snap>.slide,.stage-window .stage-phone.scr-snap>.slide{box-sizing:border-box;flex:none;height:auto;min-height:100%;width:100%;padding:20px 14px;overflow:hidden;isolation:isolate;scroll-snap-align:start;scroll-snap-stop:always}
 #demoScr>.slide>.studio-shape,#stScr.scr-snap>.slide>.studio-shape{flex:none}
 #demoScr>.slide>.studio-dj-deck,#demoScr>.slide>.bento-full{flex:1 0 auto;min-height:clamp(220px,65cqi,340px)}
 #demoScr>.slide>.bento-full{grid-template-rows:repeat(3,minmax(min-content,1fr))}
