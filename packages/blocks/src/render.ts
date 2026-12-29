@@ -520,13 +520,21 @@ body{min-height:100svh;display:block}
 @media(horizontal-viewport-segments:2){body:not(.render-preview) .page-viewport{width:env(viewport-segment-width 0 0,100vw);margin-inline:0}}
 @media(prefers-reduced-motion:reduce){.page-viewport *{animation:none!important;transition:none!important}}
 /* Safe, responsive viewer. It changes the actual renderer container, not a scaled image. */
-.render-preview{background:#0b0720;color:#f8f5ff}
+@font-face{font-family:"Preview Jakarta";src:url("/fonts/jakarta.woff2") format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Preview Bricolage";src:url("/fonts/bricolage.woff2") format("woff2");font-weight:400 800;font-display:swap}
+.render-preview{background:radial-gradient(ellipse at 12% 4%,#b52f7866,transparent 40%),radial-gradient(ellipse at 95% 35%,#6737ba88,transparent 46%),radial-gradient(ellipse at 76% 95%,#147c9260,transparent 45%),#080618;color:#f8f6ff;padding:12px clamp(10px,2vw,24px) 24px}
+.preview-brand{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid #ffffff26;color:#c4bdeb}
+.preview-brand a{border:0!important;background:transparent!important;padding:0!important;font-family:"Preview Bricolage",system-ui,sans-serif;font-size:27px!important;letter-spacing:-.05em;min-height:36px!important}
+.preview-brand img{object-fit:contain}.preview-brand span{font-size:11px;font-weight:700}
+.device-preview .page-viewport{background:var(--tb);min-height:100svh}
+.device-preview .page-viewport :is(a,button,input){pointer-events:none}
+
 .render-preview .page-viewport{position:relative;background:var(--tb);color:var(--ti);min-height:100vh;box-shadow:0 0 0 1px #ffffff24}
-.preview-toolbar{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:18px clamp(12px,3vw,28px);font-family:system-ui,sans-serif;color:#f7f3ff}
-.preview-toolbar h2{font-size:16px;margin:0 0 6px}.preview-toolbar p{font-size:12px;line-height:1.4;margin:0 0 10px;color:#c5bde0}
+.preview-toolbar{position:relative;z-index:2;max-width:1180px;margin:0 auto 16px;padding:18px clamp(12px,3vw,28px);font-family:"Preview Jakarta",system-ui,sans-serif;color:#f7f3ff;background:linear-gradient(145deg,#ffffff19,#ffffff07);border:1px solid #ffffff32;border-radius:24px;box-shadow:0 12px 30px #0003}
+.preview-toolbar h2{font-family:"Preview Bricolage",system-ui,sans-serif;font-size:clamp(19px,3vw,28px);margin:0 0 6px}.preview-toolbar p{font-size:12px;line-height:1.4;margin:0 0 10px;color:#c5bde0}
 .preview-toolbar nav,.preview-widths{display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:0 0 10px}
-.preview-toolbar a,.preview-widths label{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:40px;padding:7px 11px;color:#f8f5ff;text-decoration:none;border:1px solid #ffffff30;border-radius:10px;background:#ffffff0d;font-size:12px;overflow-wrap:anywhere}
-.preview-toolbar a[aria-current],.preview-widths label:has(input:checked){background:#8055f4;border-color:#c3a4ff}
+.preview-toolbar a,.preview-widths label{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:40px;padding:7px 11px;color:#f8f5ff;text-decoration:none;border:1px solid #ffffff30;border-radius:999px;background:#ffffff0d;font-size:12px;overflow-wrap:anywhere}
+.preview-toolbar a[aria-current],.preview-widths label:has(input:checked){background:linear-gradient(115deg,#e72b90,#7c3aed);border-color:#ecb4ff}
 .preview-widths{padding:0;border:0}.preview-widths legend{font-size:12px;margin-bottom:6px;color:#c5bde0}
 .preview-widths input{accent-color:#8055f4}
 .render-preview:has(#pv-280:checked) .page-viewport{max-width:280px}
@@ -546,7 +554,7 @@ const AUTOPLAY_SCRIPT = "(()=>{const f=document.querySelector(\"iframe[data-sw-a
 export interface RenderOptions {
   plan?: PlanId;
   now?: number;
-  preview?: "sample" | "draft";
+  preview?: "sample" | "draft" | "device";
 }
 
 /**
@@ -620,7 +628,7 @@ export function renderPublicPage(
     // A preview is visual only: no real lead capture, external navigation or autoplay.
     blocksHtml=blocksHtml.replace(/href="[^"]*"/g,'href="#preview-readonly"').replace(/action="[^"]*"/g,'action="#preview-readonly"').replace(/type="submit"/g,'type="button"').replace(/<iframe class="([^"]+)"[^>]*><\/iframe>/g,'<div class="$1" role="img" aria-label="Pratinjau video">Pratinjau video</div>');
   }
-  const sample=options.preview==="sample"?`${origin}/assets/niche-${doc.niche}.svg`:null;
+  const sample=options.preview==="sample"||options.preview==="device"?`${origin}/assets/niche-${doc.niche}.svg`:null;
   const coverSrc = mediaSrc(origin, doc.profile.coverAssetId) || sample;
   const cropStyle = (c: typeof doc.profile.avatarCrop) => c ? ` style="object-position:${c.x}% ${c.y}%;transform-origin:${c.x}% ${c.y}%;transform:scale(${c.zoom/100})"` : "";
   const coverHtml = coverSrc ? `<div class="cov"><img src="${e(coverSrc)}" alt="" width="460" height="128" decoding="async"${cropStyle(doc.profile.coverCrop)}></div>` : doc.theme.layout ? `<div class="cov cov-default" aria-hidden="true"></div>` : "";
@@ -638,7 +646,7 @@ export function renderPublicPage(
   }).filter(Boolean);
   const socialHtml = socials.length ? `<div class="srow">${socials.join("")}</div>` : "";
 
-  const previewTab = options.preview ? `<aside class="preview-toolbar" id="preview-readonly"><h2>${options.preview==="draft"?"Draf privat · renderer halaman nyata":"Preview renderer nyata · contoh, belum diterbitkan"}</h2><p>Pilih lebar viewport untuk memeriksa layout. Tautan, formulir dan pemutaran media hanya pratinjau.</p>${options.preview==="sample"?`<nav aria-label="Enam niche">${Object.entries({dj:"DJ",dev:"Developer",yt:"YouTube",sm:"TikTok/IG",gm:"Gaming",apartment:"Apartment"}).map(([k,label])=>`<a href="/preview/${k}"${k===doc.niche?' aria-current="page"':''}>${label}</a>`).join("")}<a href="/studio?plan=xrv&amp;niche=${doc.niche}">Coba di Studio</a><a href="/">Beranda</a></nav>`:`<nav><a href="/studio?draft=${e(slug)}">Kembali ke Studio</a></nav>`}<fieldset class="preview-widths"><legend>Simulasi ukuran layar (maksimum, otomatis menyusut pada layar kecil)</legend>${[["auto","Auto"],["280","Flip 280"],["390","Ponsel 390"],["540","Fold/Duo 540"],["768","Tablet 768"],["1024","Tablet 1024"],["desktop","Desktop 1440"]].map(([id,label])=>`<label><input type="radio" name="preview-width" id="pv-${id}"${id==="auto"?" checked":""}> ${label}</label>`).join("")}</fieldset></aside>`:"";
+  const previewTab = options.preview && options.preview!=="device" ? `<aside class="preview-toolbar" id="preview-readonly"><div class="preview-brand"><a href="${e(origin)}" aria-label="Swink Beranda"><img src="${e(origin)}/brand-mark.svg" width="24" height="36" alt=""> <b>swink</b></a><span>Studio preview</span></div><h2>${options.preview==="draft"?"Draf privat · renderer halaman nyata":"Preview renderer nyata · contoh, belum diterbitkan"}</h2><p>Pilih lebar viewport untuk memeriksa layout. Tautan, formulir dan pemutaran media hanya pratinjau.</p>${options.preview==="sample"?`<nav aria-label="Enam niche">${Object.entries({dj:"DJ",dev:"Developer",yt:"YouTube",sm:"TikTok/IG",gm:"Gaming",apartment:"Apartment"}).map(([k,label])=>`<a href="/preview/${k}"${k===doc.niche?' aria-current="page"':''}>${label}</a>`).join("")}<a href="/studio?plan=xrv&amp;niche=${doc.niche}">Coba di Studio</a><a href="/">Beranda</a></nav>`:`<nav><a href="/studio?draft=${e(slug)}">Kembali ke Studio</a></nav>`}<fieldset class="preview-widths"><legend>Simulasi ukuran layar (maksimum, otomatis menyusut pada layar kecil)</legend>${[["auto","Auto"],["280","Flip 280"],["390","Ponsel 390"],["540","Fold/Duo 540"],["768","Tablet 768"],["1024","Tablet 1024"],["desktop","Desktop 1440"]].map(([id,label])=>`<label><input type="radio" name="preview-width" id="pv-${id}"${id==="auto"?" checked":""}> ${label}</label>`).join("")}</fieldset></aside>`:"";
   return `<!doctype html>
 <html lang="id" style="${themeStyle}"${classes ? ` class="${classes}"`:""}>
 <head>
@@ -657,7 +665,7 @@ ${!options.preview&&doc.seo?.indexable ? "" : '<meta name="robots" content="noin
 <style>${PUBLIC_PAGE_CSS}</style>
 <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
 </head>
-<body${options.preview?' class="render-preview"':""}>
+<body${options.preview==="device"?' class="device-preview"':options.preview?' class="render-preview"':""}>
 ${previewTab}
 <div class="page-viewport">
 ${backgroundHtml}

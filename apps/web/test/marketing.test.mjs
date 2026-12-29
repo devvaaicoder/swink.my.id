@@ -206,7 +206,7 @@ test("Classic marketing previews share stage templates; full preview uses actual
     const stage=renderNicheInner(key);distinct.add(stage);
     const tpl=renderDevicePreview(key);
     assert.ok(html.includes('data-ed-niche="'+key+'"'));
-    assert.ok(html.includes(tpl),key+" home");
+    assert.match(html,new RegExp('id="ed-template-'+key+'"'));
     assert.ok(readFileSync(htmlPath("/template/"+slug),"utf8").includes(tpl),key+" tab");
     const full=readFileSync(htmlPath("/preview/"+key),"utf8");
     assert.match(full,/class="render-preview"/);assert.match(full,/class="page-viewport"/);
@@ -217,15 +217,25 @@ test("Classic marketing previews share stage templates; full preview uses actual
     assert.match(full,new RegExp('/assets/niche-'+key+'\\.svg'));
     assert.doesNotMatch(full,/<iframe|type="submit"/);
     assert.ok(studio.includes('<template id="classic-studio-'+key+'" data-stage-class="'+NICHE_CLASS[key]+'" data-stage-style="'+NICHE_THEMES[key]+'">'+stage+'</template>'),key+" studio");
-    for(const d of ["monitor","tablet","phone"])assert.ok(tpl.includes('ed-device ed-'+d));
-    assert.equal(tpl.split(stage).length-1,3);
+    for(const d of ["monitor","tablet","phone"])assert.ok(tpl.includes('data-device-choice="'+d+'"'));
+    assert.equal((tpl.match(/<iframe /g)||[]).length,1);
+    assert.equal((tpl.match(/data-device-frame/g)||[]).length,1);
+    assert.match(tpl,new RegExp('src="/preview/'+key+'/device" sandbox'));
+    const frame=readFileSync(htmlPath("/preview/"+key+"/device"),"utf8");
+    assert.match(frame,/class="device-preview"/);
+    assert.doesNotMatch(frame,/<aside class="preview-toolbar"|<iframe|type="submit"/);
+    assert.equal(frame.match(/<div class="page-viewport">[\s\S]*?<main[ >][\s\S]*?<\/main>/)?.[0],full.match(/<div class="page-viewport">[\s\S]*?<main[ >][\s\S]*?<\/main>/)?.[0]);
+    assert.match(full,/class="preview-brand"/);
     assert.ok(tpl.includes('href="/preview/'+key+'"'));
   }
   assert.equal(distinct.size,6);
   assert.match(html,/id="edPreviewStatus"[^>]*role="status"/);
   assert.match(css,/\.site-footer\{backdrop-filter:blur/);
   assert.match(css,/stage-canvas:is\(\.stage-monitor,\.stage-tablet\)\{[^}]*grid-auto-rows:max-content/);
-  assert.match(js,/replaceStage\(edHost,template\);replaceStage\(stageHost,template\)/);
+  assert.match(js,/const host=hero\?edHost:stageHost/);
+  assert.match(js,/setDevice\(figure,b.dataset.deviceChoice\)/);
+  assert.match(html,/class="ed-exhibit classic-exhibit single-exhibit stage-lab"/);
+  assert.equal((html.match(/<iframe title="Contoh halaman/g)||[]).length,2);
   assert.match(js,/demoOptions\(demoPlan,initNiche\)/);
   assert.match(js,/typeof IntersectionObserver !== "function"/);
   assert.match(js,/\["ArrowRight","ArrowLeft","Home","End"\]/);
@@ -263,7 +273,7 @@ test("niche edition previews, ratio control and PNG logo path remain paid editor
 
 test("Studio exposes visual three-layer controls and uses six local niche sample assets",()=>{
   const studio=readFileSync(htmlPath("/studio"),"utf8"), home=readFileSync(htmlPath("/"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
-  for(const k of ["dj","dev","yt","sm","gm","apartment"]){assert.ok(existsSync(join(distDir,"assets","niche-"+k+".svg")));assert.match(home,new RegExp("/assets/niche-"+k+"\\.svg"));}
+  for(const k of ["dj","dev","yt","sm","gm","apartment"]){assert.ok(existsSync(join(distDir,"assets","niche-"+k+".svg")));assert.match(readFileSync(htmlPath("/preview/"+k+"/device"),"utf8"),new RegExp("/assets/niche-"+k+"\\.svg"));}
   for(const id of ["fa","fc","fb","studioSurface","buttonShape","sectionShape"])assert.match(studio,new RegExp('id="'+id+'"'));
   assert.match(js,/\/api\/media\/photo/);assert.match(js,/avatarCrop/);assert.match(js,/coverCrop/);assert.match(js,/st\.sectionVisualExplicit/);
   assert.match(js,/publishBtn"\)\.disabled=true;\$\("studioEditor"\)\.inert=true/);

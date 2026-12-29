@@ -60,6 +60,9 @@ for (const page of pages) {
     doc.blocks.unshift({id:"demo-primary-links",type:"links",layout:"grid",items:labels.map((label,i)=>({label,url:ORIGIN+"/studio",featured:i===0}))});
     if(!validatePageDoc(doc))throw Error("Invalid renderer sample: "+page.path);
     html=renderPublicPage(doc,page.path.slice(1),ORIGIN,{plan:"xrv",preview:"sample"});
+    const framePath=join(dirname(outPath),"device","index.html");
+    mkdirSync(dirname(framePath),{recursive:true});
+    writeFileSync(framePath,renderPublicPage(doc,page.path.slice(1),ORIGIN,{plan:"xrv",preview:"device"}),"utf8");
   }
   writeFileSync(outPath, html, "utf8");
 }

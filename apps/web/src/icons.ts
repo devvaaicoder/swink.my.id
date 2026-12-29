@@ -33,6 +33,8 @@ export type IconName =
   | "image"
   | "payment"
   | "phone"
+  | "tablet"
+  | "monitor"
   | "spark"
   | "cursor"
   | "clock"
@@ -59,6 +61,8 @@ const ICONS: Record<IconName, string> = {
   image: lineIcon("M3 4h18v16H3Zm3 13 5-5 4 4 3-2M15 8h.01"),
   payment: lineIcon("M3 6h18v13H3Zm0 4h18M6 15h3m3 0h2"),
   phone: lineIcon("M7 3h10v18H7Zm3 15h4"),
+  tablet: lineIcon("M5 3h14v18H5Zm6 15h2"),
+  monitor: lineIcon("M3 4h18v12H3Zm9 12v4m-5 0h10"),
   spark: lineIcon("M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5Zm6 14 1 3 3 1-3 1-1 2-1-2-3-1 3-1Z"),
   cursor: lineIcon("M7 13V8a2 2 0 0 1 4 0v4-7a2 2 0 0 1 4 0v6-4a2 2 0 0 1 4 0v7c0 5-3 7-7 7H9l-5-7a2 2 0 0 1 3-2l2 2"),
   clock: lineIcon("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l4 2"),
