@@ -54,6 +54,10 @@ const permanentSection1 = (
 </section>`;
 };
 
+// Illustrative assets use the editable Studio tile-image mechanism, not custom
+// decorative widgets. Creators can replace these with their own uploaded photo.
+const tileImage = (key:NicheKey) => `style="background-image:url('/assets/niche-${key}.svg')"`;
+
 export function renderNicheInner(key: NicheKey): string {
   switch (key) {
     case "dj":
@@ -68,43 +72,32 @@ export function renderNicheInner(key: NicheKey): string {
         "Layar Penuh 1/5 · Aurora + Neon · geser ↓"
       )}
 <section class="slide" data-slide="1">
-  <div class="dj-ed">
-    <div><span>Define Your</span><b style="color:var(--ta)">SOUND</b></div>
-    <div class="r"><span>Own The</span><b>NIGHT</b></div>
-  </div>
-  <div class="vinyl-wrap" aria-label="Piringan hitam vinyl berputar"><div class="vinyl"></div></div>
-  <div class="dj-card">
-    <div style="font-size:11px;opacity:.75;letter-spacing:.5px">✦ RESIDENCY · JAKARTA</div>
-    <h4 style="font-size:20px;margin:4px 0">Where Bass Meets Stage</h4>
-    <p style="margin:0;font-size:12px;opacity:.82">Set live <strong>132 BPM</strong>—jadwal gig, mixtape, dan guest list dalam satu panggung.</p>
-    <div class="dj-card-row">
-      <a class="pb" href="#daftar" data-noop style="margin:0;padding:9px;font-size:12px;text-align:center">Explore Set →</a>
-      <div class="dj-mini"><b>Featured Mix</b>Midnight Vol.3<br><span style="opacity:.7">58 min · Live</span></div>
-    </div>
-  </div>
-  <div class="eq"><u></u><u></u><u></u><u></u><u></u><u></u><u></u></div>
-  <div class="hint" style="margin-top:auto;text-align:center">Layar 2/5 · geser ↓</div>
+  <span class="slide-tag">Layar 2 · DJ Showcase (xrv+)</span>
+  <h3>Midnight Frequency</h3>
+  <div class="studio-dj-deck vinyl" aria-label="Contoh showcase vinyl Studio"><div class="studio-disc"><div class="disc-label">NOVA</div></div></div>
+  <div class="m-card m-accent"><b>Where Bass Meets Stage</b><small>Techno &amp; house · 132 BPM · Set 58 menit.</small></div>
+  <a class="pb" href="#daftar" data-noop>Dengar Mixtape Vol.3</a>
+  <div class="hint">Layar 2/5 · geser ↓</div>
 </section>
 <section class="slide" data-slide="2">
-  <span class="slide-tag">Layar 3 · 3D Statis &amp; Horizontal</span>
-  <div class="stage-3d-wrap" style="margin:0 0 10px">
-    <div class="stage-3d">DJ<br>NOVA</div>
-    <div style="font-size:11px;opacity:.7;margin-top:8px">3D Statis · ubah font di Studio xlv</div>
-  </div>
-  <div class="bf-horiz" style="grid-template-rows:1fr 0.75fr">
+  <span class="slide-tag">Layar 3 · Teks 3D + Foto Kotak (xrv+)</span>
+  <h3>Lineup &amp; Mixtape</h3>
+  <div class="studio-shape design-stage-3d">
+    <div class="m-card m-accent"><div class="m-md"><b>DJ NOVA</b><small>Preset Teks 3D Statis · bisa edit teks di Studio</small></div></div>
+    <div class="m-card has-img sample-tile" ${tileImage("dj")}><div class="m-md"><b>Midnight Frequency Vol.3</b><small>58 menit · Techno &amp; House · SoundCloud</small></div></div>
     <div class="h-scroll">
-      <div class="m-card m-accent"><b>${iconSvg("headphones")} Neon Warehouse · 12 DES</b><small>Jakarta · 22.00 · Tiket Early Bird</small></div>
+      <div class="m-card"><b>${iconSvg("headphones")} Neon Warehouse · 12 DES</b><small>Jakarta · 22.00 · Tiket Early Bird</small></div>
       <div class="m-card"><b>${iconSvg("headphones")} Rooftop Sessions · 19 DES</b><small>Bandung · 21.00 · Guest List</small></div>
     </div>
-    <div class="m-card" style="justify-content:center"><div class="arch-flow"><span class="arch-node">Lineup</span>→<span class="arch-node">Mixtape</span>→<span class="arch-node">Tiket</span>→<span class="arch-node">QRIS</span></div></div>
+    <div class="m-card"><b>Booking &amp; Guest List</b><small>Temukan jadwal, informasi tiket dan kontak di tautan profil.</small></div>
   </div>
-  <div class="hint" style="margin-top:6px;text-align:center">geser ↓</div>
+  <div class="hint">geser ↓</div>
 </section>
 <section class="slide" data-slide="3">
   <span class="slide-tag">Layar 4 · Bento Abstrak (xrv+)</span>
   <h3>Jadwal &amp; Mixtape</h3>
   <div class="bento-full bf-mosaic">
-    <div class="m-card m-accent t1"><span class="slide-tag" style="margin:0">Next Gig</span><div class="m-md"><b>Neon Warehouse</b><small><strong>12 Des · 22.00 WIB</strong> di Warehouse 9 Jakarta. <em>Early entry</em> tersedia.</small></div></div>
+    <div class="m-card m-accent t1 has-img sample-tile" ${tileImage("dj")}><span class="slide-tag" style="margin:0">Next Gig</span><div class="m-md"><b>Neon Warehouse</b><small><strong>12 Des · 22.00 WIB</strong> di Warehouse 9 Jakarta. <em>Early entry</em> tersedia.</small></div></div>
     <div class="m-card t2"><div class="m-num">58m</div><small>Vol.3 Set</small></div>
     <div class="m-card t3"><div class="m-num">132</div><small>BPM Avg</small></div>
     <div class="m-card t4"><div class="m-num">3</div><small>Kota Tour</small></div>
@@ -113,10 +106,10 @@ export function renderNicheInner(key: NicheKey): string {
   <div class="hint" style="margin-top:6px;text-align:center">geser ↓</div>
 </section>
 <section class="slide" data-slide="4">
-  <span class="slide-tag">Layar 5 · Pro Footer QRIS (xrv+)</span>
+  <span class="slide-tag">Layar 5 · Footer kontak (xrv+)</span>
   <h3>Request &amp; Booking</h3>
   <div class="m-foot-grid">
-    <div class="m-card m-accent"><b>Tip &amp; Request Lagu via QRIS</b><small>Kirim request track langsung ke booth atau daftar guest list (Rencana).</small></div>
+    <div class="m-card m-accent"><b>Request Lagu &amp; Guest List</b><small>Hubungi DJ lewat tautan profil untuk request track atau guest list.</small></div>
     <a class="pb" href="#daftar" data-noop style="margin:0">Masuk Guest List WhatsApp</a>
     <a class="pb o" href="#daftar" data-noop style="margin:0">Booking untuk Klub &amp; EO</a>
   </div>
@@ -150,12 +143,12 @@ export function renderNicheInner(key: NicheKey): string {
   <span class="slide-tag">Horizontal Repo &amp; Peta Arsitektur</span>
   <h3>Projects Open Source</h3>
   <div class="bf-horiz">
-    <div class="m-card m-accent"><div class="m-md"><b>nimbus · Monorepo Bundler</b><small>Build <strong>10x lebih cepat</strong> · <code>cargo install nimbus</code></small></div></div>
+    <div class="m-card m-accent has-img sample-tile" ${tileImage("dev")}><div class="m-md"><b>nimbus · Monorepo Bundler</b><small>Build <strong>10x lebih cepat</strong> · <code>cargo install nimbus</code></small></div></div>
     <div class="h-scroll">
       <div class="m-card"><b>⚛️ gotenks-ui · ★ 840</b><small>Komponen React ringan &amp; aksesibel.</small></div>
       <div class="m-card"><b>🦀 crabline · ★ 95</b><small>CLI kecil perapi log produksi.</small></div>
     </div>
-    <div class="m-card"><div class="arch-flow"><span class="arch-node">Web</span>→<span class="arch-node">Edge</span>→<span class="arch-node">API</span>→<span class="arch-node">DB</span></div></div>
+    <div class="studio-shape design-flowchart"><div class="m-card"><b>Web</b><small>Interface</small></div><div class="m-card"><b>Edge</b><small>Routing &amp; cache</small></div><div class="m-card"><b>API</b><small>Validasi dan data</small></div></div>
   </div>
 </section>
 <section class="slide" data-slide="3">
@@ -179,7 +172,7 @@ export function renderNicheInner(key: NicheKey): string {
 <section class="slide" data-slide="1">
   <span class="slide-tag">Ringkas · Pembungkus Solid Matte</span>
   <h3>Episode Terbaru</h3>
-  <div class="m-card m-accent"><div class="m-md"><b>${iconSvg("video")} 24 Jam Keliling Bandung · 12:40</b><small>Street food, hidden gem kopi, dan rute jalan kaki seharian · <strong>48 rb tayangan</strong>.</small></div></div>
+  <div class="m-card m-accent has-img sample-tile" ${tileImage("yt")}><div class="m-md"><b>${iconSvg("video")} 24 Jam Keliling Bandung · 12:40</b><small>Street food, hidden gem kopi, dan rute jalan kaki seharian · <strong>48 rb tayangan</strong>.</small></div></div>
   <div class="h-scroll" style="height:auto">
     <div class="m-card"><b>${iconSvg("video")} Review Kamera Murah</b><small>09:15 · 31 rb tayangan</small></div>
     <div class="m-card"><b>${iconSvg("video")} Edit Video di HP</b><small>11:02 · 62 rb tayangan</small></div>
@@ -217,7 +210,7 @@ export function renderNicheInner(key: NicheKey): string {
   <span class="slide-tag">Layar 2 · Bento Solid Matte</span>
   <h3>Sorotan &amp; Kode Promo</h3>
   <div class="bento-full bf-mosaic">
-    <div class="m-card m-accent t1"><span class="slide-tag" style="margin:0">Favorit Bulan Ini</span><div class="m-md"><b>Kode Promo <code>DINDA10</code></b><small>Berlaku untuk <strong>earphone, tripod mini, dan skincare lokal</strong> pilihan.</small></div></div>
+    <div class="m-card m-accent t1 has-img sample-tile" ${tileImage("sm")}><span class="slide-tag" style="margin:0">Favorit Bulan Ini</span><div class="m-md"><b>Kode Promo <code>DINDA10</code></b><small>Berlaku untuk <strong>earphone, tripod mini, dan skincare lokal</strong> pilihan.</small></div></div>
     <div class="m-card t2"><div class="m-num">45rb</div><small>Avg Views</small></div>
     <div class="m-card t3"><div class="m-num">18–24</div><small>Usia Fans</small></div>
     <div class="m-card t4"><div class="m-num">JKT</div><small>&amp; BDG</small></div>
@@ -229,12 +222,12 @@ export function renderNicheInner(key: NicheKey): string {
   <span class="slide-tag">Layar 3 · Horizontal Lookbook</span>
   <h3>Katalog Pilihan</h3>
   <div class="bf-horiz">
-    <div class="m-card m-accent"><span class="slide-tag" style="margin:0">Afiliasi · Sponsored</span><div class="m-md"><b>${iconSvg("headphones")} Earphone Nirkabel · Rp389 rb</b><small>Dipakai harian saat edit Reels · potongan 10% kode <code>DINDA10</code>.</small></div></div>
+    <div class="m-card m-accent has-img sample-tile" ${tileImage("sm")}><span class="slide-tag" style="margin:0">Afiliasi · Sponsored</span><div class="m-md"><b>${iconSvg("headphones")} Earphone Nirkabel · Rp389 rb</b><small>Dipakai harian saat edit Reels · potongan 10% kode <code>DINDA10</code>.</small></div></div>
     <div class="h-scroll">
       <div class="m-card"><b>📷 Tripod Mini · Rp129 rb</b><small>Ringan masuk tas kecil.</small></div>
       <div class="m-card"><b>🧴 Serum Lokal · Rp99 rb</b><small>Review jujur 30 hari pemakaian.</small></div>
     </div>
-    <div class="m-card" style="justify-content:center"><div class="arch-flow"><span class="arch-node">Reels</span>·<span class="arch-node">Promo</span>·<span class="arch-node">Media Kit</span>·<span class="arch-node">Brand</span></div></div>
+    <div class="m-card" style="justify-content:center"><b>Konten &amp; Kolaborasi</b><small>Reels · Promo · Media Kit · Brand</small></div>
   </div>
   <div class="hint" style="margin-top:6px;text-align:center">geser ↓</div>
 </section>
@@ -242,7 +235,7 @@ export function renderNicheInner(key: NicheKey): string {
   <span class="slide-tag">Layar 4 · Editorial Paket Brand</span>
   <h3>Paket Kerja Sama</h3>
   <div class="bento-full bf-editorial">
-    <div class="m-card m-accent t1"><div class="m-md"><b>✦ Video Endorse 1x · mulai Rp1,5 jt</b><small>Durasi 30–60 detik, <em>1x revisi</em>, laporan insight 7 hari.</small></div></div>
+    <div class="m-card m-accent t1 has-img sample-tile" ${tileImage("sm")}><div class="m-md"><b>✦ Video Endorse 1x · mulai Rp1,5 jt</b><small>Durasi 30–60 detik, <em>1x revisi</em>, laporan insight 7 hari.</small></div></div>
     <div class="m-card t2"><div class="m-num">UGC</div><div class="m-md"><b>Rp800 rb</b><small>Tanpa posting akun.</small></div></div>
     <div class="m-card t3"><div class="m-md"><b>Review Produk · mulai Rp1 jt</b><small>Review jujur, produk dikirim lebih dulu.</small></div></div>
     <div class="m-card t4"><div class="m-num">3h</div><small>Turnaround</small></div>
@@ -293,14 +286,14 @@ export function renderNicheInner(key: NicheKey): string {
 <section class="slide" data-slide="3">
   <span class="slide-tag">Layar 4 · Transit terpisah</span>
   <h3>Transit bukan stay harian</h3>
-  <div class="m-card m-accent"><b>Transit Studio</b><small>Untuk jeda singkat dekat bandara/stasiun. Form, aturan check-in, tarif, dan ketersediaan dikelola terpisah dari katalog Stay.</small></div>
-  <div class="m-card"><b>Kontrol developer</b><small>Atur tema, logo, font, banner, fasilitas, durasi, promo, CTA booking, WhatsApp, kalender, SEO, dan custom CSS melalui Studio.</small></div>
+  <div class="m-card m-accent has-img sample-tile" ${tileImage("apartment")}><b>Transit Studio</b><small>Untuk jeda singkat dekat bandara/stasiun. Form, aturan check-in, tarif, dan ketersediaan dikelola terpisah dari katalog Stay.</small></div>
+  <div class="m-card"><b>Kontrol developer</b><small>Atur tema, foto, fasilitas, durasi, tarif, CTA booking, WhatsApp dan SEO melalui Studio.</small></div>
   <div class="hint" style="margin-top:auto;text-align:center">Layar 4/5 · geser ↓</div>
 </section>
 <section class="slide" data-slide="4">
   <span class="slide-tag">Layar 5 · Booking & Operasional</span>
   <h3>Siap dikonversi</h3>
-  <div class="m-foot-grid"><a class="pb" href="#daftar" data-noop>Cek ketersediaan</a><a class="pb o" href="#daftar" data-noop>Booking via WhatsApp</a><div class="m-card m-accent"><b>Teknologi property-ready</b><small>Smart lock, kalender okupansi, QRIS, promo rules, channel manager, analytics, dan integrasi PMS dapat ditambahkan bertahap.</small></div></div>
+  <div class="m-foot-grid"><a class="pb" href="#daftar" data-noop>Cek ketersediaan</a><a class="pb o" href="#daftar" data-noop>Booking via WhatsApp</a><div class="m-card m-accent"><b>Teknologi property-ready</b><small>Tautkan kontak pengelola dan tampilkan foto, tarif, durasi serta informasi booking.</small></div></div>
   <div class="foot-brand-subtle">powered quietly by swink · nusaresidence</div>
 </section>`;
 
@@ -311,35 +304,32 @@ export function renderNicheInner(key: NicheKey): string {
         "kaizenplay",
         "Open world, balapan, dan co-op. Live tiap malam pukul 20.00.",
         ["YT", "TT", "X"],
-        ["Tonton Live Stream", "Dukung Stream · QRIS", "Gabung Discord"],
+        ["Tonton Live Stream", "Dukung Stream", "Gabung Discord"],
         "linear-gradient(125deg,#2be6ff,#7c3aed 55%,#ff2fa3)",
         "Layar Penuh 1/5 · Cyber Prism + Solid · geser ↓"
       )}
 <section class="slide" data-slide="1">
-  <span class="slide-tag">Layar 2 · Live Arena Countdown</span>
-  <div class="m-card m-accent" style="text-align:center;padding:18px 14px;margin-bottom:8px">
-    <span class="live">● LIVE BERIKUTNYA</span>
-    <div class="neon" style="font-size:28px;margin-top:4px">KAIZENPLAY</div>
-    <div class="cdn" data-cd2>--:--:--</div>
-    <div style="font-size:12px;opacity:.75;margin:4px 0 12px">pukul 20.00 WIB · YouTube &amp; Discord</div>
-    <button class="cp f" type="button" data-a="remind" style="padding:8px 16px">🔔 Ingatkan saya</button>
+  <span class="slide-tag">Layar 2 · Countdown Acara</span>
+  <h3>KAIZENPLAY</h3>
+  <div class="stage-countdown"><small>Contoh jadwal 20.00 WIB</small><strong data-cd2>--:--:--</strong><span class="pb o">Tambahkan ke kalender (demo)</span></div>
+  <div class="m-card m-accent has-img sample-tile" ${tileImage("gm")}><div class="m-md"><b>Live berikutnya · 20.00 WIB</b><small>YouTube &amp; Discord · Open world dan co-op.</small></div></div>
+  <div class="studio-shape design-metrics">
+    <div class="m-card"><b>20.00</b><small>Jadwal harian</small></div>
+    <div class="m-card"><b>Komunitas</b><small>Gabung di Discord</small></div>
   </div>
-  <div class="m-bento" style="flex:0">
-    <div class="m-card"><div class="m-num">20.00</div><small>Jadwal Harian</small></div>
-    <div class="m-card"><div class="m-num">1.4k</div><small>Member Discord</small></div>
-  </div>
+  <a class="pb" href="#daftar" data-noop>Tonton live stream</a>
   <div class="hint" style="margin-top:auto;text-align:center">Layar 2/5 · geser ↓</div>
 </section>
 <section class="slide" data-slide="2">
   <span class="slide-tag">Layar 3 · Horizontal Clip &amp; Arena</span>
   <h3>Jadwal Live &amp; Game</h3>
   <div class="bf-horiz">
-    <div class="m-card m-accent"><span class="slide-tag" style="margin:0">Minggu Ini</span><div class="m-md"><b>${iconSvg("gamepad")} Open World Seri Utama</b><small><strong>Kam 20.00</strong> eksplorasi bebas + <strong>Jum 21.00</strong> Co-op bareng Discord.</small></div></div>
+    <div class="m-card m-accent has-img sample-tile" ${tileImage("gm")}><span class="slide-tag" style="margin:0">Minggu Ini</span><div class="m-md"><b>${iconSvg("gamepad")} Open World Seri Utama</b><small><strong>Kam 20.00</strong> eksplorasi bebas + <strong>Jum 21.00</strong> Co-op bareng Discord.</small></div></div>
     <div class="h-scroll">
       <div class="m-card"><b>${iconSvg("gamepad")} Balapan Lawan Chat</b><small>Rab 19.30 · Pemenang dapat shoutout.</small></div>
       <div class="m-card"><b>🏆 Turnamen Komunitas</b><small>Sab 18.00 · Slot gratis di Discord.</small></div>
     </div>
-    <div class="m-card" style="justify-content:center"><div class="arch-flow"><span class="arch-node">Countdown</span>→<span class="arch-node">Live</span>→<span class="arch-node">QRIS</span>→<span class="arch-node">Discord</span></div></div>
+    <div class="m-card" style="justify-content:center"><b>Live &amp; Komunitas</b><small>Jadwal · Tautan streaming · Discord</small></div>
   </div>
   <div class="hint" style="margin-top:6px;text-align:center">geser ↓</div>
 </section>
@@ -348,17 +338,17 @@ export function renderNicheInner(key: NicheKey): string {
   <h3>Setup &amp; Gear Stream</h3>
   <div class="bento-full bf-collage">
     <div class="m-card t1"><b>${iconSvg("headphones")} Headset</b><small>Rp549 rb · <code>KAIZEN10</code></small></div>
-    <div class="m-card m-accent t2"><div class="m-num">10%</div><div class="m-md"><b>Kode <code>KAIZEN10</code></b><small>Berlaku untuk seluruh <em>gear setup</em> di etalase partner.</small></div></div>
+    <div class="m-card m-accent t2 has-img sample-tile" ${tileImage("gm")}><div class="m-num">10%</div><div class="m-md"><b>Kode <code>KAIZEN10</code></b><small>Berlaku untuk seluruh <em>gear setup</em> di etalase partner.</small></div></div>
     <div class="m-card t3"><div class="m-num">⌨️</div><div class="m-md"><b>Keyboard Mekanik</b><small>Rp799 rb · tactile switch untuk live malam.</small></div></div>
     <div class="m-card t4"><b>🖱️ Mouse</b><small>Rp329 rb · ultralight</small></div>
   </div>
   <div class="hint" style="margin-top:6px;text-align:center">geser ↓</div>
 </section>
 <section class="slide" data-slide="4">
-  <span class="slide-tag">Layar 5 · Pro Footer QRIS (xrv+)</span>
+  <span class="slide-tag">Layar 5 · Footer kontak (xrv+)</span>
   <h3>Dukung Stream &amp; Komunitas</h3>
   <div class="m-foot-grid">
-    <div class="m-card m-accent"><b>Tip &amp; Pesan Layar via QRIS</b><small>Kirim dukungan langsung ke stream atau gabung mabar di server Discord (Rencana).</small></div>
+    <div class="m-card m-accent"><b>Dukung Stream</b><small>Temukan tautan dukungan dan gabung mabar di server Discord.</small></div>
     <a class="pb" href="#daftar" data-noop style="margin:0">Gabung Server Discord</a>
     <div class="m-foot-links"><span>YouTube</span><span>TikTok</span><span>Discord</span><span>Klip</span></div>
   </div>

@@ -2210,3 +2210,47 @@ html.story-seen [data-story-sec] {
 .stage-window .stage-canvas .slide .cover-modern{flex:none}
 .stage-window .stage-canvas .slide .bento-full{grid-auto-rows:minmax(min-content,auto)}
 @media(max-width:420px){.device-choices button{font-size:11px;padding:6px 9px}.single-device-stage{padding-bottom:10px}}
+
+/* Fill classic decks using Studio's own editable layouts and image tiles.
+   Short text screens flow naturally; photos/structured grids use the canvas. */
+.stage-window .stage-phone.scr-snap .slide{min-height:0;scroll-snap-align:start}
+:is(.stage-window .stage-phone.scr-snap,.studio-classic-preview.scr-snap) .slide:has(> .bento-full,> .bf-horiz,> .studio-dj-deck,> .m-bento){min-height:100%;justify-content:flex-start}
+:is(.stage-window .stage-phone.scr-snap,.studio-classic-preview.scr-snap) .slide > :is(.bento-full,.bf-horiz,.m-bento){flex:1 0 auto;min-height:clamp(220px,65cqi,340px)}
+:is(.stage-window .stage-phone.scr-snap,.studio-classic-preview.scr-snap) .slide > .bento-full{grid-template-rows:repeat(3,minmax(0,1fr))}
+:is(.stage-window .stage-phone.scr-snap,.studio-classic-preview.scr-snap) .slide > .bf-horiz{grid-template-rows:minmax(170px,2fr) minmax(90px,1fr) auto}
+:is(.stage-window .stage-phone.scr-snap,.studio-classic-preview.scr-snap) .slide > .studio-dj-deck{flex:1 0 auto;min-height:clamp(230px,70cqi,360px)}
+:is(.stage-canvas,.studio-classic-preview) .sample-tile{min-height:clamp(145px,42cqi,240px);padding:16px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;overflow:hidden;border-radius:12px;color:#fff;background-color:#14101e;background-size:cover;background-position:center}
+:is(.stage-canvas,.studio-classic-preview) .sample-tile::before{background:linear-gradient(180deg,#08061110 0%,#080611aa 65%,#080611ee 100%)}
+:is(.stage-canvas,.studio-classic-preview) .sample-tile .slide-tag{color:#fff}
+:is(.stage-canvas,.studio-classic-preview) .bento-full .sample-tile{min-height:0;justify-content:space-between;padding:12px}
+:is(.stage-canvas,.studio-classic-preview) .bento-full .m-card{overflow-wrap:anywhere;overflow:visible}
+:is(.stage-canvas,.studio-classic-preview) .bf-horiz .h-scroll{height:auto;align-items:stretch}
+:is(.stage-canvas,.studio-classic-preview) .bf-horiz .h-scroll>.m-card{display:flex;flex-direction:column;justify-content:center;min-height:80px}
+.stage-window .stage-phone .slide-1 .cover-modern,.studio-classic-preview .slide-1 .cover-modern{aspect-ratio:2/1;max-height:220px}
+:is(.stage-canvas,.studio-classic-preview) .slide .hint{margin-top:8px!important}
+@container(max-width:340px){:is(.stage-canvas,.studio-classic-preview) .bento-full .m-card{padding:8px}:is(.stage-canvas,.studio-classic-preview) .sample-tile{min-height:130px}}
+
+/* Editable Studio shapes mirror the shared public renderer. No GPU/WebGL needed. */
+.studio-shape{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.studio-shape.design-stage-3d>.m-card:first-child{min-height:180px;display:grid;align-content:center;text-align:center;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--ta) 31%,transparent),#100d1c);border:1px solid var(--ta);border-radius:18px;color:white}
+.studio-shape.design-stage-3d>.m-card:first-child b{display:block;font:900 clamp(32px,9cqi,70px)/.96 var(--tf,system-ui);text-transform:uppercase;color:#fff!important;letter-spacing:-.04em;transform:perspective(600px) rotateX(12deg) rotateY(-9deg);text-shadow:1px 1px 0 #c91878,2px 2px 0 #a91367,3px 3px 0 #8a0f55,4px 4px 0 #6b0b43,5px 5px 0 #4d0731,0 12px 24px #0007;overflow-wrap:anywhere}
+.studio-shape.design-flowchart{counter-reset:steps}.studio-shape.design-flowchart>.m-card{counter-increment:steps;position:relative;padding-left:42px}.studio-shape.design-flowchart>.m-card::before{content:counter(steps,decimal-leading-zero);position:absolute;left:12px;top:12px;font-weight:800;color:var(--ta)}
+.studio-shape.design-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-shape.design-metrics b{font-size:clamp(18px,4.5cqi,36px);font-weight:900;color:var(--ta)!important}
+.stage-countdown{display:grid;gap:12px;text-align:center;padding:18px 10px;margin:0 0 12px;border-bottom:1px solid color-mix(in srgb,var(--ta) 35%,transparent)}.stage-countdown strong{font:800 clamp(25px,6cqi,56px)/1.1 ui-monospace,monospace;color:var(--ta);overflow-wrap:anywhere}.stage-countdown small{font-size:12px;opacity:.8}
+.bento-full.bf-autofit{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(90px,auto)}
+.bento-full.bf-autofit>.m-card{grid-column:auto;grid-row:auto}.bento-full.bf-autofit>.m-card:first-child{grid-column:1/-1}
+.studio-horizontal{grid-template-rows:auto auto;height:auto}
+#stScr [data-finish=none],#stScr [data-finish=none] .m-card{background:transparent;box-shadow:none;border-color:transparent;backdrop-filter:none}
+#stScr [data-finish=solid],#stScr [data-finish=solid] .m-card{background:color-mix(in srgb,var(--ti) 12%,transparent);box-shadow:none;backdrop-filter:none}
+#stScr [data-finish=soft],#stScr [data-finish=soft] .m-card{background:color-mix(in srgb,var(--ti) 10%,transparent);border-color:color-mix(in srgb,var(--ti) 22%,transparent);backdrop-filter:none}
+#stScr [data-finish=neon],#stScr [data-finish=neon] .m-card{background:color-mix(in srgb,var(--ta) 12%,transparent);border-color:var(--ta);box-shadow:0 0 18px -8px var(--ta);backdrop-filter:none}
+#stScr [data-finish=minimal],#stScr [data-finish=minimal] .m-card{background:transparent;border-style:dashed;box-shadow:none;backdrop-filter:none}
+#stScr .studio-shape.design-stage-3d>.m-card:first-child{background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--ta) 31%,transparent),#100d1c)}
+:is(.stage-window .stage-phone.scr-snap,.studio-classic-preview.scr-snap) .slide:has(> .studio-shape,> .stage-countdown){min-height:100%}
+:is(.stage-window .stage-phone.scr-snap,.studio-classic-preview.scr-snap) .slide>.studio-shape{flex:1 0 auto;align-content:stretch}
+@container(max-width:340px){.studio-shape.design-metrics{grid-template-columns:1fr}.bento-full.bf-autofit{grid-template-columns:1fr}}
+
+html:not(.lite) #stScr .slide:is([data-finish=soft],[data-finish=neon]){backdrop-filter:blur(6px)}
+
+.studio-tile-inline{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-bottom:8px}
+#stScr .sample-tile{min-height:clamp(145px,42cqi,240px);display:flex;flex-direction:column;justify-content:flex-end;background-size:cover;background-position:center;position:relative;overflow:hidden;color:#fff}

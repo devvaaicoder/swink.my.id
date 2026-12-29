@@ -192,7 +192,7 @@ defmodule SwinkApi.Plans do
   defp has_xlv_landing?(doc), do: Enum.any?(items(doc, "blocks"), &(&1["type"] == "landing" and &1["variant"] not in ["lp-hero", "lp-faq"]))
 
   defp xlv_style?(style) when is_map(style) do
-    style["glass"] != nil or (is_map(style["border"]) and style["border"]["radius"] != nil)
+    style["finish"] != nil or style["glass"] != nil or (is_map(style["border"]) and style["border"]["radius"] != nil)
   end
   defp xlv_style?(_), do: false
   defp has_xlv_style?(doc) do
