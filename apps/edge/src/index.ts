@@ -199,7 +199,17 @@ export default {
     // Serve static marketing, Studio, Dashboard, guide, and preview assets from Workers Static Assets
     if (env.STATIC_ASSETS && !path.startsWith("/api/") && !path.startsWith("/auth/") && !path.startsWith("/ai")) {
       const staticRes = await env.STATIC_ASSETS.fetch(req);
-      if (staticRes.status !== 404) return withSecurityHeaders(staticRes);
+      if (staticRes.status !== 404) {
+        const safe = withSecurityHeaders(staticRes);
+        // Only the six immutable, synthetic demo frames may be embedded by Swink.
+        if (host === rootHost && /^\/preview\/(dj|dev|yt|sm|gm|apartment)\/device(?:\/)?$/.test(path) && staticRes.ok) {
+          const headers = new Headers(safe.headers);
+          headers.set("x-frame-options","SAMEORIGIN");
+          headers.set("content-security-policy","default-src 'none'; style-src 'unsafe-inline'; img-src https:; font-src 'self'; frame-ancestors 'self'; form-action 'none'; base-uri 'none'");
+          return new Response(safe.body,{status:safe.status,headers});
+        }
+        return safe;
+      }
     }
 
     return proxyToApi(`${env.API_URL}${path}${url.search}`, req);

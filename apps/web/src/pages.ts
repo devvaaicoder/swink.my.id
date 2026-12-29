@@ -74,7 +74,7 @@ function homePage(): PageMeta {
 <section id="fondasi" data-story-sec>
   <span class="eyebrow">◆ Fondasi & Anatomi Sistem</span>
   <h2>Dirancang dari skema data, bukan tempelan widget.</h2>
-  <p class="sub">Setiap halaman kreator disimpan sebagai satu dokumen JSON tervalidasi. Pratinjau renderer nyata memakai mesin yang sama dengan halaman publik. Mockup perangkat adalah ilustrasi pemasaran.</p>
+  <p class="sub">Setiap halaman kreator disimpan sebagai satu dokumen JSON tervalidasi. Pratinjau renderer nyata memakai mesin yang sama dengan halaman publik. Hero perangkat menggunakan renderer yang sama dalam bingkai pratinjau.</p>
   <div class="bento-grid">
     <article class="bento-card span-7" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <div class="bento-head">
@@ -202,11 +202,11 @@ function homePage(): PageMeta {
 
 <section id="stage-live" data-story-sec>
   <span class="eyebrow">${iconSvg("layers")} Uji Interaksi Panggung</span>
-  <h2>Ganti niche langsung di tiga perangkat.</h2>
-  <p class="sub">Ketuk tab untuk melihat template yang sama seperti di hero. Geser layar atau buka preview penuh untuk melihat seluruh section.</p>
+  <h2>Uji layout nyata sebelum memilih template.</h2>
+  <p class="sub">Pilih niche dan ukuran viewport. Bandingkan susunan section tanpa bingkai perangkat yang menutupi konten.</p>
   ${nicheTabs("dj", true)}
   <div class="tpl classic-device-pair">
-    <div id="liveStageHost">${renderDevicePreview("dj")}</div>
+    <div id="liveStageHost">${renderDevicePreview("dj",true)}</div>
     <div>
       <span class="st ok" id="liveStageRole" style="margin:0 0 10px">${escapeHtml(dj.stageRole)}</span>
       <h3 id="liveStageTitle" style="font-size:28px;margin:0 0 8px">${escapeHtml(dj.name)}</h3>
@@ -345,7 +345,7 @@ function templateIndexPage(): PageMeta {
     body: `<section>
   <span class="eyebrow">${iconSvg("layers")} Galeri Panggung Interaktif</span>
   <h1>Satu mesin, <span class="grad-text">enam panggung khas</span>.</h1>
-  <p class="sub">Pilih niche untuk melihat panggung interaktif di monitor, tablet, dan iPhone. Buka preview penuh untuk melihat setiap section.</p>
+  <p class="sub">Pilih niche dan satu perangkat: monitor, tablet, atau iPhone. Buka preview penuh untuk melihat setiap section.</p>
   ${nicheTabs(dj.slug)}
   <div class="tpl classic-device-pair">
     ${renderDevicePreview(dj.key)}
