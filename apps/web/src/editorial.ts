@@ -1,7 +1,7 @@
 import { NICHES, type NicheKey } from "./data.js";
 import { iconSvg, type IconName } from "./icons.js";
 import { escapeHtml as esc } from "./layout.js";
-import { renderStageCanvas, renderNicheInner, NICHE_CLASS, NICHE_THEMES } from "./templates.js";
+import { renderStageCanvas, renderNicheInner, NICHE_CLASS, NICHE_THEMES, PREVIEW_SCREEN_COUNTS, CLASSIC_EXTRA_SECTIONS } from "./templates.js";
 
 const NAMES: Record<NicheKey,string> = {dj:"DJ Nova",dev:"rizky.dev",yt:"Sasa Vlog",sm:"dinda.id",gm:"KAIZENPLAY",apartment:"Nusa Residence"};
 const MARKS: Record<NicheKey,IconName> = {dj:"headphones",dev:"code",yt:"video",sm:"instagram",gm:"gamepad",apartment:"building"};
@@ -22,19 +22,21 @@ function deviceFrame(key:NicheKey,kind:DeviceKind,active:boolean,lab:boolean):st
 export function renderDevicePreview(key:NicheKey, lab=false):string {
   const n=NICHES.find(x=>x.key===key)!;
   const kind:DeviceKind=lab?"monitor":"phone";
-  return `<figure class="ed-exhibit classic-exhibit ${lab?"spotlight-exhibit":"single-exhibit"}" style="--ex-accent:${n.c1};--ex-secondary:${n.c2}" data-exhibit="${key}" data-device="${kind}">
+  return `<figure class="ed-exhibit classic-exhibit ${lab?"spotlight-exhibit":"single-exhibit"}" style="--ex-accent:${n.c1};--ex-secondary:${n.c2}" data-exhibit="${key}" data-device="${kind}" data-screen-count="7">
     <div class="device-choices" role="group" aria-label="Pilih perangkat pratinjau">${DEVICES.map(d=>`<button type="button" data-device-choice="${d.key}" aria-pressed="${d.key===kind}">${iconSvg(d.key)} ${d.label}</button>`).join("")}</div>
+    <div class="device-choices screen-choices" role="group" aria-label="Jumlah layar demo">${PREVIEW_SCREEN_COUNTS.map(count=>`<button type="button" data-screen-choice="${count}" aria-pressed="${count===7}">${count} layar</button>`).join("")}</div>
+    <template data-exhibit-deck>${renderStageCanvas(key,"phone",10)}</template>
     <div class="${lab?"ed-devices spotlight-stage":"single-device-stage"}">${lab?["monitor","tablet","phone"].map(d=>deviceFrame(key,d as DeviceKind,d===kind,true)).join(""):deviceFrame(key,kind,true,false)}</div>
     <figcaption><span><b>${esc(NAMES[key])}</b> · ${esc(n.name)} · <span data-device-label>${DEVICES.find(d=>d.key===kind)!.label}</span> · Demo desain</span><a href="/preview/${key}">Preview hasil publish ↗</a></figcaption>
   </figure>`;
 }
 
 export function renderPreviewTemplates():string {
-  return NICHES.map(n=>`<template id="ed-template-${n.key}" data-stage-meta="${esc(JSON.stringify({slug:n.slug,name:n.name,stageRole:n.stageRole,description:n.description,contextNote:n.contextNote,highlights:n.highlights,c1:n.c1,c2:n.c2,creator:NAMES[n.key]}))}">${renderStageCanvas(n.key,"phone")}</template>`).join("");
+  return NICHES.map(n=>`<template id="ed-template-${n.key}" data-stage-meta="${esc(JSON.stringify({slug:n.slug,name:n.name,stageRole:n.stageRole,description:n.description,contextNote:n.contextNote,highlights:n.highlights,c1:n.c1,c2:n.c2,creator:NAMES[n.key]}))}">${renderStageCanvas(n.key,"phone",10)}</template>`).join("");
 }
 
 export function renderStudioClassicTemplates():string {
-  return NICHES.map(n=>`<template id="classic-studio-${n.key}" data-stage-class="${NICHE_CLASS[n.key]}" data-stage-style="${NICHE_THEMES[n.key]}">${renderNicheInner(n.key)}</template>`).join("");
+  return NICHES.map(n=>`<template id="classic-studio-${n.key}" data-stage-class="${NICHE_CLASS[n.key]}" data-stage-style="${NICHE_THEMES[n.key]}" data-extra-sections="${esc(JSON.stringify(CLASSIC_EXTRA_SECTIONS[n.key]))}">${renderNicheInner(n.key,10)}</template>`).join("");
 }
 
 export function renderClassicHero():string {
