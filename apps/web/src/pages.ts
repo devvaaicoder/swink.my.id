@@ -427,7 +427,7 @@ function studioPage(): PageMeta {
   return {
     path: "/studio",
     title: "Studio Editor Multi-Section",
-    description: "Jelajahi demo 7 atau 10 layar dari enam niche. Studio penerbitan tersedia hanya untuk paket XRV dan XLV aktif.",
+    description: "Jelajahi demo 3, 7 atau 10 layar dari enam niche. Studio penerbitan tersedia hanya untuk paket XRV dan XLV aktif.",
     activeNav: "/studio",
     noindex: true,
     body: `<section id="studio">
@@ -445,7 +445,7 @@ function studioPage(): PageMeta {
   <div id="studioDemo">
     ${renderStudioClassicTemplates()}
     <div class="tabs" role="tablist" aria-label="Paket pratinjau">
-      <button type="button" role="tab" aria-selected="false" data-demo-plan="free">Free · 3 layout</button>
+      <button type="button" role="tab" aria-selected="false" data-demo-plan="free">Free · 3 layar</button>
       <button type="button" class="on" role="tab" aria-selected="true" style="--c1:#ff3e8a;--c2:#8b5cf6" data-demo-plan="xrv">XRV · 7 layar</button>
       <button type="button" role="tab" aria-selected="false" style="--c1:#f59e0b;--c2:#ec4899" data-demo-plan="xlv">XLV · 10 layar</button>
     </div>
