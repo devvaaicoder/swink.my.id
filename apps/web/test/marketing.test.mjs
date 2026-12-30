@@ -31,6 +31,14 @@ const EXPECTED_ROUTES = [
 function htmlPath(route) {
   return route === "/" ? join(distDir, "index.html") : join(distDir, route.slice(1), "index.html");
 }
+function assertRendererScreenCount(html,count,route) {
+  assert.match(html,/<html[^>]*class="[^"]*layout-full/,route);
+  const screenBody=html.match(/<div class="page-sections">([\s\S]*?)<\/main>/)?.[1];
+  assert.ok(screenBody,route+" missing rendered sections");
+  assert.equal((screenBody.match(/<section class="blk(?: |")/g)||[]).length + 1,count,route);
+  assert.equal((html.match(/<header class="profile-head">/g)||[]).length,1,route+" profile");
+}
+
 
 test("R1.1 + R1.3: all routes exist with SSR content and SEO meta", () => {
   for (const route of EXPECTED_ROUTES) {
@@ -105,7 +113,7 @@ test("Free marketing demo never exposes an active editor on initial render", () 
 
 test("Phase2 template collections and streamed niche media remain behind the verified editor",()=>{
   const html=readFileSync(htmlPath("/studio"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
-  assert.match(html,/data-demo-plan="free">Free · 3 layout/);
+  assert.match(html,/data-demo-plan="free">Free · 3 layar/);
   for(const id of ["free-portrait","free-stack","free-grid","xrv-pastel","xrv-clay","xrv-matte","xrv-abstract","xrv-doodle","xlv-atelier","xlv-mosaic","xlv-gallery","xlv-editorial","xlv-arcade"])assert.match(js,new RegExp(id));
   assert.match(html,/id="djLogo" type="file" accept="image\/png"/);
   assert.match(js,/if\(!requireEditor\(\)\|\|!nicheMediaAllowed\(\)\|\|!streamEnabled\)/);
@@ -114,18 +122,21 @@ test("Phase2 template collections and streamed niche media remain behind the ver
   for(const t of ["dj-showcase","gig-schedule","apartment-catalog","media"])assert.match(js,new RegExp('type:"'+t+'"'));
 });
 
-test("all 95 immutable renderer demos are noindex, schema-built and have no editor or media requests",()=>{
+test("all 125 immutable renderer demos have exact screen counts, are noindex and have no editor or media requests",()=>{
   const ids=["free-portrait","free-stack","free-grid","xrv-pastel","xrv-clay","xrv-matte","xrv-abstract","xrv-doodle","xlv-atelier","xlv-mosaic","xlv-gallery","xlv-editorial","xlv-arcade"];
   const niches=["dj","dev","yt","sm","gm","apartment"];
   const paths=ids.flatMap(id=>niches.map(n=>"/demo/"+id+"/"+n)).concat(["vinyl","cassette","deck","waveform","sleeve"].map(v=>"/demo/dj/"+v));
   paths.push(...niches.flatMap(n=>["/demo/xrv-niche-"+n+"/"+n,"/demo/xrv-niche-"+n+"/"+n+"/xlv"]));
-  assert.equal(paths.length,95);
+  paths.push(...ids.filter(id=>id.startsWith("xrv-")).flatMap(id=>niches.map(n=>"/demo/"+id+"/"+n+"/xlv")));
+  assert.equal(paths.length,125);
   for(const path of paths){
      const html=readFileSync(htmlPath(path),"utf8");
      assert.match(html, /name="robots" content="noindex"/);
      assert.match(html, /Pratinjau .*konte[nN] fiktif/);
      assert.doesNotMatch(html, /<iframe|<(?:audio|video)\b|<form|\/api\/media\/stream|studioEditor/);
      assert.ok(gzipSync(html).length < 100*1024);
+     const count=path.endsWith("/xlv")||path.startsWith("/demo/xlv-")||path.startsWith("/demo/dj/")?10:path.startsWith("/demo/free-")?3:7;
+     assertRendererScreenCount(html,count,path);
   }
   const studio=readFileSync(htmlPath("/studio"),"utf8");
   assert.match(studio,/id="demoFullLink"/);
@@ -222,7 +233,8 @@ test("Classic marketing previews share stage templates; full preview uses actual
     assert.match(full,/id="pv-280"/);assert.match(full,/id="pv-540"/);assert.match(full,/id="pv-desktop"/);
     assert.match(full,new RegExp('/assets/niche-'+key+'\\.svg'));
     assert.doesNotMatch(full,/<iframe|type="submit"/);
-    assert.ok(studio.includes('<template id="classic-studio-'+key+'" data-stage-class="'+NICHE_CLASS[key]+'" data-stage-style="'+NICHE_THEMES[key]+'">'+stage+'</template>'),key+" studio");
+    assert.ok(studio.includes('<template id="classic-studio-'+key+'" data-stage-class="'+NICHE_CLASS[key]+'" data-stage-style="'+NICHE_THEMES[key]+'" data-extra-sections='),key+" studio");
+    assert.ok(studio.includes(renderNicheInner(key,10)+'</template>'),key+" studio curated deck");
     for(const d of ["monitor","tablet","phone"])assert.ok(tpl.includes('data-device-choice="'+d+'"'));
     assert.equal((tpl.match(/<iframe /g)||[]).length,0);
     assert.equal((tpl.match(/data-device-frame/g)||[]).length,1);
@@ -304,7 +316,7 @@ test("all classic niche slides have clean public content; demo navigation owns i
  const css=readFileSync(join(distDir,"styles.css"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
  assert.match(css,/#demoScr\.scr-snap>\.slide,#stScr\.scr-snap>\.slide[^}]+min-height:100%[^}]+scroll-snap-stop:always/);
  assert.match(js,/watchSlides\(\$\("demoScr"\)/);
- assert.match(js,/demoScr\.replaceChildren\(\.\.\.slides,\.\.\.rest,footer\)/);
+ assert.match(js,/demoScr\.replaceChildren\(\.\.\.selected\)/);
  assert.doesNotMatch(js,/powered quietly by swink/);
  assert.match(js,/const branding = isPaid \? ""/);
 });
@@ -339,4 +351,46 @@ test("DJ variants switch within the existing frame and SoundCloud controls remai
  assert.match(js,/if\(!requireEditor\(\)\|\|\$\("sk"\)\.value!=="dj"\)return/);
  assert.match(js,/items\.push\(\{title:soundTitle\(\),url:sound\}\)/);
  assert.match(js,/\$\("djSoundcloud"\)\.value=item\.url/);
+});
+
+test("R5.4 every niche and viewport deck has exactly 3, 7 or 10 distinct screens",async()=>{
+ const {renderNicheInner,renderStageCanvas,PREVIEW_SCREEN_COUNTS,CLASSIC_EXTRA_SECTIONS}=await import("../.build/templates.js");
+ const {renderDevicePreview}=await import("../.build/editorial.js");
+ const home=readFileSync(htmlPath("/"),"utf8"),studio=readFileSync(htmlPath("/studio"),"utf8"),js=readFileSync(join(distDir,"client.js"),"utf8");
+ assert.deepEqual([...PREVIEW_SCREEN_COUNTS],[3,7,10]);
+ for(const niche of ["dj","dev","yt","sm","gm","apartment"]){
+   const deck10=renderNicheInner(niche,10);
+   const footer=deck10.match(/<section class="slide" data-slide="9">([\s\S]*?)<\/section>/)?.[1];
+   assert.ok(footer);
+   for(const count of PREVIEW_SCREEN_COUNTS){
+     const deck=renderNicheInner(niche,count);
+     const headings=[...deck.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m=>m[1]);
+     assert.equal(headings.length,count,niche+" headings");
+     assert.equal(new Set(headings).size,count,niche+" distinct screens");
+     assert.deepEqual([...deck.matchAll(/data-slide="(\d+)"/g)].map(m=>Number(m[1])),Array.from({length:count},(_,i)=>i),niche);
+     assert.ok(deck.endsWith(footer+"</section>"),niche+" contact footer must be last");
+     for(const kind of ["phone","tablet","monitor"]){
+       const canvas=renderStageCanvas(niche,kind,count);
+       assert.match(canvas,new RegExp('data-screen-count="'+count+'"'));
+       assert.equal((canvas.match(/data-slide="/g)||[]).length,count,niche+" "+kind);
+     }
+     const route="/preview/"+niche+(count===7?"":"/"+count);
+     const actual=readFileSync(htmlPath(route),"utf8");
+     assertRendererScreenCount(actual,count,route);
+     assert.match(actual,/name="robots" content="noindex"/);
+     assert.doesNotMatch(actual,/<iframe|type="submit"/);
+     assert.match(actual,/aria-label="Jumlah layar demo"/);
+     assert.ok(gzipSync(actual).length<100*1024,route);
+   }
+   assert.equal((renderDevicePreview(niche).match(/data-screen-choice="/g)||[]).length,3);
+   assert.ok(CLASSIC_EXTRA_SECTIONS[niche].every(s=>s.items.length>=2));
+   assert.ok(studio.includes('id="classic-studio-'+niche+'"'));
+ }
+ assert.match(home,/data-exhibit="dj" data-device="phone" data-screen-count="7"/);
+ assert.match(home,/class="ed-exhibit classic-exhibit spotlight-exhibit"/);
+ assert.match(js,/const deckSlides=\(source,count\)/);
+ assert.match(js,/setScreenCount\(figure,Number\(screen.dataset.screenChoice\)\)/);
+ assert.match(js,/mountStageDeck\(figure\)/);
+ assert.match(js,/st.customs=st.customs.map\(/);
+ assert.match(js,/\$\("classic-studio-"\+k\).dataset.extraSections/);
 });
