@@ -1,5 +1,6 @@
 import type { NicheKey } from "./data.js";
 import { iconSvg, type IconName } from "./icons.js";
+import { escapeHtml as esc } from "./layout.js";
 
 export const NICHE_THEMES: Record<NicheKey, string> = {
   dj: "--tb:#0a0618;--ti:#fff;--ta:#ff2fa3;--tai:#fff;--tr:999px;--cr:20px",
@@ -56,7 +57,7 @@ const permanentSection1 = (
 // decorative widgets. Creators can replace these with their own uploaded photo.
 const tileImage = (key:NicheKey) => `style="background-image:url('/assets/niche-${key}.svg')"`;
 
-export function renderNicheInner(key: NicheKey): string {
+function renderNicheBase(key: NicheKey): string {
   switch (key) {
     case "dj":
       return `${permanentSection1(
@@ -138,6 +139,7 @@ export function renderNicheInner(key: NicheKey): string {
   </div>
 </section>
 <section class="slide" data-slide="3">
+  <h3>Catatan &amp; Newsletter</h3>
   <div class="m-card m-accent"><div class="m-md"><b>Parser 10x Lebih Cepat dengan Rust</b><small><em>8 menit baca</em> · optimasi memori &amp; SIMD.</small></div></div>
   <a class="pb" href="#daftar" data-noop style="margin:6px 0 0">Langganan Catatan Mingguan</a>
 </section>`;
@@ -161,6 +163,7 @@ export function renderNicheInner(key: NicheKey): string {
   </div>
 </section>
 <section class="slide" data-slide="2">
+  <h3>Merch &amp; Membership</h3>
   <div class="m-bento">
     <div class="m-card m-hero m-accent"><div class="m-md"><b>Official Merch · Kode <code>SASA10</code></b><small>Kaos &amp; tas kamera edisi perjalanan, potongan 10% penonton channel.</small></div></div>
     <div class="m-card"><div class="m-num">15rb</div><small>Tier Fan</small></div>
@@ -168,6 +171,7 @@ export function renderNicheInner(key: NicheKey): string {
   </div>
 </section>
 <section class="slide" data-slide="3">
+  <h3>Media Kit &amp; Sponsor</h3>
   <div class="m-foot-grid">
     <div class="m-card"><b>Media Kit &amp; Rate Card</b><small>Demografi penonton, integrasi video, dan kontak manajemen resmi.</small></div>
     <a class="pb" href="#daftar" data-noop style="margin:0">Hubungi Manajemen</a>
@@ -269,7 +273,7 @@ export function renderNicheInner(key: NicheKey): string {
         "linear-gradient(125deg,#2be6ff,#7c3aed 55%,#ff2fa3)"
       )}
 <section class="slide" data-slide="1">
-  <h3>KAIZENPLAY</h3>
+  <h3>Jadwal Live Berikutnya</h3>
   <div class="stage-countdown"><small>Contoh jadwal 20.00 WIB</small><strong data-cd2>--:--:--</strong><span class="pb o">Tambahkan ke kalender (demo)</span></div>
   <div class="m-card m-accent has-img sample-tile" ${tileImage("gm")}><div class="m-md"><b>Live berikutnya · 20.00 WIB</b><small>YouTube &amp; Discord · Open world dan co-op.</small></div></div>
   <div class="studio-shape design-metrics">
@@ -309,10 +313,86 @@ export function renderNicheInner(key: NicheKey): string {
   }
 }
 
-export function renderPhoneMockup(key: NicheKey): string {
-  return `<div class="phone"><div class="${NICHE_CLASS[key]}" data-niche="${key}" style="${NICHE_THEMES[key]}">${renderNicheInner(key)}</div></div>`;
+
+export const PREVIEW_SCREEN_COUNTS = [3, 7, 10] as const;
+export type PreviewScreenCount = typeof PREVIEW_SCREEN_COUNTS[number];
+
+export interface PreviewSection {
+  title: string;
+  items: readonly (readonly [string, string])[];
+  layout: "grid" | "horizontal" | "list";
+  image?: boolean;
 }
 
-export function renderStageCanvas(key: NicheKey, kind: "monitor" | "tablet" | "phone" | "full"): string {
-  return `<div class="${NICHE_CLASS[key]} stage-canvas stage-${kind}" data-niche="${key}" data-classic-preview style="${NICHE_THEMES[key]}">${renderNicheInner(key)}</div>`;
+// Every extension maps to a Studio section with editable title, cards, layout,
+// and optional tile image. Each niche has its own independent content.
+export const CLASSIC_EXTRA_SECTIONS: Record<NicheKey, readonly PreviewSection[]> = {
+  dj: [
+    {title:"Rekam Jejak Panggung",layout:"grid",image:true,items:[["Warehouse","Set malam di ruang industrial"],["Rooftop","House saat matahari terbenam"],["Festival","Set kolaborasi lintas genre"]]},
+    {title:"Koleksi Rekaman",layout:"horizontal",items:[["Afterhours","Deep house · set santai"],["First Light","Melodic techno · sesi pembuka"],["Night Drive","Progressive house · perjalanan malam"]]},
+    {title:"Peralatan & Rider",layout:"list",items:[["Rider teknis","Deck, mixer, booth monitor"],["Sound check","Konfirmasi kebutuhan dengan EO"]]},
+    {title:"Program Residensi",layout:"grid",items:[["Slot Jumat","House & disco"],["Slot Sabtu","Techno & progressive"]]},
+    {title:"Kolaborasi Musik",layout:"list",items:[["Guest mix","Usulan episode radio"],["Label & remix","Kirim referensi musik melalui kontak"]]}
+  ],
+  dev: [
+    {title:"Portofolio Implementasi",layout:"grid",image:true,items:[["Dashboard","Komponen aksesibel"],["CLI","Alur otomatisasi build"],["API","Dokumentasi kontrak layanan"]]},
+    {title:"Proses Pengerjaan",layout:"horizontal",items:[["Riset","Definisikan kebutuhan"],["Implementasi","Buat perubahan kecil"],["Verifikasi","Review dan tes"]]},
+    {title:"Toolkit Harian",layout:"list",items:[["Git","Kontrol perubahan kode"],["SQLite","Fixture data lokal"],["CSS","Antarmuka responsif"]]},
+    {title:"Catatan Rilis",layout:"grid",items:[["Pembaruan parser","Perbaikan validasi input"],["Pembaruan UI","Navigasi keyboard"]]},
+    {title:"Mentoring & Komunitas",layout:"list",items:[["Review proyek","Diskusi desain dan kode"],["Sesi komunitas","Belajar bersama"]]},
+    {title:"Kolaborasi Engineering",layout:"grid",items:[["Integrasi","Tinjau kebutuhan teknis"],["Dokumentasi","Sepakati kontrak dan milestone"]]}
+  ],
+  yt: [
+    {title:"Playlist Serial",layout:"horizontal",image:true,items:[["Jelajah Kota","Cerita perjalanan"],["Kuliner","Rute jajanan lokal"],["Behind the Camera","Proses produksi video"]]},
+    {title:"Jadwal Episode",layout:"list",items:[["Kamis · 19.00","Episode reguler"],["Minggu · 16.00","Cuplikan mingguan"]]},
+    {title:"Galeri Produksi",layout:"grid",image:true,items:[["Lokasi","Catatan perjalanan"],["Setup","Peralatan sederhana"],["Editing","Alur potongan video"]]},
+    {title:"Ruang Komunitas",layout:"list",items:[["Polling topik","Pilih destinasi berikutnya"],["Tanya jawab","Kirim pertanyaan untuk episode khusus"]]},
+    {title:"Partner Produksi",layout:"grid",items:[["Integrasi produk","Sesuaikan narasi dengan penonton"],["Kolaborasi cerita","Rencanakan episode bersama"]]},
+    {title:"Panduan Penonton",layout:"list",items:[["Urutan tonton","Mulai dari playlist"],["Hubungi channel","Gunakan kontak resmi"]]}
+  ],
+  sm: [
+    {title:"Lookbook Kreator",layout:"grid",image:true,items:[["Daily outfit","Potongan gaya harian"],["Desk setup","Ruang kerja kreatif"],["Weekend","Cerita perjalanan singkat"]]},
+    {title:"Agenda Konten",layout:"horizontal",items:[["Senin","Reels gaya hidup"],["Rabu","Review produk"],["Jumat","Q&A komunitas"]]},
+    {title:"Portofolio Brand",layout:"grid",image:true,items:[["Produk lokal","Foto dan video pendek"],["Lifestyle","Konten keseharian"]]},
+    {title:"Proses Kolaborasi",layout:"list",items:[["Brief","Tentukan format dan target"],["Review","Konfirmasi hak guna konten"]]},
+    {title:"Pedoman Rekomendasi",layout:"list",items:[["Afiliasi","Tandai tautan berkomisi"],["Sponsored","Jelaskan kerja sama brand"]]},
+    {title:"Pilihan Format",layout:"grid",items:[["Video pendek","Cerita dalam portrait"],["Carousel","Rangkaian foto dan deskripsi"]]}
+  ],
+  gm: [
+    {title:"Klip Pilihan",layout:"horizontal",image:true,items:[["Best lap","Momen balapan"],["Co-op quest","Misi tim"],["Community match","Pertandingan komunitas"]]},
+    {title:"Turnamen Komunitas",layout:"grid",items:[["Bracket","Aturan dan jadwal match"],["Pendaftaran","Cek ketentuan di Discord"]]},
+    {title:"Setup Live",layout:"list",items:[["Kontrol audio","Headset dan mikrofon"],["Input","Keyboard dan controller"]]},
+    {title:"Tim Moderator",layout:"grid",items:[["Chat","Aturan interaksi"],["Discord","Bantuan komunitas"]]},
+    {title:"Kolaborasi Stream",layout:"list",items:[["Guest play","Rencanakan sesi mabar"],["Sponsor","Hubungi pengelola channel"]]}
+  ],
+  apartment: [
+    {title:"Galeri Fasilitas",layout:"grid",image:true,items:[["Ruang tamu","Area bersantai"],["Dapur","Perlengkapan memasak"],["Parkir","Informasi akses kendaraan"]]},
+    {title:"Jadwal Survei",layout:"list",items:[["Hari kerja","Atur jadwal bersama pengelola"],["Akhir pekan","Konfirmasi slot tersedia"]]},
+    {title:"Akses & Sekitar",layout:"grid",items:[["Transportasi","Jalur angkutan umum"],["Area makan","Informasi fasilitas sekitar"]]},
+    {title:"Aturan Menginap",layout:"list",items:[["Check-in","Konfirmasi waktu kedatangan"],["Tamu","Periksa kapasitas unit"],["Durasi","Cek pilihan stay dan transit"]]},
+    {title:"Informasi Reservasi",layout:"horizontal",items:[["Pilih unit","Tentukan tanggal dan durasi"],["Konfirmasi","Periksa fasilitas dan tarif"],["Hubungi","Gunakan kontak pengelola resmi"]]},
+    {title:"Panduan Kedatangan",layout:"list",items:[["Akses gedung","Konfirmasi pintu masuk"],["Serah terima","Atur waktu bersama pengelola"]]}
+  ]
+};
+
+function renderExtraSection(key:NicheKey, section:PreviewSection):string {
+  const wrapper=section.layout==="horizontal"?"h-scroll":section.layout==="list"?"m-foot-grid":"m-grid";
+  return `<section class="slide" data-slide="0"><h3>${esc(section.title)}</h3><div class="${wrapper}">${section.items.map(([title,desc],i)=>`<div class="m-card${section.image&&i===0?" has-img sample-tile":""}"${section.image&&i===0?" "+tileImage(key):""}><b>${esc(title)}</b><small>${esc(desc)}</small></div>`).join("")}</div></section>`;
+}
+
+/** Exact curated design deck: first profile, distinct middle screens, contact footer. */
+export function renderNicheInner(key:NicheKey, count:PreviewScreenCount=7):string {
+  const original=renderNicheBase(key).trim().split(/<\/section>\s*/).filter(Boolean).map(s=>s+"</section>");
+  const profile=original.shift()!,footer=original.pop()!;
+  const middle=[...original,...CLASSIC_EXTRA_SECTIONS[key].map(section=>renderExtraSection(key,section))];
+  if(middle.length< count-2)throw Error("Incomplete preview deck for "+key);
+  return [profile,...middle.slice(0,count-2),footer].map((section,i)=>section.replace(/data-slide="\d+"/,`data-slide="${i}"`)).join("\n");
+}
+
+export function renderPhoneMockup(key: NicheKey): string {
+  return `<div class="phone"><div class="${NICHE_CLASS[key].replace("scr-flow","scr-snap")}" data-niche="${key}" style="${NICHE_THEMES[key]}">${renderNicheInner(key)}</div></div>`;
+}
+
+export function renderStageCanvas(key: NicheKey, kind: "monitor" | "tablet" | "phone" | "full", count:PreviewScreenCount=7): string {
+  return `<div class="${NICHE_CLASS[key].replace("scr-flow","scr-snap")} stage-canvas stage-${kind}" data-niche="${key}" data-classic-preview data-screen-count="${count}" style="${NICHE_THEMES[key]}">${renderNicheInner(key,count)}</div>`;
 }
