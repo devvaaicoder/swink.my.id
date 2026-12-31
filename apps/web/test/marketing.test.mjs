@@ -394,3 +394,12 @@ test("R5.4 every niche and viewport deck has exactly 3, 7 or 10 distinct screens
  assert.match(js,/st.customs=st.customs.map\(/);
  assert.match(js,/\$\("classic-studio-"\+k\).dataset.extraSections/);
 });
+
+test("marketed billing amounts must match the authoritative API prices",async()=>{
+  const {PLANS,effectivePrice}=await import("../.build/data.js");
+  const {PLAN_PRICES}=await import("../../../packages/blocks/.build/pricing.js");
+  for (const plan of PLANS.filter(p=>p.id!=="free")) {
+    assert.equal(effectivePrice(plan),PLAN_PRICES[plan.id],plan.id+" current checkout");
+    if (plan.promoUntil) assert.equal(effectivePrice(plan,new Date(Date.parse(plan.promoUntil)+1000)),PLAN_PRICES[plan.id],plan.id+" post-promo checkout requires coordinated price policy");
+  }
+});

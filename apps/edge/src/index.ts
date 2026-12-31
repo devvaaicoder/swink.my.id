@@ -1,7 +1,7 @@
 import { checkedBody, extendedNiche, globalBudget, parseRange, streamFormat, STREAM_IMAGE_MAX_BYTES, STREAM_KEY, STREAM_MAX_BYTES, validNiche } from "./stream-media.js";
 import { handleCreatorDraft, handleDraftImage } from "./drafts.js";
 import { reapExpiredPlans } from "./plan-sweep.js";
-import { createPayment, paymentStatus, receipt } from "./payments.js";
+import { createPayment, listOwnPayments, paymentStatus, receipt } from "./payments.js";
 import { handleDev } from "./dev-console.js";
 import { cacheKeyUrl, purgePageCache, renderVersion } from "./page-cache.js";
 import {
@@ -80,9 +80,15 @@ export default {
       return Response.json({ paymentEnabled: env.QRIS_PAYMENT_ENABLED === "true" }, { headers: { "cache-control": "no-store" } });
     }
 
+    // Checkout and proof writes fail closed together; sibling creator origins
+    // cannot initiate billing with the canonical site's session.
+    if ((path === "/api/billing/checkout" || path === "/api/payments") && req.method === "POST") {
+      const origin = req.headers.get("origin");
+      if (host !== rootHost || (origin && origin !== new URL(env.PUBLIC_ORIGIN).origin)) return withSecurityHeaders(Response.json({ok:false,error:"cross_origin_payment"},{status:403,headers:{"cache-control":"no-store"}}));
+      if (env.QRIS_PAYMENT_ENABLED !== "true") return withSecurityHeaders(Response.json({ok:false,error:"payment_not_available"},{status:503,headers:{"cache-control":"no-store"}}));
+    }
     // Static-QRIS payment workflow: proof is mandatory; activation waits for review.
     if (req.method === "POST" && path === "/api/payments") {
-      if (host !== rootHost || env.QRIS_PAYMENT_ENABLED !== "true") return withSecurityHeaders(Response.json({ok:false,error:"payment_not_available"},{status:503}));
       // The order is bound to the same verified Google account as the editor,
       // never to a browser-supplied email alone.
       const identity = await sessionIdentity(req, env);
@@ -92,9 +98,18 @@ export default {
       return withSecurityHeaders(await createPayment(req, env, user));
     }
     const paymentMatch = path.match(/^\/api\/payments\/([A-Za-z0-9_]+)$/);
-    if (req.method === "GET" && paymentMatch) return withSecurityHeaders(await paymentStatus(req, paymentMatch[1]!, env));
     const receiptMatch = path.match(/^\/api\/payments\/([A-Za-z0-9_]+)\/receipt$/);
-    if (req.method === "GET" && receiptMatch) return withSecurityHeaders(await receipt(req, receiptMatch[1]!, env));
+    // Payment history remains accessible after checkout is turned off.
+    // Never grant access based on a bearer token in a URL or an email claim.
+    if (req.method === "GET" && (path === "/api/payments" || paymentMatch || receiptMatch)) {
+      if (host !== rootHost) return withSecurityHeaders(Response.json({ok:false,error:"payment_not_found"},{status:404,headers:{"cache-control":"no-store"}}));
+      const identity = await sessionIdentity(req, env);
+      const user = identity ? await resolveUser(env, identity.email, identity.googleSub) : null;
+      if (!user) return withSecurityHeaders(Response.json({ok:false,error:"login_required"},{status:401,headers:{"cache-control":"no-store"}}));
+      if (receiptMatch) return withSecurityHeaders(await receipt(receiptMatch[1]!, env, user));
+      if (paymentMatch) return withSecurityHeaders(await paymentStatus(paymentMatch[1]!, env, user));
+      return withSecurityHeaders(await listOwnPayments(env, user));
+    }
 
     if (host === rootHost && req.method === "GET" && path === "/api/media/capabilities") {
       return Response.json({ streamEnabled: env.MEDIA_STREAM_ENABLED === "true" && globalBudget(env.MEDIA_GLOBAL_BYTES) !== null },{headers:{"cache-control":"no-store"}});

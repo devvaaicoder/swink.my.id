@@ -2934,6 +2934,20 @@
         studioBtn.querySelector("span").textContent = plan==="xrv"||plan==="xlv" ? "Buka Studio" : "Lihat demo (Free)";
         logoutBtn.hidden = false;
         panels.hidden = false;
+        const history = document.getElementById("billHistory");
+        if (history) {
+          history.textContent = "Memuat riwayat pembayaran...";
+          try {
+            const response = await fetch("/api/payments", { credentials:"include", cache:"no-store" });
+            const billing = await response.json();
+            if (!response.ok || !billing.ok || !Array.isArray(billing.payments)) throw new Error("history_unavailable");
+            const labels = {pending:"Menunggu verifikasi",confirmed:"Terverifikasi",rejected:"Ditolak"};
+            history.innerHTML = billing.payments.length ? billing.payments.map(p => {
+              const receiptLink = p.status === "confirmed" ? '<a class="act-btn" href="/api/payments/'+encodeURIComponent(p.id)+'/receipt" target="_blank" rel="noopener noreferrer">Lihat struk</a>' : "";
+              return '<div class="metric-row" style="flex-wrap:wrap;gap:8px"><div><b>swink.'+esc(p.plan)+'</b> · Rp'+Number(p.amount).toLocaleString("id-ID")+'<small style="display:block">'+esc(labels[p.status] || "Status belum diketahui")+' · '+esc(p.submitted_at)+(p.rejection_reason?' · '+esc(p.rejection_reason):'')+'</small></div>'+receiptLink+'</div>';
+            }).join("") : '<p class="note">Belum ada transaksi.</p>';
+          } catch { history.textContent = "Riwayat belum tersedia. Coba muat ulang."; }
+        }
 
         const list = document.getElementById("dashPagesList");
         const pages = data.pages || [];
@@ -3251,8 +3265,8 @@
         if(res.status===401)throw new Error("Login Google terlebih dahulu untuk mengirim bukti pembayaran.");
         if(res.status===409)throw new Error("Bukti sudah pernah dikirim. Periksa status pesanan.");
         if (!res.ok) throw new Error(data.error || "Pengiriman gagal.");
-        localStorage.setItem("swink_payment", JSON.stringify({ id: data.payment_id, token: data.access_token }));
-        if (result) result.innerHTML = `Bukti diterima. Status: menunggu konfirmasi manual.<br>ID transaksi: <code>${esc(data.payment_id)}</code>`;
+        // Billing history is associated with the verified account, never a browser bearer token.
+        if (result) result.innerHTML = `Bukti diterima. Status: menunggu konfirmasi manual.<br>ID transaksi: <code>${esc(data.payment_id)}</code><br><a href="/dashboard">Lihat riwayat pembayaran</a>`;
         form.reset();
       } catch (err) {
         if (result) result.textContent = err instanceof Error ? err.message : "Pengiriman gagal.";
