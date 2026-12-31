@@ -1403,6 +1403,8 @@ function dashboardPage(): PageMeta {
         <a class="act-btn btn-cancel" href="/studio">Lihat demo gratis</a>
       </div>
       <div class="note" id="billResult" style="margin:0"></div>
+      <h4>Riwayat pembayaran</h4>
+      <div id="billHistory" aria-live="polite" class="note">Memuat riwayat pembayaran...</div>
     </article>
   </div>
 </section>`
