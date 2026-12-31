@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { CLASSIC_EXTRA_SECTIONS } from "../.build/templates.js";
 import { TEMPLATES, DJ_SHOWCASE_VARIANTS, validatePageDoc, renderPublicPage, enforcePlanOnDoc } from "../../../packages/blocks/.build/index.js";
 
 const descriptions = {
@@ -23,6 +24,8 @@ function fixture(niche, template, djVariant) {
     gm:[["SEASON 04","Jadwal stream dan match komunitas"],["GEAR","Setup dan kanal komunitas"]],
     apartment:[["The Residence","Unit harian dan transit"],["Fasilitas","Wi-Fi, dapur, parkir · contoh informasi"]]
   };
+  const curated=CLASSIC_EXTRA_SECTIONS[niche];
+  const pick=(id,index,title)=>({...section(id,title||curated[index].title,curated[index].items,curated[index].layout==="grid"?"grid":"list"),...(curated[index].layout==="horizontal"?{design:"horizontal"}:{})});
   const id=template.id;
   const count=template.plan==="xlv"?10:template.plan==="xrv"?7:3;
   const blocks=[
@@ -30,15 +33,15 @@ function fixture(niche, template, djVariant) {
       {label:"Jelajahi paket Swink",url:"https://swink.my.id/harga",featured:true},
       {label:"Lihat contoh lainnya",url:"https://swink.my.id/studio"}
     ]},
-    section("demo-story",edition?a:"Kenali panggung ini",edition?nicheStories[niche]:[["Profil publik","Konten contoh, bukan profil pelanggan."],["Satu tautan","Satukan semua kanal yang kamu pilih."]],edition?"list":"grid"),
+    section("demo-story",a,nicheStories[niche],edition?"list":"grid"),
     niche==="dj"&&template.plan!=="free"?
       {id:"demo-dj",type:"dj-showcase",title:"Koleksi panggung",variant:djVariant||"vinyl",items:[{title:"Nama mixtape milikmu",description:"Tambahkan artwork dan file musik yang berhak kamu gunakan."}]}:
     niche==="apartment"&&template.plan!=="free"?
       {id:"demo-apartment",type:"apartment-catalog",title:"Contoh properti",units:[{name:"Unit contoh A",stayType:"stay",location:"Lokasi contoh",amenities:["Wi-Fi","Dapur"],durations:[{duration:"6 jam",price:100000},{duration:"harian",price:250000}]},{name:"Unit contoh B",stayType:"transit",location:"Lokasi contoh",amenities:["AC","Parkir"],durations:[{duration:"3 jam",price:75000}]}]}:
-      edition&&niche==="dev"?{id:"demo-code",type:"code-snippet",language:"typescript",code:"export const hello = () => \"Hello, Swink!\";"}:edition&&niche==="gm"?{id:"demo-live",type:"live-schedule",items:[{title:"Arena komunitas",startDate:"2027-01-15T13:00:00Z",platform:"youtube"},{title:"Jadwal berikutnya",startDate:"2027-01-16T13:00:00Z",platform:"twitch"}]}:section("demo-niche",a,[["Konten pertama","Ganti contoh dengan karya atau informasi sendiri."],["Konten kedua","Susun urutan dan tombol secara langsung."]]),
-    section("demo-agenda",b,[["Agenda pertama","Isi informasi dan tanggal yang sesuai."],["Agenda berikutnya","Tambahkan detail yang berguna bagi pengunjung."]]),
-    section("demo-feature",c,[["Sorotan","Tampilkan detail yang ingin dikenal."],["Kontak","Lengkapi cara menghubungi."]]),
-    section("demo-portfolio","Portofolio",[["Galeri / karya","Tempatkan foto atau tautan media resmi."],["Media player","Video demo tidak memuat media eksternal."]]),
+      edition&&niche==="dev"?{id:"demo-code",type:"code-snippet",language:"typescript",code:"export const hello = () => \"Hello, Swink!\";"}:edition&&niche==="gm"?{id:"demo-live",type:"live-schedule",items:[{title:"Arena komunitas",startDate:"2027-01-15T13:00:00Z",platform:"youtube"},{title:"Jadwal berikutnya",startDate:"2027-01-16T13:00:00Z",platform:"twitch"}]}:pick("demo-niche",0),
+    pick("demo-agenda",1),
+    pick("demo-feature",2),
+    pick("demo-portfolio",3,"Portofolio"),
     ...(count===10?[
       {id:"demo-hero",type:"landing",variant:"lp-hero",title:"Tampilkan penawaran",items:[{title:"Pesan utama",desc:"Tulis sesuai kebutuhan karya."}]},
       {id:"demo-pricing",type:"landing",variant:"lp-pricing",title:"Rincian paket",items:[{title:"Paket contoh",desc:"Isi harga dan manfaat layanan nyata."}]},
@@ -49,7 +52,7 @@ function fixture(niche, template, djVariant) {
   if(template.plan==="free") blocks.splice(2,blocks.length-3);
   return {
     version:1,niche,profile:{name:edition?profileNames[niche]:"Demo "+a,bio:"Pratinjau "+template.name+" · konten fiktif, hanya-baca."},
-    theme:{preset:"demo-"+niche,template:id,...(template.surface?{surface:template.surface}:{})},
+    theme:{preset:"demo-"+niche,template:id,layout:"full",...(template.surface?{surface:template.surface}:{})},
     seo:{indexable:false,metaDescription:"Demo tampilan Swink, bukan halaman kreator nyata."},
     blocks
   };
@@ -76,7 +79,11 @@ export function buildTemplateDemos(distDir, origin) {
       const path="demo/"+template.id+"/"+template.niche;
       emit(template.niche,template,path);
       emit(template.niche,{...template,plan:"xlv"},path+"/xlv");
-    }else for(const niche of Object.keys(descriptions)) emit(niche,template,"demo/"+template.id+"/"+niche);
+    }else for(const niche of Object.keys(descriptions)) {
+      const path="demo/"+template.id+"/"+niche;
+      emit(niche,template,path);
+      if(template.plan==="xrv")emit(niche,{...template,plan:"xlv"},path+"/xlv");
+    }
   }
   const deck=TEMPLATES.find(t=>t.id==="xlv-atelier");
   for(const variant of DJ_SHOWCASE_VARIANTS) emit("dj",deck,"demo/dj/"+variant,variant);

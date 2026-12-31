@@ -2148,6 +2148,8 @@ html.story-seen [data-story-sec] {
 .device-choices button{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:7px 12px;border:1px solid var(--gb);border-radius:999px;background:var(--gl);color:var(--ink);font-weight:700;font-size:12px;cursor:pointer}
 .device-choices button[aria-pressed="true"]{background:linear-gradient(115deg,#e72b90,#7c3aed);color:white;border-color:#ecb4ff;box-shadow:0 5px 18px #a53bd34d}
 .device-choices .ico{width:17px;height:17px}
+.screen-choices{margin-top:-6px;margin-bottom:12px}
+.screen-choices button{min-height:36px;min-width:66px}
 .single-device-stage{width:100%;display:grid;place-items:center;min-width:0;padding:4px 0 15px}
 .single-exhibit .ed-device{position:relative;inset:auto;max-width:100%;height:auto;width:min(100%,600px);padding:8px;border-radius:14px;aspect-ratio:16/10;min-width:0}
 .single-exhibit .ed-monitor{margin-bottom:9%;aspect-ratio:16/10}

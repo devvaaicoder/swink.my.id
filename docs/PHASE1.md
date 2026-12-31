@@ -86,7 +86,7 @@ custom-domain verification requires ownership and a TLS-capable routing setup.
   count and bytes, and premium-block entitlement in both server layers.
 - Duplicate/rejected/mismatched payment reviews do not activate or extend
   access; actual money is never sent in local tests.
-- 7/10 demos render using fixture content without writes or real uploads.
+- 3/7/10 read-only demos render exact, distinct screens for all six niches without writes or real uploads. The hero and three-device spotlight select screen count independently of device; `/preview/{niche}` is the 7-screen renderer sample and `/preview/{niche}/3` and `/preview/{niche}/10` are its tier-sized samples. Both paid-size samples remain accessible to Free visitors without granting editor or publication access.
 - Preview/public render match; embeds only trusted provider hosts and muted
   graceful fallback; CSS and icons responsive and accessible.
 - Production runtime endpoints, OAuth, merchant identity, migrations, and

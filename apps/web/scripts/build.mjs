@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { NICHES, ORIGIN } from "../.build/data.js";
 import { renderLayout } from "../.build/layout.js";
 import { getAllPages } from "../.build/pages.js";
-import { renderPhoneMockup } from "../.build/templates.js";
-import { renderPublicPage, validatePageDoc, DJ_VISUAL_CSS } from "../../../packages/blocks/.build/index.js";
+import { renderPhoneMockup, CLASSIC_EXTRA_SECTIONS, PREVIEW_SCREEN_COUNTS } from "../.build/templates.js";
+import { renderPublicPage, validatePageDoc, enforcePlanOnDoc, DJ_VISUAL_CSS } from "../../../packages/blocks/.build/index.js";
 
 import { buildTemplateDemos } from "./demo-fixtures.mjs";
 
@@ -56,7 +56,7 @@ for (const page of pages) {
     const doc=JSON.parse(readFileSync(join(examplesDir,niche+".json"),"utf8"));
     const labels={dj:["Beli tiket malam ini","Dengar Mixtape Vol.3","Booking acara & EO"],dev:["Lihat repositori","Portofolio terpilih","Hubungi developer"],yt:["Tonton video terbaru","Playlist favorit","Kontak channel"],sm:["Lihat karya","Kolaborasi","Hubungi kreator"],gm:["Jadwal live","Gabung komunitas","Dukung stream"],apartment:["Lihat unit tersedia","Cek promo hari ini","Hubungi pengelola"]}[niche];
     doc.seo={indexable:false,metaDescription:"Contoh renderer publik Swink; tidak diterbitkan sebagai profil kreator."};
-    doc.theme={...doc.theme,layout:["dj","sm","gm"].includes(niche)?"full":"flow",sectionShape:"soft",buttonShape:"rounded"};
+    doc.theme={...doc.theme,layout:"full",sectionShape:"soft",buttonShape:"rounded"};
     if(niche==="dj") doc.blocks.splice(1,0,{id:"demo-vinyl",type:"dj-showcase",title:"Midnight Frequency Vol.3",variant:"vinyl",items:[{title:"Demo mixtape"}]});
     doc.blocks.unshift({id:"demo-primary-links",type:"links",layout:"grid",items:labels.map((label,i)=>({label,url:ORIGIN+"/studio",featured:i===0}))});
     // Studio-authored section designs shown in the exact output preview, not only the device mock.
@@ -74,12 +74,41 @@ for (const page of pages) {
       const content=niche==="apartment"?["Pilihan unit",["Studio City View","Unit siap huni"],["Stay","Durasi fleksibel"],["Transit","Jeda singkat"],["Fasilitas","Wi-Fi & dapur"],["Booking","Kontak pengelola"]]:niche==="sm"?["Katalog pilihan",["Lookbook","Afiliasi pilihan kreator"],["Reels","Video pendek"],["UGC","Kolaborasi"],["Review","Produk"],["Media Kit","Kontak brand"]]:["Merch & Membership",["Official Merch","Edisi perjalanan"],["Fan","Membership"],["Supporter","Komunitas"],["Video","Episode terbaru"],["Sponsor","Kontak channel"]];
       doc.blocks.push(section("demo-bento","bento",content[0],content.slice(1).map(([title,desc],i)=>({title,desc,...(i===0?{imageUrl:art,imageMode:"cover"}:{})}))));
     }
-    if(!validatePageDoc(doc))throw Error("Invalid renderer sample: "+page.path);
+    // A full-mode document begins with the profile+links screen, then one
+    // rendered block per screen. Select a real contact block where available.
+    const [profileLinks,...contentBlocks]=doc.blocks;
+    const footerBlock=contentBlocks.findLast(block=>block.type==="media-kit"||block.type==="links");
+    const footer=footerBlock||section("preview-contact","cards",niche==="apartment"?"Kontak Pengelola":"Kontak Kreator",[{title:"Konfirmasi melalui profil",desc:"Gunakan tautan resmi untuk pertanyaan dan kerja sama."}]);
+    const curated=CLASSIC_EXTRA_SECTIONS[niche].map((entry,i)=>section(
+      "preview-extra-"+i,entry.layout==="horizontal"?"horizontal":"cards",entry.title,
+      entry.items.map(([title,desc],j)=>({title,desc,...(entry.image&&j===0?{imageUrl:art,imageMode:"cover"}:{})})),
+      {layout:entry.layout==="grid"?"grid":"list"}
+    ));
+    const middle=[...contentBlocks.filter(block=>block!==footerBlock),...curated];
     const previewNow=Date.now();
-    html=renderPublicPage(doc,page.path.slice(1),ORIGIN,{plan:"xrv",preview:"sample",now:previewNow});
-    const framePath=join(dirname(outPath),"device","index.html");
-    mkdirSync(dirname(framePath),{recursive:true});
-    writeFileSync(framePath,renderPublicPage(doc,page.path.slice(1),ORIGIN,{plan:"xrv",preview:"device",now:previewNow}),"utf8");
+    for(const count of PREVIEW_SCREEN_COUNTS) {
+      const plan=count===3?"free":count===7?"xrv":"xlv";
+      const slug=page.path.slice(1)+(count===7?"":"/"+count);
+      const tierDoc={...doc,blocks:[profileLinks,...middle.slice(0,count-2),footer]};
+      if(tierDoc.blocks.length!==count||!validatePageDoc(tierDoc)||(plan!=="free"&&!enforcePlanOnDoc(tierDoc,plan).ok))throw Error("Invalid renderer sample: "+slug);
+      const switcher='<nav aria-label="Jumlah layar demo">'+PREVIEW_SCREEN_COUNTS.map(n=>'<a href="/preview/'+niche+(n===7?'':'/'+n)+'"'+(n===count?' aria-current="page"':'')+'>'+n+' layar</a>').join("")+'</nav>';
+      let rendered=renderPublicPage(tierDoc,slug,ORIGIN,{plan,preview:"sample",now:previewNow});
+      if(count!==7){
+        rendered=rendered.replace(/href="\/preview\/(dj|dev|yt|sm|gm|apartment)"/g,(_,key)=>'href="/preview/'+key+'/'+count+'"');
+        rendered=rendered.replace('href="/studio?plan=xrv&amp;niche=','href="/studio?plan='+plan+'&amp;niche=');
+      }
+      rendered=rendered.replace('<fieldset class="preview-widths">',switcher+'<fieldset class="preview-widths">');
+      if(count===7){
+        html=rendered;
+        const framePath=join(dirname(outPath),"device","index.html");
+        mkdirSync(dirname(framePath),{recursive:true});
+        writeFileSync(framePath,renderPublicPage(tierDoc,slug,ORIGIN,{plan,preview:"device",now:previewNow}),"utf8");
+      }else{
+        const tierPath=join(distDir,slug,"index.html");
+        mkdirSync(dirname(tierPath),{recursive:true});
+        writeFileSync(tierPath,rendered,"utf8");
+      }
+    }
   }
   writeFileSync(outPath, html, "utf8");
 }
