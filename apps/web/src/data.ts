@@ -1,3 +1,5 @@
+import { PLAN_PRICES } from "../../../packages/blocks/src/pricing.js";
+
 export const ORIGIN = "https://swink.my.id";
 export const AI_ORIGIN = "https://swink-ai.my.id";
 export const PRO_ORIGIN = "https://swink-xrvlv.my.id";
@@ -230,7 +232,7 @@ export const PLANS: PlanInfo[] = [
     screenLabel: "6+1 layar",
     tagline: "Panggung & landing page zero-coding pemula (akses setengah elemen: 2/5 blok landing page), kanvas drag 6×3, bebas watermark, dan domain sendiri.",
     maxSections: 7,
-    price: 29000,
+    price: PLAN_PRICES.xrv,
     originalPrice: 49000,
     promoLabel: "Grand Opening",
     c1: "#ff3e8a",
@@ -252,7 +254,7 @@ export const PLANS: PlanInfo[] = [
     screenLabel: "9+1 layar",
     tagline: "Pembuat website landing page tanpa coding penuh: 9 section + 1 Footer dengan seluruh 5/5 elemen konversi & kustomisasi visual lengkap.",
     maxSections: 10,
-    price: 59000,
+    price: PLAN_PRICES.xlv,
     originalPrice: 99000,
     promoLabel: "Grand Opening",
     c1: "#f59e0b",
