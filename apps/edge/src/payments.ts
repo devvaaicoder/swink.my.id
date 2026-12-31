@@ -93,15 +93,20 @@ export async function createPayment(req: Request, env: PaymentEnv, user: Payment
       }
     } catch { return json({ok:false,error:"payment_create_uncertain"},502); }
   }
-  return json({ ok: true, payment_id: paymentId, access_token: accessToken, status: "pending", message: "Bukti diterima. Aktivasi dan struk menunggu konfirmasi manual." }, 201);
+  return json({ ok: true, payment_id: paymentId, status: "pending", message: "Bukti diterima. Aktivasi dan struk menunggu konfirmasi manual." }, 201);
 }
 
-export async function paymentStatus(req: Request, idValue: string, env: PaymentEnv): Promise<Response> {
-  const token = new URL(req.url).searchParams.get("token") || "";
-  const row = await env.DB.prepare("SELECT id, email, customer_name, plan, amount, status, submitted_at, reviewed_at, rejection_reason, receipt_number FROM payment_orders WHERE id = ? AND access_token_hash = ?")
-    .bind(idValue, await hash(token)).first();
+export async function paymentStatus(idValue: string, env: PaymentEnv, user: PaymentUser): Promise<Response> {
+  const row = await env.DB.prepare("SELECT id, plan, amount, status, submitted_at, reviewed_at, rejection_reason, receipt_number FROM payment_orders WHERE id = ? AND user_id = ? AND email = ?")
+    .bind(idValue, user.id, user.email).first();
   if (!row) return json({ ok: false, error: "payment_not_found" }, 404);
   return json({ ok: true, payment: row });
+}
+
+export async function listOwnPayments(env: PaymentEnv, user: PaymentUser): Promise<Response> {
+  const rows = await env.DB.prepare("SELECT id,plan,amount,status,submitted_at,reviewed_at,rejection_reason,receipt_number FROM payment_orders WHERE user_id=? AND email=? ORDER BY submitted_at DESC,id DESC LIMIT 100")
+    .bind(user.id,user.email).all();
+  return json({ok:true,payments:rows.results});
 }
 
 export async function listPayments(env: PaymentEnv): Promise<Response> {
@@ -176,12 +181,11 @@ export async function reviewPayment(req: Request, env: PaymentEnv, reviewer: str
   return json({ok:true,status:body.decision,receipt_number:receipt,activated:confirmed});
 }
 
-export async function receipt(req: Request, idValue: string, env: PaymentEnv): Promise<Response> {
-  const token = new URL(req.url).searchParams.get("token") || "";
-  const p = await env.DB.prepare("SELECT id, email, customer_name, plan, amount, status, submitted_at, reviewed_at, receipt_number FROM payment_orders WHERE id = ? AND access_token_hash = ?")
-    .bind(idValue, await hash(token)).first<{ id: string; email: string; customer_name: string; plan: string; amount: number; status: string; submitted_at: string; reviewed_at: string | null; receipt_number: string | null }>();
+export async function receipt(idValue: string, env: PaymentEnv, user: PaymentUser): Promise<Response> {
+  const p = await env.DB.prepare("SELECT id, email, customer_name, plan, amount, status, submitted_at, reviewed_at, receipt_number FROM payment_orders WHERE id = ? AND user_id = ? AND email = ?")
+    .bind(idValue, user.id, user.email).first<{ id: string; email: string; customer_name: string; plan: string; amount: number; status: string; submitted_at: string; reviewed_at: string | null; receipt_number: string | null }>();
   if (!p) return new Response("Transaksi tidak ditemukan", { status: 404 });
   if (p.status !== "confirmed") return new Response("Struk tersedia setelah pembayaran dikonfirmasi.", { status: 409 });
   const esc = (s: string) => s.replace(/[&<>\"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '\"': "&quot;" }[c] || c));
-  return new Response(`<!doctype html><meta charset="utf-8"><title>Struk ${esc(p.receipt_number || p.id)}</title><style>body{font:16px system-ui;max-width:520px;margin:40px auto;padding:20px;border:1px solid #ddd}h1{font-size:22px}dt{color:#666;margin-top:12px}dd{margin:2px 0}</style><h1>Struk Transaksi Swink</h1><dl><dt>Nomor struk</dt><dd>${esc(p.receipt_number || "-")}</dd><dt>Pelanggan</dt><dd>${esc(p.customer_name)}</dd><dt>Email</dt><dd>${esc(p.email)}</dd><dt>Paket</dt><dd>${esc(p.plan)}</dd><dt>Total</dt><dd>Rp${p.amount.toLocaleString("id-ID")}</dd><dt>Status</dt><dd>Dikonfirmasi</dd><dt>Waktu konfirmasi</dt><dd>${esc(p.reviewed_at || "-")}</dd></dl><p>Pembayaran QRIS statis diverifikasi manual.</p>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  return new Response(`<!doctype html><meta charset="utf-8"><title>Struk ${esc(p.receipt_number || p.id)}</title><style>body{font:16px system-ui;max-width:520px;margin:40px auto;padding:20px;border:1px solid #ddd}h1{font-size:22px}dt{color:#666;margin-top:12px}dd{margin:2px 0}</style><h1>Struk Transaksi Swink</h1><dl><dt>Nomor struk</dt><dd>${esc(p.receipt_number || "-")}</dd><dt>Pelanggan</dt><dd>${esc(p.customer_name)}</dd><dt>Email</dt><dd>${esc(p.email)}</dd><dt>Paket</dt><dd>${esc(p.plan)}</dd><dt>Total</dt><dd>Rp${p.amount.toLocaleString("id-ID")}</dd><dt>Status</dt><dd>Dikonfirmasi</dd><dt>Waktu konfirmasi</dt><dd>${esc(p.reviewed_at || "-")}</dd></dl><p>Pembayaran QRIS statis diverifikasi manual.</p>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", "referrer-policy": "no-referrer" } });
 }
