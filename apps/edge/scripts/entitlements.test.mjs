@@ -405,3 +405,38 @@ test("SoundCloud links persist in paid DJ drafts and publish only as trusted cli
  assert.match(published.headers.get("content-security-policy"),/frame-src[^;]+https:\/\/w\.soundcloud\.com;/);
  const html=await published.text();assert.match(html,/iframe class="soundcloud-player" src="https:\/\/w\.soundcloud\.com\/player\//);assert.match(html,/auto_play=false/);assert.match(html,/Buka di SoundCloud/);
 });
+
+test("billing routes fail closed even when called outside dashboard; no payment writes",async()=>{
+  const f=fixture();const email="gate@example.invalid",sub="ggate";f.addUser(email,sub);
+  f.env.QRIS_PAYMENT_ENABLED="false";
+  const req=(path,body,foreign)=>new Request(origin+path,{method:"POST",headers:{"cookie":f.cookie(email,sub),"content-type":"application/json",...(foreign?{origin:foreign}:{})},body:JSON.stringify(body)});
+  assert.equal((await edge.fetch(req("/api/billing/checkout",{plan:"xrv"}),f.env,f.ctx)).status,503);
+  assert.equal((await f.pay(email,sub)).status,503);
+  f.env.QRIS_PAYMENT_ENABLED="true";
+  assert.equal((await edge.fetch(req("/api/billing/checkout",{plan:"xrv"},"https://other.example.invalid"),f.env,f.ctx)).status,403);
+  assert.equal((await edge.fetch(req("/api/payments",{},"https://other.example.invalid"),f.env,f.ctx)).status,403);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM payment_orders").get().n,0);
+  assert.equal(f.objects.size,0);
+});
+test("billing history, status and receipts require verified ownership; disabled checkout preserves history",async()=>{
+  const f=fixture();const a={email:"billing-a@example.invalid",sub:"gbilla"},b={email:"billing-b@example.invalid",sub:"gbillb"};
+  f.addUser(a.email,a.sub);f.addUser(b.email,b.sub);
+  const order=await (await f.pay(a.email,a.sub)).json();
+  assert.equal(order.access_token,undefined);
+  const get=(path,actor,host=origin)=>edge.fetch(new Request(host+path,{headers:actor?{cookie:f.cookie(actor.email,actor.sub)}:{}}),f.env,f.ctx);
+  const status="/api/payments/"+order.payment_id;
+  assert.equal((await get(status)).status,401);
+  assert.equal((await get(status+"?token=any",b)).status,404);
+  assert.equal((await get(status+"/receipt",b)).status,404);
+  assert.equal((await get(status,a,"https://unrelated.example.invalid")).status,404);
+  assert.equal((await get(status+"/receipt",a)).status,409);
+  assert.equal((await get(status,a)).status,200);
+  assert.equal((await (await get("/api/payments",b)).json()).payments.length,0);
+  assert.equal((await f.review(order.payment_id,"confirmed","HISTORY123")).status,200);
+  f.env.QRIS_PAYMENT_ENABLED="false";
+  const history=await get("/api/payments",a);
+  assert.equal(history.headers.get("cache-control"),"no-store");
+  assert.deepEqual((await history.json()).payments.map(p=>[p.id,p.status]),[[order.payment_id,"confirmed"]]);
+  assert.equal((await get(status+"/receipt",a)).status,200);
+  assert.equal((await get(status+"/receipt",b)).status,404);
+});
