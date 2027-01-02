@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { createHmac } from "node:crypto";
+import { createHmac,createHash } from "node:crypto";
 import { mkdtempSync, rmSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -42,6 +42,12 @@ function fixture(){
     async get(k,options){const obj=objects.get(k);const r=options?.range;return obj?{body:r?obj.bytes.slice(r.offset,r.offset+r.length):obj.bytes,size:obj.bytes.length,writeHttpMetadata(h){h.set("content-type",obj.contentType)}}:null;},
     async head(k){const obj=objects.get(k);return obj?{size:obj.bytes.length,writeHttpMetadata(h){h.set("content-type",obj.contentType)}}:null;}, async delete(k){objects.delete(k);}};
   const env={DB,ASSETS,PUBLIC_ORIGIN:origin,API_URL:"https://api.example.invalid",INTERNAL_SECRET:SECRET,QRIS_PAYMENT_ENABLED:"true"};
+  const merchantImage=fakeImage(256);
+  const merchantKey="billing/merchant/qr.png";
+  const merchantObjects=new Map([[merchantKey,{bytes:merchantImage,contentType:"image/png"}]]);
+  const originalGet=ASSETS.get;
+  ASSETS.get=async(k,options)=>merchantObjects.has(k)?{body:merchantObjects.get(k).bytes,size:merchantObjects.get(k).bytes.length}:originalGet(k,options);
+  env.QRIS_MERCHANT_CONFIG=JSON.stringify({merchantName:"Synthetic Test Merchant",nmid:"ID1234567890000",imageSha256:createHash("sha256").update(merchantImage).digest("hex")});
   globalThis.caches={default:{async delete(){return true;},async match(){return undefined;},async put(){}}};
   const ctx={waitUntil(p){p.catch(()=>{});}};
   function cookie(email,sub,claims={}){const payload=Buffer.from(JSON.stringify({email,sub,email_verified:true,exp:Math.floor(Date.now()/1000)+3600,...claims})).toString("base64url");return "swink_session="+payload+"."+createHmac("sha256",SECRET).update(payload).digest("base64url");}
@@ -57,8 +63,8 @@ function fixture(){
     form.set("proof",new Blob([bytes],{type:"image/png"}),"proof.png");
     return edge.fetch(new Request(origin+"/api/payments",{method:"POST",headers:{"cookie":cookie(email,sub)},body:form}),env,ctx);
   }
-  const review=(id,decision,reference="REFERENCE123")=>reviewPayment(new Request(origin+"/dev/api/payments/review",{method:"POST",body:JSON.stringify({id,decision,transfer_reference:reference})}),env,"operator@example.invalid");
-  return {db,env,objects,ctx,call,publish,addUser,media,cookie,pay,review,signed};
+  const review=(id,decision,reference="REFERENCE123",settledAmount,settlementVerified=true)=>reviewPayment(new Request(origin+"/dev/api/payments/review",{method:"POST",body:JSON.stringify({id,decision,transfer_reference:reference,settlement_verified:settlementVerified,settled_amount:settledAmount??db.prepare("SELECT amount FROM payment_orders WHERE id=?").get(id)?.amount})}),env,"operator@example.invalid");
+  return {db,env,objects,merchantObjects,merchantKey,ctx,call,publish,addUser,media,cookie,pay,review,signed};
 }
 test("identities and signed routes do not permit free publishing, media or self activation",async()=>{
   const f=fixture();const actor={email:"free@example.invalid",googleSub:"gfree"};
@@ -97,14 +103,26 @@ test("Free editor opt-in: one basic three-screen page with watermark, no premium
   assert.equal(f.objects.size,0);
   const publicPage=await edge.fetch(new Request(origin+"/free-manual"),f.env,f.ctx);
   assert.equal(publicPage.status,200);assert.match(await publicPage.text(),/class="wm"/);
+  const hosted=await edge.fetch(new Request("https://free-manual.swink.my.id/"),f.env,f.ctx);
+  assert.equal(hosted.status,200);const hostedHtml=await hosted.text();assert.match(hostedHtml,/class="wm"/);assert.match(hostedHtml,/rel="canonical" href="https:\/\/swink\.my\.id\/free-manual"/);
 });
-test("creator wildcard hostnames only redirect public reads; canonical host owns account routes",async()=>{
+test("creator wildcard hostnames render public pages; canonical host owns account routes",async()=>{
   const f=fixture(),actor={email:"routing@example.invalid",googleSub:"grouting"};
   f.addUser(actor.email,actor.googleSub,"xrv");
   assert.equal((await f.publish(actor,"routing-stage")).status,200);
   const fetchHost=(host,path="/",method="GET")=>edge.fetch(new Request("https://"+host+path,{method,headers:{"cookie":f.cookie(actor.email,actor.googleSub)}}),f.env,f.ctx);
   const pub=await fetchHost("routing-stage.swink.my.id");
-  assert.equal(pub.status,301);assert.equal(pub.headers.get("location"),origin+"/routing-stage");
+  assert.equal(pub.status,200);assert.equal(pub.headers.get("location"),null);
+  const canonical=await edge.fetch(new Request(origin+"/routing-stage"),f.env,f.ctx);
+  const html=await pub.text();
+  assert.equal(html,await canonical.text());assert.match(html,/rel="canonical" href="https:\/\/swink\.my\.id\/routing-stage"/);
+  assert.doesNotMatch(html,/class="wm"/);
+  assert.match(pub.headers.get("content-security-policy"),/form-action https:\/\/swink\.my\.id;/);
+  assert.equal((await fetchHost("routing-stage.swink.my.id","/","HEAD")).body,null);
+  for(const path of ["/api/payments","/auth/me","/dev","/studio","/routing-stage","/robots.txt","/internal/account"])
+    assert.equal((await fetchHost("routing-stage.swink.my.id",path)).status,404);
+  assert.equal((await fetchHost("missing-stage.swink.my.id","/")).status,404);
+  assert.equal((await fetchHost("bad.name.swink.my.id","/")).status,404);
   const www=await fetchHost("www.swink.my.id","/studio/?plan=free");
   assert.equal(www.status,301);assert.equal(www.headers.get("location"),origin+"/studio/?plan=free");
   assert.equal((await fetchHost("api.swink.my.id","/api/drafts")).status,404);
@@ -117,6 +135,11 @@ test("creator wildcard hostnames only redirect public reads; canonical host owns
   assert.equal((await fetchHost("creator.example.invalid","/api/fans/routing-stage","POST")).status,403);
   assert.equal(f.db.prepare("SELECT COUNT(*) n FROM payment_orders").get().n,0);
   assert.equal(f.db.prepare("SELECT COUNT(*) n FROM fans").get().n,0);
+  f.db.prepare("UPDATE users SET plan_expires_at='2000-01-01T00:00:00Z' WHERE email=?").run(actor.email);
+  const expired=await fetchHost("routing-stage.swink.my.id");assert.match(await expired.text(),/class="wm"/);
+  assert.equal((await fetchHost("creator.example.invalid","/")).status,404);
+  f.db.prepare("UPDATE users SET status='suspended' WHERE email=?").run(actor.email);
+  assert.equal((await fetchHost("routing-stage.swink.my.id")).status,404);
 });
 test("custom domain onboarding does not mark DNS-only candidates active",async()=>{
  const f=fixture(),actor={email:"custom-domain@example.invalid",googleSub:"gcustom-domain"};
@@ -165,6 +188,8 @@ test("payment requires verified session/identity and genuine evidence; duplicate
   assert.equal(f.db.prepare("SELECT plan FROM users WHERE email=?").get(email).plan,"free");
   assert.equal((await f.pay(email,sub,fakeImage())).status,409);assert.equal(f.objects.size,1);
   assert.equal((await f.review(p.payment_id,"confirmed","")).status,422);
+  assert.equal((await f.review(p.payment_id,"confirmed","REFERENCE123",100,true)).status,422);
+  assert.equal((await f.review(p.payment_id,"confirmed","REFERENCE123",29000,false)).status,422);
   assert.equal((await f.review(p.payment_id,"confirmed","REFERENCE123")).status,200);
   const user=f.db.prepare("SELECT plan,plan_expires_at FROM users WHERE email=?").get(email);assert.equal(user.plan,"xrv");
   assert.equal((await f.review(p.payment_id,"confirmed","OTHERREF123")).status,409);
@@ -304,13 +329,26 @@ test("developer lifetime plan and unlimited stage access are server-role bound",
   assert.throws(()=>f.db.prepare("UPDATE users SET role='developer' WHERE email=?").run(creator.email),/developer_lifetime_plan_required/);
 });
 
-test("public billing capability tells dashboard the actual payment gate",async()=>{
-  const f=fixture();f.env.QRIS_PAYMENT_ENABLED="false";
-  let r=await edge.fetch(new Request(origin+"/api/billing/capabilities"),f.env,f.ctx);
-  assert.equal(r.status,200);assert.deepEqual(await r.json(),{paymentEnabled:false});
+test("payment capability fails closed until operator-configured QR image digest is verified",async()=>{
+  const f=fixture();const cfg=f.env.QRIS_MERCHANT_CONFIG;f.env.QRIS_PAYMENT_ENABLED="false";
+  const get=(path)=>edge.fetch(new Request(origin+path),f.env,f.ctx);
+  const cap=()=>get("/api/billing/capabilities");
+  const qr=()=>get("/api/billing/merchant/qr.png");
+  assert.deepEqual(await(await cap()).json(),{paymentEnabled:false});assert.equal((await qr()).status,404);
+  const actor={email:"merchant@example.invalid",googleSub:"gmerchant"};f.addUser(actor.email,actor.googleSub);
+  assert.equal((await f.pay(actor.email,actor.googleSub)).status,503);
   f.env.QRIS_PAYMENT_ENABLED="true";
-  r=await edge.fetch(new Request(origin+"/api/billing/capabilities"),f.env,f.ctx);
-  assert.deepEqual(await r.json(),{paymentEnabled:true});
+  delete f.env.QRIS_MERCHANT_CONFIG;
+  assert.deepEqual(await(await cap()).json(),{paymentEnabled:false});assert.equal((await f.pay(actor.email,actor.googleSub)).status,503);
+  f.env.QRIS_MERCHANT_CONFIG=cfg;
+  const c=await(await cap()).json();
+  assert.equal(c.paymentEnabled,true);assert.equal(c.merchant.merchantName,"Synthetic Test Merchant");assert.deepEqual(c.prices,{xrv:29000,xlv:59000});
+  const image=await qr();assert.equal(image.status,200);assert.equal(image.headers.get("content-type"),"image/png");
+  const bad=(await edge.fetch(new Request("https://test-user.swink.my.id/api/billing/merchant/qr.png"),f.env,f.ctx));assert.equal(bad.status,404);
+  f.merchantObjects.get(f.merchantKey).bytes[12]=9;
+  assert.deepEqual(await(await cap()).json(),{paymentEnabled:false});assert.equal((await qr()).status,404);
+  assert.equal((await f.pay(actor.email,actor.googleSub)).status,503);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM payment_orders").get().n,0);
 });
 
 function draftFetch(f,actor,path,method="GET",body,originHeader){

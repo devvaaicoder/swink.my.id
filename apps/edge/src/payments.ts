@@ -128,7 +128,7 @@ function transferRef(value: unknown): string | null {
   return /^[A-Z0-9]{6,120}$/.test(ref) ? ref : null;
 }
 export async function reviewPayment(req: Request, env: PaymentEnv, reviewer: string): Promise<Response> {
-  const body = await req.json().catch(() => null) as { id?: string; decision?: string; reason?: string; transfer_reference?: string } | null;
+  const body = await req.json().catch(() => null) as { id?: string; decision?: string; reason?: string; transfer_reference?: string; settlement_verified?: boolean; settled_amount?: number } | null;
   if (typeof body?.id !== "string" || !["confirmed", "rejected"].includes(body.decision || "")) return json({ ok: false, error: "review_tidak_valid" }, 400);
   const confirmed = body.decision === "confirmed";
   const reference = confirmed ? transferRef(body.transfer_reference) : null;
@@ -138,6 +138,7 @@ export async function reviewPayment(req: Request, env: PaymentEnv, reviewer: str
   if (!payment) return json({ok:false,error:"payment_sudah_direview_atau_tidak_ditemukan"},409);
   let account: {id:number;plan:string;plan_expires_at:string|null}|null = null;
   if (confirmed) {
+    if (body.settlement_verified !== true || body.settled_amount !== payment.amount) return json({ok:false,error:"verified_settlement_amount_required"},422);
     if (PLAN_AMOUNTS[payment.plan] !== payment.amount) return json({ok:false,error:"payment_amount_mismatch"},409);
     if (!payment.proof_key.startsWith(`payments/${body.id}/`) || !await env.ASSETS.head(payment.proof_key)) return json({ok:false,error:"payment_proof_missing"},409);
     account = await env.DB.prepare("SELECT id,plan,plan_expires_at FROM users WHERE email=? AND google_sub IS NOT NULL AND status='active' AND (? IS NULL OR id=?)")

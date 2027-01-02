@@ -1155,9 +1155,10 @@ document.addEventListener('click', async (e) => {
     const reason = decision === 'rejected' ? prompt('Alasan penolakan:') : '';
     if (decision === 'rejected' && !reason) return;
     const transferReference = decision === 'confirmed' ? prompt('Masukkan referensi transaksi unik dari ledger DANA (bukan angka dari screenshot saja):') : '';
-    if (decision === 'confirmed' && (!transferReference || !confirm('Penerima, nominal, dan referensi sudah cocok dengan transaksi asli di ledger DANA?'))) return;
+    const settledAmount = decision === 'confirmed' ? prompt('Masukkan nominal rupiah yang benar-benar masuk pada transaksi asli di ledger merchant (angka tanpa titik):') : '';
+    if (decision === 'confirmed' && (!transferReference || !/^[0-9]+$/.test(settledAmount || '') || !confirm('Penerima, nominal, dan referensi sudah cocok dengan transaksi asli di ledger merchant?'))) return;
     pay.disabled = true;
-    const done = await post('/dev/api/payments/review', {id: pay.dataset.payment, decision, reason, transfer_reference: transferReference});
+    const done = await post('/dev/api/payments/review', {id: pay.dataset.payment, decision, reason, transfer_reference: transferReference, settlement_verified: decision === "confirmed", settled_amount: Number(settledAmount)});
     if (!done.ok) { alert(done.error || 'gagal'); pay.disabled = false; return; }
     render();
     return;

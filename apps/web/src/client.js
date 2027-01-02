@@ -2868,16 +2868,16 @@
         edges: ["1", "3", "4"]
       },
       cname: {
-        latency: "~18 ms · Custom Domain HTTPS",
+        latency: "Rencana · Domain pribadi",
         title: "Domain Sendiri via CNAME (namamu.com)",
-        summary: "Pengunjung mengetik namamu.com → DNS mengarahkan CNAME ke cname.swink.my.id → Server Tepi mencocokkan hostname aktif di tabel custom_domains → merender landing page kreator dengan HTTPS otomatis tanpa sewa server.",
+        summary: "Pemetaan langsung domain pribadi XRV/XLV direncanakan melalui verifikasi kepemilikan dan sertifikat HTTPS. Saat ini gunakan subdomain Swink langsung atau pengalihan HTTPS dari domainmu sendiri.",
         nodes: ["client", "dns", "edge", "db"],
         edges: ["1", "2", "3"]
       }
     };
     const NODE_INFO = {
       client: "Node 1 (Pengunjung / Kreator): Browser IG/TikTok, HP kelas bawah, atau desktop. Menerima HTML ringan tanpa skrip pelacak iklan.",
-      dns: "Node 2 (DNS & SSL Otomatis): Menangani swink.my.id/{slug}, redirect 301 {slug}.swink.my.id, dan verifikasi CNAME domain pribadi dengan HTTPS otomatis.",
+      dns: "Node 2 (DNS & SSL Otomatis): Menangani swink.my.id/{slug} serta {slug}.swink.my.id sebagai alamat publik langsung dengan HTTPS. Pemetaan domain pihak ketiga belum tersedia.",
       edge: "Node 3 (Server Tepi & Cache): Merender halaman publik dari skema JSON, menyuntik header keamanan (HSTS/CSP), dan menahan lonjakan trafik viral lewat cache tepi.",
       db: "Node 4 (Database & Penyimpanan Media): Menyimpan dokumen halaman JSON, statistik klik agregat 7 hari, daftar fans privat, custom_domains, serta gambar WebP kreator.",
       api: "Node 5 (API Backend & Auth): Menangani Login Google OAuth, sesi HMAC, verifikasi batas paket (free/xrv/xlv), rate limit 30 req/menit, dan Pemandu AI di swink-ai.my.id."
@@ -2939,7 +2939,9 @@
         badge.textContent = isDeveloper ? "Developer · XLV permanen" : `swink.${plan}`;
         const devButton = document.getElementById("dashDevBtn");
         const domainPanel = document.getElementById("dashDomainPanel");
-        if (domainPanel) domainPanel.hidden = !(isDeveloper || plan==="xrv" || plan==="xlv");
+        if (domainPanel) domainPanel.hidden = false;
+        const directDomain = document.getElementById("dashDirectDomain");
+        if (directDomain) directDomain.hidden = !(isDeveloper || plan==="xrv" || plan==="xlv");
         if (devButton) devButton.hidden = !isDeveloper;
         billMode.textContent = isDeveloper ? "Akses operator · tanpa langganan" : `Billing: ${mode}`;
         if (billBadge) billBadge.textContent = isDeveloper ? "Permanen" : mode;
@@ -2971,7 +2973,7 @@
           ? pages
               .map(
                 (p) => `<div class="metric-row" style="flex-wrap:wrap;gap:10px;padding:12px;border-radius:14px;border:1px solid var(--line)">
-                  <div><b><a href="https://swink.my.id/${esc(p.slug)}" target="_blank" rel="noopener" style="color:var(--cyan)">swink.my.id/${esc(p.slug)}</a></b><small style="display:block;color:var(--mut)">Niche: ${esc(p.niche)} · ${Number(p.clicks7d || 0)} klik (7 hari) · ${Number(p.fansCount || 0)} fans</small></div>
+                  <div><b><a href="https://swink.my.id/${esc(p.slug)}" target="_blank" rel="noopener" style="color:var(--cyan)">swink.my.id/${esc(p.slug)}</a></b>${p.status==="published" && /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/.test(p.slug)?`<small style="display:block"><a href="https://${esc(p.slug)}.swink.my.id/" target="_blank" rel="noopener">${esc(p.slug)}.swink.my.id</a> · alamat gratis</small>`:""}<small style="display:block;color:var(--mut)">Niche: ${esc(p.niche)} · ${Number(p.clicks7d || 0)} klik (7 hari) · ${Number(p.fansCount || 0)} fans</small></div>
                   <div class="act-bar" style="margin:0">
                     <a class="act-btn" href="/api/fans/${esc(p.slug)}/export.csv">${uiIcon(uiIcons.download)} CSV Fans</a>
                     <button type="button" class="act-btn btn-del" data-del-slug="${esc(p.slug)}">Hapus</button>
@@ -2979,7 +2981,7 @@
                 </div>`
               )
               .join("")
-          : `<p class="note" style="margin:0">Belum ada panggung yang diterbitkan. ${plan==="xrv"||plan==="xlv"?'<a href="/studio">Buka Studio Editor</a>.':'<a href="/harga">Pilih paket aktif</a> untuk menerbitkan.'}</p>`;
+          : `<p class="note" style="margin:0">Belum ada panggung yang diterbitkan. ${plan==="xrv"||plan==="xlv"?'<a href="/studio">Buka Studio Editor</a>.':'<a href="/studio?plan=free">Buka Studio Free</a> untuk menerbitkan.'}</p>`;
 
         const draftsPanel=document.getElementById("dashDraftsPanel"),draftList=document.getElementById("dashDraftsList"),draftStatus=document.getElementById("dashDraftsStatus");
         if(draftsPanel&&draftList&&draftStatus){
@@ -3266,9 +3268,30 @@
   addEventListener("keydown", (e) => {
     if (e.key === "Escape") closePayModal();
   });
+  // No public QR address or proof form is exposed until the Worker confirms
+  // the approved merchant image digest, name, NMID and exact server prices.
+  if (document.querySelector("[data-qris-image]")) {
+    (async () => {
+      const res = await fetch("/api/billing/capabilities",{cache:"no-store"});
+      const data = await res.json();
+      const m = data.merchant, prices = data.prices;
+      if (!res.ok || data.paymentEnabled!==true || !m || typeof m.merchantName!=="string" || typeof m.nmid!=="string" ||
+          m.imageUrl!=="/api/billing/merchant/qr.png" || !prices || !["xrv","xlv"].every(p=>Number.isSafeInteger(prices[p])&&prices[p]>0)) return;
+      // Verify that the actual image loads before revealing payment steps.
+      const qr = new Image(); qr.src = m.imageUrl; await qr.decode();
+      document.querySelectorAll("[data-qris-image]").forEach(img=>{img.src=m.imageUrl;img.alt="QRIS merchant "+m.merchantName;img.hidden=false;});
+      document.querySelectorAll("[data-qris-merchant]").forEach(el=>{el.textContent="Nama merchant: "+m.merchantName+" · NMID "+m.nmid;el.hidden=false;});
+      document.querySelectorAll("[data-qris-state]").forEach(el=>{el.textContent="Aktif";el.classList.add("ok");});
+      document.querySelectorAll("[data-qris-amount]").forEach(el=>{el.textContent="Rp"+prices[el.dataset.qrisAmount].toLocaleString("id-ID");});
+      document.querySelectorAll("[data-payment-form]").forEach(form=>{form.elements.amount.value=String(prices[form.elements.plan.value]);});
+      document.querySelectorAll("[data-qris-placeholder],[data-qris-inactive]").forEach(el=>el.hidden=true);
+      document.querySelectorAll("[data-qris-active]").forEach(el=>el.hidden=false);
+    })().catch(()=>{}); // fail closed on missing configuration, image or network
+  }
   document.querySelectorAll("[data-payment-form]").forEach((form) => {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (form.closest("[data-qris-active]")?.hidden) return;
       const result = form.querySelector("[data-payment-result]");
       const submit = form.querySelector("button[type=submit]");
       if (result) result.textContent = "Mengunggah bukti...";

@@ -4,7 +4,6 @@ import {
   NicheInfo,
   PLANS,
   PlanInfo,
-  QRIS_PAYMENT,
   effectivePrice,
   formatIdr,
   promoActive
@@ -266,20 +265,20 @@ function homePage(): PageMeta {
 
 <section id="routing-domain" data-story-sec>
   <span class="eyebrow">${iconSvg("globe")} Routing Alamat &amp; Alternatif Domain Gratis</span>
-  <h2>Punya alamat rapi dengan <span class="grad-text">swink.xrv / xlv</span>.</h2>
+  <h2>Punya alamat rapi dengan <span class="grad-text">setiap paket Swink</span>.</h2>
   <p class="sub">Tidak perlu membeli domain terpisah. Setiap halaman terbit mendapat dua jalur alamat bawaan. Domain pribadi sedang disiapkan.</p>
   <div class="bento-grid">
     <article class="bento-card span-6" style="--c1:#22d3ee;--c2:#10b981">
       <div class="bento-head"><span class="bento-tag">Alternatif Free Plan</span></div>
       <h3>Path utama + subdomain gratis</h3>
-      <p>Pengguna Free, XRV, dan XLV memakai alamat kanonik berbasis path dan subdomain singkat yang otomatis meneruskan ke halaman utama.</p>
-      <div class="route-url">swink.my.id/namamu<br>namamu.swink.my.id → 301 ke kanonik</div>
+      <p>Pengguna Free, XRV, dan XLV memakai alamat kanonik berbasis path dan subdomain singkat yang langsung menampilkan halaman terbit. Alamat kanonik tetap swink.my.id/namamu.</p>
+      <div class="route-url">swink.my.id/namamu<br>namamu.swink.my.id → halaman langsung</div>
     </article>
     <article class="bento-card span-6" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <div class="bento-head"><span class="bento-tag">swink.xrv &amp; swink.xlv</span><span class="st">Rencana</span></div>
       <h3>Domain pribadi &amp; perubahan alamat</h3>
-      <p>Fitur domain pribadi dan perubahan alamat dengan pengalihan otomatis sedang disiapkan. Gunakan alamat bawaan yang sudah tersedia.</p>
-      <div class="route-url">namamu.com → Panggung Utama<br>swink.my.id/nama-lama → 301 ke baru</div>
+      <p>Domain pribadi yang tetap tampil di bilah alamat masih dalam persiapan untuk XRV/XLV. Jika kamu sudah mempunyai domain, kamu dapat mengaturnya sendiri sebagai pengalihan HTTPS 301 ke alamat Swink, tanpa biaya tambahan Swink. Alamat browser akan berubah ke Swink.</p>
+      <div class="route-url">namamu.com → 301 → namamu.swink.my.id</div>
     </article>
   </div>
 </section>
@@ -855,36 +854,35 @@ function subPriceSentence(now: Date): string {
   const cut = promos.length
     ? `, turun dari harga normal ${promos.map((p) => formatIdr(p.originalPrice ?? p.price)).join(" dan ")}`
     : "";
-  return `Harga perkenalan grand opening: ${names} ${prices} per bulan${cut}. Pembayaran lewat QRIS.`;
+  return `Harga perkenalan grand opening: ${names} ${prices} per bulan${cut}. Pembayaran QRIS mengikuti status kesiapan kanal resmi.`;
+}
+
+function qrisVisual(): string {
+  return `<div class="qris-ph" data-qris-placeholder role="img" aria-label="Pembayaran belum tersedia"><b>QR</b><small>Pembayaran belum tersedia</small></div>
+    <img class="qris-img" data-qris-image alt="QRIS merchant resmi" hidden decoding="async">
+    <p class="meta" data-qris-merchant hidden></p>`;
 }
 
 function qrisBlock(now: Date): string {
   const paid = PLANS.filter((p) => p.price > 0);
   const priceList = paid
-    .map((p) => `<li>${escapeHtml(p.name)} — <b>${formatIdr(effectivePrice(p, now))}</b>/bulan</li>`)
+    .map((p) => `<li>${escapeHtml(p.name)} — <b data-qris-amount="${p.id}">${formatIdr(effectivePrice(p, now))}</b>/bulan</li>`)
     .join("");
-  const live = QRIS_PAYMENT.enabled && QRIS_PAYMENT.imageUrl !== "";
-  const body = live
-    ? `<img class="qris-img" src="${QRIS_PAYMENT.imageUrl}" alt="QRIS ${escapeHtml(QRIS_PAYMENT.merchantName)}" loading="lazy" decoding="async">
-       <p class="meta">Merchant: ${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)}</p>`
-    : `<div class="qris-ph" role="img" aria-label="Pembayaran belum tersedia">
-         <b>QR</b><small>Pembayaran belum tersedia</small>
-       </div>
-       <p class="meta">${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)}</p>`;
+  const body = qrisVisual();
 
   return `<section id="bayar-qris" class="bento-card qris-card">
   <div class="bento-head">
     <span class="bento-tag">${iconSvg("phone")} Pembayaran QRIS</span>
-    <span class="st${live ? " ok" : ""}">${live ? "Aktif" : "Placeholder"}</span>
+    <span class="st" data-qris-state>Belum tersedia</span>
   </div>
   <h2 style="font-size:24px;margin:4px 0 6px">Bayar langganan lewat <span class="grad-text">QRIS</span>.</h2>
-  <p>Scan sekali dari m-banking atau e-wallet apa pun. Pilih nominal sesuai paket, lalu kirim bukti bayar ke email yang tertera di struk pendaftaran.</p>
+  <p>Setelah kanal resmi aktif, pilih paket dan unggah bukti pembayaran melalui akun Google yang sama.</p>
   <div class="qris-grid">
     <div class="qris-visual">${body}</div>
     <div class="qris-info">
       <ul class="plan-list">${priceList}</ul>
-      <p class="note">${escapeHtml(QRIS_PAYMENT.note)}</p>
-      <a class="btn${live ? "" : " o"}" href="/daftar" style="width:100%;justify-content:center">${iconSvg("payment")} ${live ? "Bayar via QRIS" : "QRIS menyusul — daftar akses awal"}</a>
+      <p class="note" data-qris-inactive>Pembayaran belum tersedia. Jangan transfer.</p><p class="note" data-qris-active hidden>Pembayaran perlu konfirmasi transaksi asli secara manual.</p>
+      <a class="btn o" href="/bayar" style="width:100%;justify-content:center">${iconSvg("payment")} Lihat status QRIS</a>
     </div>
   </div>
 </section>`;
@@ -914,43 +912,38 @@ function payModal(now: Date): string {
 function payPage(): PageMeta {
   const now = new Date();
   const paid = PLANS.filter((p) => p.price > 0);
-  const live = QRIS_PAYMENT.enabled && QRIS_PAYMENT.imageUrl !== "";
   const opts = paid
     .map(
       (p) => `<button class="pay-opt" type="button" data-pay-plan="${p.id}" aria-pressed="${p.id === (paid[0]?.id ?? "")}">
       <span><span class="po-name">${escapeHtml(p.name)}</span><span class="po-meta">${escapeHtml(p.screenLabel)} · maks ${p.maxSections} section</span></span>
-      <span class="po-price">${formatIdr(effectivePrice(p, now))}</span>
+      <span class="po-price" data-qris-amount="${p.id}">${formatIdr(effectivePrice(p, now))}</span>
     </button>`
     )
     .join("");
-  const visual = live
-    ? `<img class="qris-img" src="${QRIS_PAYMENT.imageUrl}" alt="QRIS ${escapeHtml(QRIS_PAYMENT.merchantName)}" loading="lazy" decoding="async">
-       <p class="meta">Merchant: ${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)} · ${escapeHtml(QRIS_PAYMENT.displayLocation)}</p>`
-    : `<div class="qris-ph" role="img" aria-label="Pembayaran belum tersedia"><b>QR</b><small>Pembayaran belum tersedia</small></div>
-       <p class="meta">${escapeHtml(QRIS_PAYMENT.merchantName)} · NMID ${escapeHtml(QRIS_PAYMENT.nmid)}</p>`;
+  const visual = qrisVisual();
   const details = paid
     .map((p) => {
       const amount = effectivePrice(p, now);
       return `<div class="pay-detail" data-pay-detail="${p.id}"${p.id === (paid[0]?.id ?? "") ? "" : " hidden"}>
     <div class="bento-card qris-card">
-      <div class="bento-head"><span class="bento-tag">${escapeHtml(p.name)}</span><span class="st${live ? " ok" : ""}">${live ? "QRIS aktif" : "Placeholder"}</span></div>
-      <h2 style="font-size:26px;margin:4px 0 6px">${formatIdr(amount)}<span style="font-size:14px;color:var(--mut);font-weight:500"> /bulan</span></h2>
+      <div class="bento-head"><span class="bento-tag">${escapeHtml(p.name)}</span><span class="st" data-qris-state>Belum tersedia</span></div>
+      <h2 style="font-size:26px;margin:4px 0 6px"><span data-qris-amount="${p.id}">${formatIdr(amount)}</span><span style="font-size:14px;color:var(--mut);font-weight:500"> /bulan</span></h2>
       <div class="qris-grid">
         <div class="qris-visual">${visual}</div>
         <div class="qris-info">
-          <ol class="plan-list">
+          <div data-qris-active hidden><ol class="plan-list">
             <li>Buka m-banking atau e-wallet, pilih menu <b>QRIS</b>.</li>
-            <li>Scan kode QRIS, pastikan nominal <b>${formatIdr(amount)}</b>.</li>
+            <li>Scan kode QRIS, cocokkan nama merchant di aplikasi pembayaran dengan nama di atas, lalu pastikan nominal <b data-qris-amount="${p.id}">${formatIdr(amount)}</b>.</li>
             <li>Simpan bukti bayar, login Google, lalu unggah bukti dengan email akun yang sama.</li>
           </ol>
-          <p class="note">${escapeHtml(QRIS_PAYMENT.note)} Semua pembayaran wajib dikonfirmasi manual.</p>
-          ${live ? `<p class="note"><a href="/auth/google">Login dengan Google</a> sebelum mengirim bukti. Paket aktif hanya setelah konfirmasi manual.</p><form class="payment-form" data-payment-form>
+          <p class="note">Paket aktif setelah transaksi asli ditemukan pada ledger merchant, bukan dari screenshot saja.</p>
+          <p class="note"><a href="/auth/google">Login dengan Google</a> sebelum mengirim bukti. Paket aktif hanya setelah konfirmasi manual.</p><form class="payment-form" data-payment-form>
             <input name="customer_name" required maxlength="100" placeholder="Nama lengkap" aria-label="Nama lengkap">
             <input name="email" type="email" required maxlength="160" placeholder="Email untuk status dan struk" aria-label="Email">
             <input type="hidden" name="plan" value="${p.id}"><input type="hidden" name="amount" value="${amount}">
             <label>Bukti pembayaran (JPG, PNG, WEBP, PDF; maksimal 5 MB)<input name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
             <button class="btn" type="submit" style="width:100%;justify-content:center">${iconSvg("upload")} Kirim bukti pembayaran</button><div class="note" data-payment-result role="status"></div>
-          </form>` : `<a class="btn o" href="/daftar" style="width:100%;justify-content:center">${iconSvg("payment")} QRIS menyusul — daftar akses awal</a>`}
+          </form></div><p class="note" data-qris-inactive>Pembayaran belum tersedia. Jangan transfer.</p>
         </div>
       </div>
     </div>
@@ -1193,7 +1186,7 @@ function guidePage(): PageMeta {
     <div class="step-card" style="--c1:#ff3e8a;--c2:#8b5cf6"><span class="step-num">01</span><h3>Pilih Model &amp; Mode Layar</h3><p>Tentukan 1 dari 5 niche lalu pilih Mode Layar Penuh atau Ringkas (Minimalis) di Studio.</p></div>
     <div class="step-card" style="--c1:#8b5cf6;--c2:#22d3ee"><span class="step-num">02</span><h3>Isi Elemen &amp; Kotak Section</h3><p>Atur tautan berjadwal, ikon sosial, foto profil/sampul geser, dan isi tiap kotak section.</p></div>
     <div class="step-card" style="--c1:#22d3ee;--c2:#10b981"><span class="step-num">03</span><h3>Terbit Otomatis (Zero-Touch)</h3><p>Begitu kamu klik Terbitkan, skema JSON divalidasi otomatis dan halaman langsung aktif di alamatmu seperti Linktree.</p></div>
-    <div class="step-card" style="--c1:#f59e0b;--c2:#ff3e8a"><span class="step-num">04</span><h3>Bagikan via Link &amp; QR SVG</h3><p>Pasang di bio IG/TikTok, unduh QR SVG tajam, atau hubungkan domain pribadimu sendiri.</p></div>
+    <div class="step-card" style="--c1:#f59e0b;--c2:#ff3e8a"><span class="step-num">04</span><h3>Bagikan via Link &amp; QR SVG</h3><p>Pasang di bio IG/TikTok, unduh QR SVG tajam, atau gunakan pengalihan HTTPS dari domain yang sudah kamu miliki.</p></div>
   </div>
 </section>
 
@@ -1269,8 +1262,8 @@ function guidePage(): PageMeta {
     <article class="bento-card span-6" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <div class="bento-head"><span class="bento-tag">Jalur 2 · Domain Pendukung &amp; Domain Sendiri (xrv / xlv)</span><span class="st">Auto-CNAME · Rencana</span></div>
       <h3>Jalur Pro <code>swink-xrvlv.my.id</code> &amp; Custom Domain</h3>
-      <p>Pengguna paket berbayar mendapat jalur khusus <code>swink-xrvlv.my.id</code> serta bisa menghubungkan domain pribadi via 1 catatan DNS CNAME. Layanan Pemandu AI berjalan terpisah di <code>swink-ai.my.id</code>.</p>
-      <div class="route-url">Pro Hub: https://swink-xrvlv.my.id/{slug}<br>AI Guide: https://swink-ai.my.id<br>CNAME: namamu.com → cname.swink.my.id (HTTPS otomatis)</div>
+      <p>Pengguna paket berbayar mendapat jalur khusus <code>swink-xrvlv.my.id</code> dan rencana koneksi domain pribadi dengan verifikasi kepemilikan serta HTTPS (belum tersedia). Layanan Pemandu AI berjalan terpisah di <code>swink-ai.my.id</code>.</p>
+      <div class="route-url">Pro Hub: https://swink-xrvlv.my.id/{slug}<br>AI Guide: https://swink-ai.my.id<br>Domain sendiri: pemetaan langsung belum aktif</div>
     </article>
     <article class="bento-card span-12" style="--c1:#f59e0b;--c2:#22d3ee">
       <div class="bento-head"><span class="bento-tag">Alur Auto-Publish Mandiri (Zero-Touch)</span></div>
@@ -1280,7 +1273,7 @@ function guidePage(): PageMeta {
         <span class="arch-node">2. Validasi JSON + Batas Paket</span>→
         <span class="arch-node">3. API Internal Bertanda Tangan</span>→
         <span class="arch-node">4. Cache Purge Otomatis</span>→
-        <span class="arch-node">5. Live di swink.my.id/{slug} &amp; Domain Kustom</span>
+        <span class="arch-node">5. Live di swink.my.id/{slug} &amp; {slug}.swink.my.id</span>
       </div>
     </article>
   </div>
@@ -1306,8 +1299,8 @@ function guidePage(): PageMeta {
       <h3>Domain pribadi (belum tersedia)</h3>
       <ul class="plan-list">
         <li>Punya domain sendiri (<code>.my.id</code>, <code>.com</code>, atau domain kampus/komunitas)? Tidak perlu beli hosting terpisah.</li>
-        <li>Jangan ubah DNS domainmu sebelum dukungan domain pribadi aktif.</li>
-        <li>Saat tersedia, kepemilikan dan koneksi HTTPS harus diverifikasi terlebih dahulu.</li>
+        <li>Jika domainmu sudah aktif, kamu bisa membuat pengalihan HTTPS 301 melalui penyedia domainmu ke subdomain Swink. Ini bukan pemetaan domain langsung.</li>
+        <li>Untuk pemetaan langsung, jangan ubah DNS atau CNAME sebelum dukungan hostname dan sertifikat TLS aktif. Biaya domain milikmu tetap tanggung jawabmu.</li>
       </ul>
     </article>
   </div>
@@ -1350,7 +1343,7 @@ function dashboardPage(): PageMeta {
   return {
     path: "/dashboard",
     title: "Dashboard Kreator",
-    description: "Kelola panggung terbit, pantau statistik klik 7 hari, ekspor fans CSV, verifikasi domain CNAME, dan atur paket Swink secara real-time.",
+    description: "Kelola panggung terbit, pantau statistik klik 7 hari, ekspor fans CSV, lihat dua alamat publik, dan atur paket Swink.",
     activeNav: "/dashboard",
     noindex: true,
     body: `<section id="dashboardRoot">
@@ -1381,9 +1374,13 @@ function dashboardPage(): PageMeta {
     </article>
 
     <article class="bento-card span-6" id="dashDomainPanel" hidden style="--c1:#10b981;--c2:#22d3ee">
-      <div class="bento-head"><span class="bento-tag">Verifikasi Custom Domain (xrv / xlv)</span></div>
-      <h3>Domain pribadi · belum tersedia</h3>
-      <p style="margin:0">Domain pribadi belum tersedia. Alamat swink.my.id/namamu dan namamu.swink.my.id tetap dapat digunakan.</p>
+      <div class="bento-head"><span class="bento-tag">Alamat dan domain</span></div>
+      <h3>Alamat bawaan gratis</h3>
+      <p style="margin:0">Setiap panggung terbit mendapat dua alamat langsung: swink.my.id/namamu dan namamu.swink.my.id (nama yang valid sebagai subdomain). Batas panggung dan watermark mengikuti paketmu.</p>
+      <details><summary>Sudah punya domain sendiri?</summary><p>Atur pengalihan HTTPS 301 melalui penyedia domainmu ke alamat Swink. Pengunjung akan berpindah ke alamat Swink. Jika penyedia domainmu mendukung pengalihan URL pada paket gratis, gunakan aturan pengalihan HTTPS 301 sesuai kuotanya. Biaya domain yang kamu miliki tetap tanggung jawabmu. Ini bukan CNAME atau pemetaan langsung.</p></details>
+      <div id="dashDirectDomain" hidden>
+      <h3>Domain pribadi XRV/XLV · belum tersedia</h3>
+      <p style="margin:0">Pemetaan dengan alamat pribadi tetap tampil membutuhkan verifikasi kepemilikan dan HTTPS. Jangan ubah DNS sebelum fitur ini tersedia.</p>
       <div class="row2">
         <input disabled id="domSlug" type="text" placeholder="Slug panggung (mis. djnova)" maxlength="24">
         <input disabled id="domHost" type="text" placeholder="namamu.com" maxlength="120">
@@ -1391,6 +1388,7 @@ function dashboardPage(): PageMeta {
       <button disabled type="button" class="btn" id="verifyDomBtn" style="justify-content:center">Belum tersedia</button>
       <div class="note" id="domResult" style="margin:0"></div>
       <div id="dashDomainsList" style="display:grid;gap:8px;margin-top:6px"></div>
+      </div>
     </article>
 
     <article class="bento-card span-6" style="--c1:#f59e0b;--c2:#ec4899">
