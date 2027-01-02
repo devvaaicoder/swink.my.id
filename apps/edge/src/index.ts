@@ -33,6 +33,7 @@ export interface Env {
   MEDIA_GLOBAL_BYTES?: string;
   QRIS_PAYMENT_ENABLED?: string;
   DRAFTS_ENABLED?: string;
+  FREE_EDITOR_ENABLED?: string;
 }
 
 const RESERVED = new Set([
@@ -137,7 +138,7 @@ export default {
       return withSecurityHeaders(await handleStreamUpload(req,url,env));
     }
     if(host === rootHost && path === "/api/drafts/_capabilities" && req.method==="GET")
-      return Response.json({enabled:env.DRAFTS_ENABLED==="true"},{headers:{"cache-control":"no-store"}});
+      return Response.json({enabled:env.DRAFTS_ENABLED==="true",freeEditorEnabled:env.FREE_EDITOR_ENABLED==="true"},{headers:{"cache-control":"no-store"}});
     if(host===rootHost && path==="/api/drafts/_image" && req.method==="GET"){
       const identity=await sessionIdentity(req,env);
       const user=identity?await resolveUser(env,identity.email,identity.googleSub):null;
@@ -203,7 +204,7 @@ export default {
       const identity = await sessionIdentity(req,env);
       const user = identity ? await resolveUser(env,identity.email,identity.googleSub) : null;
       if (!user) return withSecurityHeaders(Response.json({error:"login_required"},{status:401}));
-      if (!PLAN_ENTITLEMENTS[user.plan].canPublish) return withSecurityHeaders(paidRequired());
+      if (!PLAN_ENTITLEMENTS[user.plan].canUsePaidFeatures) return withSecurityHeaders(paidRequired());
       return withSecurityHeaders(await handlePageStats(statsMatch[1]!, env, user));
     }
 
@@ -294,7 +295,7 @@ async function reserveAiCall(body: string, env: Env): Promise<Response> {
   try { p = JSON.parse(body); } catch { return Response.json({allowed:false}, {status:400}); }
   if (typeof p?.email !== "string" || typeof p?.googleSub !== "string") return Response.json({allowed:false}, {status:400});
   const user = await resolveUser(env,p.email,p.googleSub);
-  if (!user || !PLAN_ENTITLEMENTS[user.plan].canPublish) return Response.json({allowed:false}, {status:403});
+  if (!user || !PLAN_ENTITLEMENTS[user.plan].canUseAIBuilder) return Response.json({allowed:false}, {status:403});
   // Single SQL statement: max 3 calls/user/day, 30 across the project/day.
   // A timeout/provider error consumes the reservation too; never retry paid calls.
   const op = await env.DB.prepare(`INSERT INTO ai_request_budget(day,user_id,calls)
@@ -377,7 +378,7 @@ async function handleInternalPublish(slug: string, body: string, env: Env, ctx: 
   if (!payload || !validatePageDoc(payload.doc)) return Response.json({ error: "invalid_page_doc" }, { status: 422 });
   const user = await resolveUser(env, payload.email, payload.googleSub, true);
   if (!user) return Response.json({ error: "missing_user" }, { status: 401 });
-  if (!PLAN_ENTITLEMENTS[user.plan].canPublish) return paidRequired();
+  if (!PLAN_ENTITLEMENTS[user.plan].canPublish || (user.plan === "free" && env.FREE_EDITOR_ENABLED !== "true")) return paidRequired();
   const plan = user.plan;
   const planCheck = enforcePlanOnDoc(payload.doc, plan);
   if (!planCheck.ok) return Response.json({ error: "plan_limit_exceeded", reasons: planCheck.reasons }, { status: 403 });
@@ -417,15 +418,16 @@ async function handleInternalPublish(slug: string, body: string, env: Env, ctx: 
      SELECT ?,?,?,?,'published',?,datetime('now'),?
      WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND google_sub=? AND status='active' AND plan=? AND ${ACTIVE_SUBSCRIPTION})
      AND (EXISTS(SELECT 1 FROM pages WHERE user_id=? AND slug=? AND status!='deleted')
-       OR EXISTS(SELECT 1 FROM users WHERE id=? AND role='developer' AND status='active')
+       OR EXISTS(SELECT 1 FROM users WHERE id=? AND role='developer' AND status='active' AND plan!='free')
        OR (SELECT COUNT(*) FROM pages WHERE user_id=? AND status!='deleted') < ?)
+     AND (? != 'free' OR NOT EXISTS(SELECT 1 FROM pages WHERE user_id=? AND status!='deleted' AND slug!=?))
      AND (EXISTS(SELECT 1 FROM pages WHERE slug=? AND user_id=?) OR NOT EXISTS(SELECT 1 FROM slug_aliases WHERE old_slug=?))
      ${mediaWhere}
      ON CONFLICT(slug) DO UPDATE SET niche=excluded.niche,doc=excluded.doc,status='published',
        is_indexable=excluded.is_indexable,updated_at=datetime('now'),publish_nonce=excluded.publish_nonce
        WHERE pages.user_id=excluded.user_id`)
     .bind(user.id,slug,doc.niche,JSON.stringify(doc),isIndexable,nonce,user.id,user.googleSub,plan,
-      user.id,slug,user.id,user.id,PLAN_ENTITLEMENTS[plan].maxStagesPerAccount,slug,user.id,slug,
+      user.id,slug,user.id,user.id,PLAN_ENTITLEMENTS[plan].maxStagesPerAccount,plan,user.id,slug,slug,user.id,slug,
       ...(uniqueManaged.length ? [user.id,JSON.stringify(uniqueManaged),slug,doc.niche,uniqueManaged.length] : []));
   const claimed = "EXISTS(SELECT 1 FROM pages WHERE slug=? AND user_id=? AND publish_nonce=?)";
   const clear = env.DB.prepare(`DELETE FROM page_media_refs WHERE page_slug=? AND ${claimed}`).bind(slug,slug,user.id,nonce);
@@ -469,7 +471,7 @@ async function handleInternalMediaUpload(body: string, env: Env): Promise<Respon
   if (!payload || typeof payload.slug !== "string" || typeof payload.kind !== "string" || typeof payload.dataUrl !== "string" || !SLUG.test(payload.slug) || RESERVED.has(payload.slug) || !MEDIA_KINDS.has(payload.kind)) return Response.json({ error: "invalid_media_request" }, { status: 400 });
   const user = await resolveUser(env, payload.email, payload.googleSub, true);
   if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
-  if (!PLAN_ENTITLEMENTS[user.plan].canPublish) return paidRequired();
+  if (!PLAN_ENTITLEMENTS[user.plan].canUsePaidFeatures) return paidRequired();
   if (await hasUntrackedLegacyMedia(env,user.id)) return Response.json({ error: "legacy_media_requires_review" }, { status: 409 });
   const slug = payload.slug, kind = payload.kind;
   const niche=payload.niche===undefined?null:validNiche(payload.niche)?payload.niche:null;
@@ -543,7 +545,7 @@ async function handleStreamUpload(req:Request,url:URL,env:Env):Promise<Response>
   const identity=await sessionIdentity(req,env);
   const user=identity?await resolveUser(env,identity.email,identity.googleSub):null;
   if(!user) return Response.json({error:"login_required"},{status:401});
-  if(!PLAN_ENTITLEMENTS[user.plan].canPublish) return paidRequired();
+  if(!PLAN_ENTITLEMENTS[user.plan].canUsePaidFeatures) return paidRequired();
   const slug=url.searchParams.get("slug")||"", niche=url.searchParams.get("niche")||"",kind=url.searchParams.get("kind")||"";
   if(!SLUG.test(slug)||RESERVED.has(slug)||!validNiche(niche)) return Response.json({error:"invalid_media_scope"},{status:400});
   const type=req.headers.get("content-type")||"",fmt=streamFormat(type,kind);

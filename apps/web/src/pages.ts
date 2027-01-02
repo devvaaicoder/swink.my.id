@@ -320,7 +320,7 @@ function homePage(): PageMeta {
       </div>
       <div>
         <h3>3. Tiga Paket Jelas &amp; Jujur</h3>
-        <p><b>swink.free</b> memberi demo hanya-baca XRV 7 layar dan XLV 10 layar tanpa penerbitan. <b>swink.xrv</b> membuka 6+1 layar, sampul modern, kanvas drag-and-drop 6×3, dan bebas watermark. <b>swink.xlv</b> membuka 9+1 layar flagship dengan kendali font, sudut kartu, dan pembungkus penuh.</p>
+        <p><b>swink.free</b> mendukung satu halaman publik dengan maksimal 3 layar dasar dan watermark Swink. <b>swink.xrv</b> membuka 6+1 layar, sampul modern, kanvas drag-and-drop 6×3, dan bebas watermark. <b>swink.xlv</b> membuka 9+1 layar flagship dengan kendali font, sudut kartu, dan pembungkus penuh.</p>
         <h3>4. Transparansi Prototipe &amp; Privasi</h3>
         <p>Pratinjau enam niche bisa dicoba tanpa akun. Login Google dan Studio untuk paket aktif tersedia; penagihan, domain sendiri, dan tip QRIS tetap menunggu validasi. Kunjungan pertamamu menyimpan cookie sesi lokal ringan khusus untuk mematikan ulang animasi scrollytelling di kunjungan berikutnya—tanpa pelacak iklan.</p>
         <div class="actions" style="margin-top:12px">
@@ -427,13 +427,13 @@ function studioPage(): PageMeta {
   return {
     path: "/studio",
     title: "Studio Editor Multi-Section",
-    description: "Jelajahi demo 3, 7 atau 10 layar dari enam niche. Studio penerbitan tersedia hanya untuk paket XRV dan XLV aktif.",
+    description: "Jelajahi demo 3, 7 atau 10 layar dari enam niche. Studio manual tersedia untuk akun dengan paket yang memenuhi syarat.",
     activeNav: "/studio",
     noindex: true,
     body: `<section id="studio">
   <span class="eyebrow">${iconSvg("sliders")} Studio Swink</span>
   <h1>Studio: <span class="grad-text">rakit panggungmu</span> sekarang.</h1>
-  <p class="sub">Coba demo siap pakai dari enam niche. Pratinjau bebas dilihat tanpa akun; penerbitan, pengeditan, dan unggah foto hanya untuk paket XRV atau XLV aktif.</p>
+  <p class="sub">Coba demo siap pakai dari enam niche. Pratinjau bebas dilihat tanpa akun; masuk untuk mengedit halaman. Paket Free menyediakan tiga layar dasar; unggah foto khusus XRV dan XLV aktif.</p>
   <div class="studio-auth-gate" aria-label="Batas pratinjau dan Studio kreator">
     <div><b>Studio kreator</b><p class="note">Masuk Google untuk verifikasi akun dan paket. Demo gratis tetap terbuka.</p></div>
   <div class="act-bar" id="studioEntry">
@@ -822,7 +822,7 @@ function articlePage(): PageMeta {
     <h3 id="k-jujur">Catatan jujur: yang belum ada</h3>
     <p>Prototipe ini belum punya akun pengguna, penyimpanan data, unggah gambar sungguhan, pembayaran, domain sendiri, maupun impor dari Linktree. Formulir daftar masih demo dan belum terhubung ke server.</p>
     <h3 id="k-faq">Pertanyaan umum</h3>
-    <details><summary>Apakah Swink gratis?</summary><p>Demo gratis tersedia. Studio penerbitan dan domain sendiri memerlukan paket XRV atau XLV aktif.</p></details>
+    <details><summary>Apakah Swink gratis?</summary><p>Demo gratis tersedia. Paket Free menyediakan satu halaman dasar dengan watermark saat tersedia. Domain sendiri memerlukan XRV atau XLV aktif.</p></details>
     <details><summary>Data fans milik siapa?</summary><p>Rencananya milik kreator dan bisa diekspor kapan saja.</p></details>
     <details><summary>Apakah halamanku muncul di Google?</summary><p>Hanya jika kamu mengizinkannya lewat pengaturan. Tanpa izin, halamanmu tidak dimasukkan ke sitemap.</p></details>
     <details><summary>Bisa memakai domain sendiri?</summary><p>Direncanakan sebagai fitur berbayar. Alamat bawaan berbentuk swink.my.id/namamu.</p></details>
@@ -1000,7 +1000,7 @@ function pricingPage(): PageMeta {
   return {
     path: "/harga",
     title: "Paket Swink (free, xrv, xlv)",
-    description: "Daftar paket Swink: Free hanya demo, XRV 7 layar dan XLV 10 layar.",
+    description: "Daftar paket Swink: Free 3 layar, XRV 7 layar dan XLV 10 layar.",
     activeNav: "/harga",
     body: `<section>
   <span class="eyebrow">${iconSvg("gem")} Daftar Paket Swink</span>
@@ -1027,7 +1027,7 @@ function signupPage(): PageMeta {
     body: `<section id="mulai" class="center-sec">
   <span class="eyebrow">${iconSvg("rocket")} Akses Awal Kreator</span>
   <h1>Jadi yang pertama <span class="grad-text">naik panggung</span>.</h1>
-  <p class="sub">Masuk atau buat akun dengan Google. Pratinjau tidak membutuhkan akun; akun Free tidak dapat menerbitkan panggung.</p>
+  <p class="sub">Masuk atau buat akun dengan Google. Pratinjau tidak membutuhkan akun; akun Free dapat membuat satu panggung dengan tiga layar saat fitur Free tersedia.</p>
   <div class="form" id="frm">
     <button class="btn o" id="googleBtn" type="button" style="width:100%;justify-content:center;margin-bottom:14px">${iconSvg("rocket")} Lanjutkan dengan Google</button>
     <div class="note" id="googleNote" role="status" style="margin:0 0 12px;text-align:center">Sesi akun aman. Google hanya meminta izin profil dasar.</div>
@@ -1105,7 +1105,7 @@ function termsPage(): PageMeta {
   <h3>4. Nama Panggung (Slug), Domain &amp; Paket</h3>
   <ul>
     <li>Slug publik minimal 3–24 karakter (<code>a-z</code>, <code>0-9</code>, <code>-</code>); nama sistem tertentu dicadangkan.</li>
-    <li>Pengguna <code>swink.free</code> hanya dapat melihat demo. Alamat publik baru tersedia pada paket XRV atau XLV aktif.</li>
+    <li>Pengguna <code>swink.free</code> dapat menerbitkan satu halaman dengan maksimal tiga layar dan watermark selama fitur Free tersedia. Unggahan media dan AI Builder tidak termasuk.</li>
     <li>Fitur berbayar (<code>swink.xrv</code> / <code>swink.xlv</code>) mencakup penambahan layar, kanvas kustom, penghapusan watermark, dan domain sendiri (CNAME).</li>
   </ul>
 

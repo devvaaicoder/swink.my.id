@@ -70,6 +70,34 @@ test("identities and signed routes do not permit free publishing, media or self 
   assert.equal((await edge.fetch(new Request(origin+"/internal/billing/upgrade",{method:"POST",headers:signed.headers,body:JSON.stringify(actor)}),f.env,f.ctx)).status,401);
   assert.equal(f.db.prepare("SELECT COUNT(*) n FROM pages").get().n,0);assert.equal(f.objects.size,0);
 });
+test("Free editor opt-in: one basic three-screen page with watermark, no premium/AI/media",async()=>{
+  const f=fixture();const actor={email:"free-manual@example.invalid",googleSub:"gmanual"};
+  const id=f.addUser(actor.email,actor.googleSub,"free");
+  const doc=document({theme:{preset:"neon",template:"free-portrait",layout:"full",surface:"pastel"}});
+  doc.blocks.push({id:"s2",type:"section",design:"cards",items:[{title:"About"}]},{id:"s3",type:"section",design:"bento",items:[{title:"Contact"}]});
+  assert.equal((await f.publish(actor,"free-manual",doc)).status,403);
+  f.env.FREE_EDITOR_ENABLED="true";
+  assert.equal((await f.publish({...actor,plan:"xlv"},"free-manual",doc)).status,200);
+  assert.equal((await f.publish(actor,"free-other",doc)).status,409);
+  assert.equal((await f.publish(actor,"free-manual",doc)).status,200);
+  const row=f.db.prepare("SELECT doc FROM pages WHERE slug='free-manual'").get();
+  assert.deepEqual(JSON.parse(row.doc),doc);
+  const attempts=[
+    {...doc,blocks:[...doc.blocks,{id:"s4",type:"section",items:[{title:"Extra"}]}]},
+    {...doc,theme:{...doc.theme,template:"xlv-atelier"}},
+    {...doc,theme:{...doc.theme,canvas:"aurora"}},
+    {...doc,blocks:[doc.blocks[0],{...doc.blocks[1],design:"stage-3d"},doc.blocks[2]]},
+    {...doc,blocks:[doc.blocks[0],{...doc.blocks[1],items:[{title:"Image",imageUrl:"https://example.invalid/image.png"}]},doc.blocks[2]]},
+    {...doc,blocks:[doc.blocks[0],{...doc.blocks[1],items:[{title:"Custom",col:6,row:2}]},doc.blocks[2]]}
+  ];
+  for(const attempt of attempts)assert.equal((await f.publish(actor,"free-manual",attempt)).status,403);
+  assert.equal((await f.media(actor.email,actor.googleSub,"free-manual")).status,403);
+  assert.equal((await f.call("/internal/ai/reserve",actor)).status,403);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM pages WHERE user_id=?").get(id).n,1);
+  assert.equal(f.objects.size,0);
+  const publicPage=await edge.fetch(new Request(origin+"/free-manual"),f.env,f.ctx);
+  assert.equal(publicPage.status,200);assert.match(await publicPage.text(),/class="wm"/);
+});
 test("stage capacity and owner identity; paid lifetime grant remains valid; expiry forbids write",async()=>{
   const f=fixture();const a={email:"xrv@example.invalid",googleSub:"gxrv"};f.addUser(a.email,a.googleSub,"xrv");
   assert.equal((await f.publish(a,"xrv-first")).status,200);
@@ -263,6 +291,23 @@ function draftFetch(f,actor,path,method="GET",body,originHeader){
   if(originHeader)headers.origin=originHeader;
   return edge.fetch(new Request(origin+path,{method,headers,...(body!==undefined?{body:JSON.stringify(body)}:{})}),f.env,f.ctx);
 }
+test("Free private draft opt-in shares the manual allowlist and never creates a public page",async()=>{
+ const f=fixture(), actor={email:"free-draft-manual@example.invalid",googleSub:"g-free-draft"};
+ f.addUser(actor.email,actor.googleSub,"free");
+ f.env.DRAFTS_ENABLED="true";
+ const payload={doc:document({theme:{preset:"neon",template:"free-stack",layout:"full",surface:"matte"}}),revision:null};
+ const path="/api/drafts/free-draft-manual";
+ assert.equal((await draftFetch(f,actor,path,"PUT",payload)).status,403);
+ f.env.FREE_EDITOR_ENABLED="true";
+ const saved=await draftFetch(f,actor,path,"PUT",payload);assert.equal(saved.status,200);
+ const {revision}=await saved.json();
+ assert.equal((await draftFetch(f,actor,"/api/drafts/second-free","PUT",payload)).status,409);
+ const preview=await draftFetch(f,actor,path+"/preview?revision="+revision);
+ assert.equal(preview.status,200);assert.match(await preview.text(),/class="wm"/);
+ assert.equal((await draftFetch(f,actor,path,"PUT",{doc:{...payload.doc,theme:{...payload.doc.theme,template:"xlv-atelier"}},revision})).status,403);
+ assert.equal(f.db.prepare("SELECT COUNT(*) n FROM pages").get().n,0);
+ assert.equal(f.objects.size,0);
+});
 test("paid drafts are private, capped, CAS versioned and never published by saving",async()=>{
   const f=fixture(),a={email:"draft-owner@example.invalid",googleSub:"gdraftowner"},b={email:"draft-other@example.invalid",googleSub:"gdraftother"},fr={email:"draft-free@example.invalid",googleSub:"gdraftfree"};
   f.addUser(a.email,a.googleSub,"xrv");f.addUser(b.email,b.googleSub,"xlv");f.addUser(fr.email,fr.googleSub);

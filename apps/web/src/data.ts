@@ -208,19 +208,19 @@ export const PLANS: PlanInfo[] = [
   {
     id: "free",
     name: "swink.free",
-    badge: "Gratis · Demo",
-    screenLabel: "Demo 7/10 layar",
-    tagline: "Jelajahi demo XRV dan XLV tanpa akun dan biaya.",
-    maxSections: 0,
+    badge: "Gratis · 3 layar",
+    screenLabel: "3 layar",
+    tagline: "Buat satu link-in-bio dengan 3 layar dasar dan watermark Swink.",
+    maxSections: 3,
     price: 0,
     c1: "#22d3ee",
     c2: "#10b981",
     benefits: [
-      "Pratinjau XRV 7 layar dan XLV 10 layar",
-      "Enam niche siap lihat dengan contoh konten",
-      "Demo tanpa unggah media dan tanpa database akun",
-      "Tidak dapat mengedit premium, ekspor JSON, atau menerbitkan",
-      "Upgrade ke XRV/XLV untuk membuat alamat publik"
+      "Satu link-in-bio publik · maksimal 3 layar",
+      "Tiga template dasar dan enam niche",
+      "Editor manual, tanpa unggah media",
+      "Watermark Swink wajib",
+      "AI Builder dan fitur premium tidak termasuk"
     ]
   },
   {

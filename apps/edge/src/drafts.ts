@@ -1,6 +1,6 @@
 import { COUNTDOWN_SCRIPT_HASH, enforcePlanOnDoc, collectPageAssetRefs, validatePageDoc, renderPublicPage, escapeHtml, PLAN_ENTITLEMENTS, type PlanId, type PageDocument } from "../../../packages/blocks/src/index.js";
 
-interface DraftEnv { DB: D1Database; ASSETS?: R2Bucket; PUBLIC_ORIGIN: string; DRAFTS_ENABLED?: string }
+interface DraftEnv { DB: D1Database; ASSETS?: R2Bucket; PUBLIC_ORIGIN: string; DRAFTS_ENABLED?: string; FREE_EDITOR_ENABLED?: string }
 interface Creator { id: number; googleSub: string; plan: PlanId }
 interface DraftRow {slug:string;niche:string;doc:string;revision:string;updated_at:string}
 const ACTIVE="(plan_expires_at IS NULL OR plan_expires_at = '' OR julianday(plan_expires_at) > julianday('now'))";
@@ -41,7 +41,7 @@ export async function handleCreatorDraft(req:Request,url:URL,env:DraftEnv,user:C
   if(env.DRAFTS_ENABLED!=="true")return result({error:"drafts_disabled"},503);
   if(!user)return result({error:"login_required"},401);
   const limits=PLAN_ENTITLEMENTS[user.plan];
-  if(!limits.canPublish)return result({error:"plan_required"},403);
+  if(!limits.canPublish||(user.plan==="free"&&env.FREE_EDITOR_ENABLED!=="true"))return result({error:"plan_required"},403);
   const grant=[user.id,user.googleSub,user.plan];
   if(slug&&isReserved(slug))return result({error:"reserved_slug"},400);
   if(slug===null&&req.method==="GET"){
@@ -120,7 +120,7 @@ export async function handleCreatorDraft(req:Request,url:URL,env:DraftEnv,user:C
 /** Authenticated thumbnail route, never a public or transferable media URL. */
 export async function handleDraftImage(url:URL,env:DraftEnv,user:Creator|null):Promise<Response>{
   if(env.DRAFTS_ENABLED!=="true")return result({error:"drafts_disabled"},503);
-  if(!user||!PLAN_ENTITLEMENTS[user.plan].canPublish)return result({error:"plan_required"},403);
+  if(!user||!PLAN_ENTITLEMENTS[user.plan].canUsePaidFeatures)return result({error:"plan_required"},403);
   const key=url.searchParams.get("key")||"";
   if(!/^[a-z0-9-]{1,24}\/[a-z0-9-]{1,64}\.(?:png|jpg|webp)$/.test(key))return result({error:"invalid_key"},400);
   const row=await env.DB.prepare(`SELECT m.content_type FROM creator_media m

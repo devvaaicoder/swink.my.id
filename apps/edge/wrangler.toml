@@ -22,6 +22,8 @@ AI_ORIGIN = "https://swink-ai.my.id"
 PRO_ORIGIN = "https://swink-xrvlv.my.id"
 # Enable only after applying the private draft schema.
 DRAFTS_ENABLED = "false"
+# Enable after API and Worker revisions are both verified.
+FREE_EDITOR_ENABLED = "false"
 
 [[d1_databases]]
 binding = "DB"

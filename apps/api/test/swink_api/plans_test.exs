@@ -121,6 +121,16 @@ defmodule SwinkApi.PlansTest do
       assert {:ok, _} = Plans.enforce_on_doc(doc(10), :xlv)
     end
 
+    test "Free can publish one basic three-screen stage, not premium content" do
+      free = %{"theme" => %{"template" => "free-grid", "surface" => "abstract", "layout" => "full"},
+        "profile" => %{"name" => "Creator"},
+        "blocks" => [%{"type" => "links", "items" => []}, %{"type" => "section", "design" => "cards", "items" => [%{"title" => "One"}]}, %{"type" => "section", "design" => "bento", "items" => [%{"title" => "Two"}]}]}
+      assert {:ok, ^free} = Plans.enforce_on_doc(free, :free)
+      assert Plans.get(:free).max_stages_per_account == 1
+      assert {:error, _} = Plans.enforce_on_doc(put_in(free, ["theme", "template"], "xlv-atelier"), :free)
+      assert {:error, _} = Plans.enforce_on_doc(put_in(free, ["theme", "font"], "mono"), :free)
+    end
+
     test "rejects an over-limit document instead of truncating it" do
       assert {:error, reasons} = Plans.enforce_on_doc(doc(4), :free)
       assert Enum.any?(reasons, &String.contains?(&1, "maksimal 3 section"))

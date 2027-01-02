@@ -5,6 +5,8 @@ export type PlanId = "free" | "xrv" | "xlv";
 
 export interface PlanEntitlements {
   canPublish: boolean;
+  canUsePaidFeatures: boolean;
+  canUseAIBuilder: boolean;
   maxPhotos: number;
   mediaBytes: number;
   maxSections: number;
@@ -22,7 +24,9 @@ export interface PlanEntitlements {
 
 export const PLAN_ENTITLEMENTS: Record<PlanId, PlanEntitlements> = {
   free: {
-    canPublish: false,
+    canPublish: true,
+    canUsePaidFeatures: false,
+    canUseAIBuilder: false,
     maxPhotos: 0,
     mediaBytes: 0,
     maxSections: 3,
@@ -34,11 +38,13 @@ export const PLAN_ENTITLEMENTS: Record<PlanId, PlanEntitlements> = {
     customFontAndGlass: false,
     zeroCodeLandingTier: "none",
     maxLandingElements: 0,
-    maxStagesPerAccount: 0,
+    maxStagesPerAccount: 1,
     dailyAiGuideLimit: 5
   },
   xrv: {
     canPublish: true,
+    canUsePaidFeatures: true,
+    canUseAIBuilder: true,
     maxPhotos: 25,
     mediaBytes: 5000000,
     maxSections: 7,
@@ -55,6 +61,8 @@ export const PLAN_ENTITLEMENTS: Record<PlanId, PlanEntitlements> = {
   },
   xlv: {
     canPublish: true,
+    canUsePaidFeatures: true,
+    canUseAIBuilder: true,
     maxPhotos: 50,
     mediaBytes: 15000000,
     maxSections: 10,
@@ -193,7 +201,22 @@ export function enforcePlanOnDoc(doc: PageDocument, plan: PlanId): PlanCheckResu
   }
   const template = getTemplate(doc.theme.template);
   if (template?.niche && template.niche !== doc.niche) reasons.push("Template khusus niche tidak sesuai halaman.");
-  if (template && (template.plan === "free" || template.plan === "xlv" && plan !== "xlv" || template.plan === "xrv" && plan === "free")) reasons.push("Template ini tersedia hanya pada paket yang sesuai (Free hanya demo).");
+  if (template && (template.plan === "free" ? plan !== "free" : plan === "free" || template.plan === "xlv" && plan !== "xlv")) reasons.push("Template ini tersedia hanya pada paket yang sesuai.");
+  if (plan === "free") {
+    const t = doc.theme;
+    const allowedSurfaces: Record<string, string> = {"free-portrait":"pastel","free-stack":"matte","free-grid":"abstract"};
+    const allowedDesigns = ["bento","editorial","gallery","horizontal","cards"];
+    if (!template || template.plan !== "free" || t.layout !== "full" ||
+        (t.surface !== undefined && t.surface !== allowedSurfaces[template.id]) ||
+        t.backgroundAssetId || t.canvas || t.font || t.buttonShape || t.sectionShape ||
+        doc.profile.avatarCrop || doc.profile.coverCrop ||
+        doc.blocks[0]?.type !== "links" ||
+        doc.blocks.slice(1).some(b => b.type !== "section" ||
+          (b.design !== undefined && !allowedDesigns.includes(b.design)) ||
+          b.countdownAt !== undefined || b.items.some(i => i.assetId || i.imageUrl || i.imageMode || i.col !== undefined || i.row !== undefined))) {
+      reasons.push("Free: pilih template Free, tautan dan section dasar saja (maksimal 3 layar, tanpa media atau fitur premium).");
+    }
+  }
   if (doc.blocks.some(b=> b.type==="dj-showcase" && doc.niche!=="dj" || b.type==="media" && doc.niche!=="dj" && doc.niche!=="apartment")) reasons.push("Media lokal lanjutan hanya untuk niche DJ dan Apartment.");
   const landing = doc.blocks.filter((b) => b.type === "landing");
   if (landing.length > limits.maxLandingElements) {
