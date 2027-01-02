@@ -2,8 +2,8 @@ FROM hexpm/elixir:1.17.3-erlang-27.1.2-alpine-3.20.3 AS build
 WORKDIR /app
 ENV MIX_ENV=prod
 RUN mix local.hex --force && mix local.rebar --force
-COPY mix.exs ./
-RUN mix deps.get --only prod && mix deps.compile
+COPY mix.exs mix.lock ./
+RUN mix deps.get --only prod --check-locked && mix deps.compile
 COPY lib ./lib
 RUN mix compile && mix release
 
