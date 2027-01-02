@@ -1,6 +1,7 @@
 import { checkedBody, extendedNiche, globalBudget, parseRange, streamFormat, STREAM_IMAGE_MAX_BYTES, STREAM_KEY, STREAM_MAX_BYTES, validNiche } from "./stream-media.js";
 import { handleCreatorDraft, handleDraftImage } from "./drafts.js";
 import { reapExpiredPlans } from "./plan-sweep.js";
+import { QRIS_IMAGE_ROUTE, readyMerchant } from "./billing-merchant.js";
 import { createPayment, listOwnPayments, paymentStatus, receipt } from "./payments.js";
 import { handleDev } from "./dev-console.js";
 import { cacheKeyUrl, purgePageCache, renderVersion } from "./page-cache.js";
@@ -32,6 +33,7 @@ export interface Env {
   MEDIA_STREAM_ENABLED?: string;
   MEDIA_GLOBAL_BYTES?: string;
   QRIS_PAYMENT_ENABLED?: string;
+  QRIS_MERCHANT_CONFIG?: string;
   DRAFTS_ENABLED?: string;
   FREE_EDITOR_ENABLED?: string;
 }
@@ -43,6 +45,7 @@ const RESERVED = new Set([
 ]);
 const SHARD_SIZE = 10000;
 const SLUG = /^[a-z0-9-]{3,24}$/;
+const HOSTED_LABEL = /^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/;
 const HOST_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.[a-z0-9-]{1,63})+$/;
 
 export default {
@@ -82,9 +85,12 @@ export default {
       }
       if (host.endsWith(`.${rootHost}`)) {
         const sub = host.slice(0, -(rootHost.length + 1));
-        return SLUG.test(sub) && !RESERVED.has(sub)
-          ? Response.redirect(`${env.PUBLIC_ORIGIN}/${sub}`,301)
-          : withSecurityHeaders(new Response("Halaman tidak ditemukan",{status:404}));
+        // The wildcard DNS certificate covers a single, DNS-safe creator label.
+        // Serve the same validated public document while keeping the branded
+        // hostname in the browser. No sibling-origin account or API route.
+        if (path !== "/" || !HOSTED_LABEL.test(sub) || RESERVED.has(sub))
+          return withSecurityHeaders(new Response("Halaman tidak ditemukan",{status:404}));
+        return withSecurityHeaders(await creatorPage(sub,req,env,ctx));
       }
       if (path !== "/") return withSecurityHeaders(new Response("Halaman tidak ditemukan",{status:404}));
       return withSecurityHeaders(await customDomainPage(host,req,env,ctx));
@@ -102,7 +108,14 @@ export default {
     }
 
     if (host === rootHost && req.method === "GET" && path === "/api/billing/capabilities") {
-      return Response.json({ paymentEnabled: env.QRIS_PAYMENT_ENABLED === "true" }, { headers: { "cache-control": "no-store" } });
+      const merchant = await readyMerchant(env);
+      return withSecurityHeaders(Response.json(merchant ? {paymentEnabled:true, merchant:{merchantName:merchant.merchantName,nmid:merchant.nmid,imageUrl:QRIS_IMAGE_ROUTE},prices:merchant.prices} : {paymentEnabled:false}, { headers: { "cache-control": "no-store" } }));
+    }
+
+    if (host === rootHost && ["GET","HEAD"].includes(req.method) && path === QRIS_IMAGE_ROUTE) {
+      const merchant = await readyMerchant(env);
+      const headers = {"cache-control":"private, no-store","content-type":"image/png"};
+      return withSecurityHeaders(merchant ? new Response(req.method==="HEAD"?null:merchant.bytes,{headers}) : new Response(null,{status:404,headers:{"cache-control":"no-store"}}));
     }
 
     // Checkout and proof writes fail closed together; sibling creator origins
@@ -110,7 +123,7 @@ export default {
     if ((path === "/api/billing/checkout" || path === "/api/payments") && req.method === "POST") {
       const origin = req.headers.get("origin");
       if (host !== rootHost || (origin && origin !== new URL(env.PUBLIC_ORIGIN).origin)) return withSecurityHeaders(Response.json({ok:false,error:"cross_origin_payment"},{status:403,headers:{"cache-control":"no-store"}}));
-      if (env.QRIS_PAYMENT_ENABLED !== "true") return withSecurityHeaders(Response.json({ok:false,error:"payment_not_available"},{status:503,headers:{"cache-control":"no-store"}}));
+      if (!await readyMerchant(env)) return withSecurityHeaders(Response.json({ok:false,error:"payment_not_available"},{status:503,headers:{"cache-control":"no-store"}}));
     }
     // Static-QRIS payment workflow: proof is mandatory; activation waits for review.
     if (req.method === "POST" && path === "/api/payments") {
@@ -797,15 +810,15 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
   const cache = caches.default;
 
   const row = await env.DB.prepare(
-    "SELECT p.id, p.doc, p.status, p.is_indexable, u.plan, u.plan_expires_at FROM pages p JOIN users u ON u.id = p.user_id WHERE p.slug = ?"
-  ).bind(slug).first<{ id: number; doc: string; status: string; is_indexable: number; plan: string; plan_expires_at: string | null }>();
+    "SELECT p.id, p.doc, p.status, p.is_indexable, u.plan, u.plan_expires_at, u.status AS user_status FROM pages p JOIN users u ON u.id = p.user_id WHERE p.slug = ?"
+  ).bind(slug).first<{ id: number; doc: string; status: string; is_indexable: number; plan: string; plan_expires_at: string | null; user_status: string }>();
   if (!row) {
     const alias = await env.DB.prepare("SELECT p.slug FROM slug_aliases a JOIN pages p ON p.id = a.page_id WHERE a.old_slug = ?").bind(slug).first<{ slug: string }>();
     if (alias) return Response.redirect(`${env.PUBLIC_ORIGIN}/${alias.slug}`, 301);
     return new Response("Halaman tidak ditemukan", { status: 404 });
   }
   if (row.status === "deleted") return new Response("Halaman sudah dihapus", { status: 410 });
-  if (row.status !== "published") return new Response("Halaman tidak ditemukan", { status: 404 });
+  if (row.status !== "published" || row.user_status !== "active") return new Response("Halaman tidak ditemukan", { status: 404 });
 
   let parsed: unknown;
   try {
@@ -827,19 +840,19 @@ async function creatorPage(slug: string, req: Request, env: Env, ctx: ExecutionC
   const version = renderVersion(row.doc, plan, row.is_indexable);
   const cacheKey = new Request(cacheKeyUrl(slug, version, req));
   const hit = await cache.match(cacheKey);
-  if (hit) return hit;
+  if (hit) return req.method === "HEAD" ? new Response(null,{status:hit.status,headers:hit.headers}) : hit;
 
   const html = renderPublicPage(parsed, slug, env.PUBLIC_ORIGIN, { plan });
   const res = new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=60, s-maxage=60",
-      "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; img-src https:; media-src ${new URL(env.PUBLIC_ORIGIN).origin}; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://w.soundcloud.com; script-src '${AUTOPLAY_SCRIPT_HASH}' '${COUNTDOWN_SCRIPT_HASH}'; frame-ancestors 'none'`,
+      "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; img-src https:; media-src ${new URL(env.PUBLIC_ORIGIN).origin}; form-action ${new URL(env.PUBLIC_ORIGIN).origin}; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://w.soundcloud.com; script-src '${AUTOPLAY_SCRIPT_HASH}' '${COUNTDOWN_SCRIPT_HASH}'; frame-ancestors 'none'`,
       ...(row.is_indexable ? {} : { "x-robots-tag": "noindex" }),
     },
   });
   ctx.waitUntil(cache.put(cacheKey, res.clone()));
-  return res;
+  return req.method === "HEAD" ? new Response(null,{status:res.status,headers:res.headers}) : res;
 }
 
 async function sitemapIndex(env: Env): Promise<Response> {

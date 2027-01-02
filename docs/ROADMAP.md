@@ -57,7 +57,7 @@ Detail desain di `docs/AI_FEATURES.md`.
 - R7.6 Evaluasi: set uji brief per niche, ukur tingkat lolos skema dan penilaian manual.
 
 ## Fase 8: Domain sendiri (fitur berbayar)
-- R8.1 Hostname kustom lewat Cloudflare for SaaS, alur verifikasi CNAME di editor.
+- R8.1: Path kanonik dan subdomain langsung untuk nama DNS-safe, tanpa alokasi hostname tambahan; semua paket mengikuti entitlement yang sama. Pemetaan domain eksternal XRV/XLV tetap OFF sampai verifikasi kepemilikan, TLS, dan kuota provider tersedia. Pengalihan HTTPS yang dikelola pemilik domain adalah alternatif (bukan pemetaan langsung).
 - R8.2 Canonical mengikuti keputusan di DECISIONS.
 - R8.3 Penagihan paket berbayar.
 

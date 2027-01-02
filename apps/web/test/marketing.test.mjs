@@ -201,7 +201,7 @@ test("gated dashboard controls cannot be exposed by author display rules",()=>{
  for(const id of ["dashDevBtn","dashDraftsPanel","dashDomainPanel","dashPanels"]) assert.match(dashboard,new RegExp('id="'+id+'" hidden'));
  assert.ok(css.includes('[hidden]:not([hidden="until-found"]) { display: none !important; }'));
  assert.ok(client.includes('devButton.hidden = !isDeveloper'));
- assert.ok(client.includes('domainPanel.hidden = !(isDeveloper || plan==="xrv" || plan==="xlv")'));
+ assert.ok(client.includes('directDomain.hidden = !(isDeveloper || plan==="xrv" || plan==="xlv")'));assert.ok(client.includes('domainPanel.hidden = false'));
 });
 
 test("Classic marketing previews share stage templates; full preview uses actual renderer",async()=>{
@@ -402,4 +402,18 @@ test("marketed billing amounts must match the authoritative API prices",async()=
     assert.equal(effectivePrice(plan),PLAN_PRICES[plan.id],plan.id+" current checkout");
     if (plan.promoUntil) assert.equal(effectivePrice(plan,new Date(Date.parse(plan.promoUntil)+1000)),PLAN_PRICES[plan.id],plan.id+" post-promo checkout requires coordinated price policy");
   }
+});
+
+test("payment UI starts disabled without embedded merchant QR and reveals only server-verified checkout",()=>{
+  const html=readFileSync(htmlPath("/bayar"),"utf8"),client=readFileSync(join(distDir,"client.js"),"utf8");
+  assert.match(html,/data-qris-image[^>]*hidden/);
+  assert.doesNotMatch(html,/data-qris-image[^>]*src=/);
+  assert.match(html,/data-qris-active hidden/);
+  assert.match(html,/Pembayaran belum tersedia. Jangan transfer/);
+  assert.match(client,/data.paymentEnabled!==true/);
+  assert.match(client,/await qr.decode\(\)/);
+  assert.match(client,/m.imageUrl!=="\/api\/billing\/merchant\/qr.png"/);
+  const dash=readFileSync(htmlPath("/dashboard"),"utf8");
+  assert.match(dash,/id="dashDirectDomain" hidden/);
+  assert.match(dash,/pengalihan HTTPS 301/);
 });
