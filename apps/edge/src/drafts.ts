@@ -51,6 +51,7 @@ export async function handleCreatorDraft(req:Request,url:URL,env:DraftEnv,user:C
   if(!slug)return result({error:"invalid_method"},405);
   if(url.pathname.endsWith("/availability")){
     if(req.method!=="GET")return result({error:"invalid_method"},405);
+    if(!/^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/.test(slug))return result({ok:true,available:false});
     const row=await env.DB.prepare(`SELECT CASE WHEN ${availableSQL} THEN 1 ELSE 0 END AS available WHERE ${grantSQL}`)
       .bind(slug,user.id,slug,user.id,slug,...grant).first<{available:number}>();
     if(!row)return result({error:"plan_changed"},403);
@@ -90,6 +91,7 @@ export async function handleCreatorDraft(req:Request,url:URL,env:DraftEnv,user:C
   if(!p||typeof p!=="object"||Array.isArray(p)||Object.keys(p).some(k=>k!=="doc"&&k!=="revision"))return result({error:"invalid_draft"},400);
   const {doc,revision}=p as {doc:unknown;revision:unknown};
   if(revision!==null&&(typeof revision!=="string"||!UUID.test(revision)))return result({error:"invalid_revision"},400);
+  if(revision===null&&!/^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/.test(slug))return result({error:"invalid_hosted_slug"},400);
   if(!validatePageDoc(doc))return result({error:"invalid_page_doc"},422);
   const encoded=JSON.stringify(doc);
   if(new TextEncoder().encode(encoded).byteLength>MAX_BYTES)return result({error:"draft_too_large"},413);

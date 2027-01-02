@@ -408,6 +408,7 @@ async function handleInternalPublish(slug: string, body: string, env: Env, ctx: 
   if (!planCheck.ok) return Response.json({ error: "plan_limit_exceeded", reasons: planCheck.reasons }, { status: 403 });
   const old = await env.DB.prepare("SELECT user_id, doc FROM pages WHERE slug=?").bind(slug).first<{user_id:number;doc:string}>();
   if (old && old.user_id !== user.id) return Response.json({ error: "slug_unavailable" }, { status: 409 });
+  if (!old && !HOSTED_LABEL.test(slug)) return Response.json({ error: "invalid_hosted_slug" }, { status: 400 });
   const oldAssets = oldReferences(old?.doc,env);
   const refs = collectPageAssetRefs(payload.doc, [env.PUBLIC_ORIGIN]);
   const managed: string[] = [];

@@ -173,7 +173,7 @@ function homePage(): PageMeta {
     <div class="step-card" style="--c1:#f59e0b;--c2:#ff3e8a">
       <span class="step-num">04</span>
       <h3>Amankan handle & cek rencana</h3>
-      <p>Simpan rencana alamat panggungmu di pratinjau akses awal dan pantau fitur yang masih berstatus Rencana (QRIS, domain sendiri).</p>
+      <p>Masuk dengan Google untuk memilih alamat panggungmu. Status pembayaran paket tersedia di halaman Harga; domain pribadi dan tip QRIS kreator masih direncanakan.</p>
       <a href="/daftar">Buka Akses Awal →</a>
     </div>
   </div>
@@ -321,7 +321,7 @@ function homePage(): PageMeta {
         <h3>3. Tiga Paket Jelas &amp; Jujur</h3>
         <p><b>swink.free</b> mendukung satu halaman publik dengan maksimal 3 layar dasar dan watermark Swink. <b>swink.xrv</b> membuka 6+1 layar, sampul modern, kanvas drag-and-drop 6×3, dan bebas watermark. <b>swink.xlv</b> membuka 9+1 layar flagship dengan kendali font, sudut kartu, dan pembungkus penuh.</p>
         <h3>4. Transparansi Prototipe &amp; Privasi</h3>
-        <p>Pratinjau enam niche bisa dicoba tanpa akun. Login Google dan Studio untuk paket aktif tersedia; penagihan, domain sendiri, dan tip QRIS tetap menunggu validasi. Kunjungan pertamamu menyimpan cookie sesi lokal ringan khusus untuk mematikan ulang animasi scrollytelling di kunjungan berikutnya—tanpa pelacak iklan.</p>
+        <p>Pratinjau enam niche bisa dicoba tanpa akun. Login Google dan Studio untuk paket aktif tersedia. Cek <a href="/bayar">status QRIS langganan</a> sebelum membayar; paket aktif setelah transaksi terverifikasi manual. Domain sendiri dan tip QRIS kreator masih direncanakan. Kunjungan pertamamu menyimpan cookie sesi lokal ringan khusus untuk mematikan ulang animasi scrollytelling di kunjungan berikutnya—tanpa pelacak iklan.</p>
         <div class="actions" style="margin-top:12px">
           <a class="btn o" href="/artikel">Baca artikel &amp; tabel banding lengkap →</a>
           <a class="btn o" href="/fitur">Cek daftar status fitur</a>
@@ -787,7 +787,7 @@ function articlePage(): PageMeta {
   <article class="prose">
     <p class="meta">Bacaan sekitar 6 menit · Diperbarui Desember 2026.</p>
     <h1>Swink: halaman bio yang dibuat untuk <span class="grad-text">niche-mu</span>.</h1>
-    <div class="tldr"><b>Intinya</b>Swink adalah pembuat halaman link-in-bio yang disusun dari blok dan template khusus niche: DJ, developer, kreator video, dan gamer. Saat ini tersedia sebagai beta. Login Google, demo, dan Studio paket aktif sudah tersedia. Pembayaran dan domain sendiri tetap menunggu validasi operasional.</div>
+    <div class="tldr"><b>Intinya</b>Swink adalah pembuat halaman link-in-bio yang disusun dari blok dan template khusus niche: DJ, developer, kreator video, dan gamer. Saat ini tersedia sebagai beta. Login Google, demo, serta Studio untuk paket aktif tersedia. Cek <a href="/bayar">status pembayaran QRIS langganan</a>; konfirmasi transaksi manual dibutuhkan. Domain pribadi langsung masih dalam persiapan.</div>
     <h3 id="k-apa">Apa itu Swink?</h3>
     <p>Instagram dan TikTok hanya memberi satu tempat untuk tautan: bio. Layanan link-in-bio mengisi tempat itu dengan satu alamat yang membuka halaman berisi semua tautanmu. Swink melakukan hal yang sama, tetapi halamannya disusun dari blok seperti jadwal gig, repo kode, video terbaru, atau jadwal live, dan setiap niche punya panggung sendiri.</p>
     <h3 id="k-masalah">Masalah yang ingin diselesaikan</h3>
@@ -807,24 +807,24 @@ function articlePage(): PageMeta {
     <h3 id="k-banding">Dibandingkan dengan yang lain</h3>
     <p>Berikut perbandingan dengan tiga layanan yang sudah berjalan. Data diambil dari halaman dan ulasan pihak ketiga per akhir 2026, jadi cek situs resminya sebelum memutuskan karena harga bisa berubah.</p>
     <div class="tw" role="region" aria-label="Tabel perbandingan" tabindex="0"><table>
-      <thead><tr><th>Aspek</th><th class="t">Swink (prototipe)</th><th>Linktree</th><th>Beacons</th><th>Lynk.id</th></tr></thead>
+      <thead><tr><th>Aspek</th><th class="t">Swink (beta)</th><th>Linktree</th><th>Beacons</th><th>Lynk.id</th></tr></thead>
       <tbody>
         <tr><td>Fokus</td><td class="t">Panggung dan blok khusus niche</td><td>Link-in-bio serba guna, sangat populer</td><td>Serba ada: toko, email, media kit</td><td>Link-in-bio plus toko produk digital untuk Indonesia</td></tr>
-        <tr><td>Paket gratis</td><td class="t">Demo tanpa penerbitan</td><td>Ada, analitik 28 hari, logo Linktree tampil</td><td>Ada</td><td>Ada (Basic, tanpa langganan)</td></tr>
-        <tr><td>Berbayar</td><td class="t">Belum ditetapkan</td><td>Mulai sekitar $8/bulan ($6 tahunan)</td><td>Creator sekitar $10/bulan</td><td>Pro Rp99.000/bulan</td></tr>
-        <tr><td>Pembayaran lokal</td><td class="t">QRIS (rencana)</td><td>Lewat Stripe</td><td>Lewat Stripe</td><td>E-wallet, virtual account, kartu</td></tr>
-        <tr><td>Siap dipakai</td><td class="t">Belum, masih prototipe</td><td>Ya</td><td>Ya</td><td>Ya</td></tr>
+        <tr><td>Paket gratis</td><td class="t">1 halaman · 3 layar · watermark (saat Free aktif)</td><td>Ada, analitik 28 hari, logo Linktree tampil</td><td>Ada</td><td>Ada (Basic, tanpa langganan)</td></tr>
+        <tr><td>Berbayar</td><td class="t">${PLANS.filter(p=>p.price>0).map(p=>`${escapeHtml(p.name)} ${formatIdr(effectivePrice(p))}/bulan`).join("; ")}</td><td>Mulai sekitar $8/bulan ($6 tahunan)</td><td>Creator sekitar $10/bulan</td><td>Pro Rp99.000/bulan</td></tr>
+        <tr><td>Pembayaran lokal</td><td class="t">QRIS langganan · verifikasi manual (<a href="/bayar">cek status</a>)</td><td>Lewat Stripe</td><td>Lewat Stripe</td><td>E-wallet, virtual account, kartu</td></tr>
+        <tr><td>Siap dipakai</td><td class="t">Beta · akun Google dan penerbitan halaman</td><td>Ya</td><td>Ya</td><td>Ya</td></tr>
       </tbody>
     </table></div>
     <p>Artinya: kalau kamu perlu jualan produk digital hari ini di Indonesia, Lynk.id sudah siap. Kalau butuh ekosistem yang matang dan luas, Linktree atau Beacons lebih aman. Swink menargetkan kreator yang mementingkan tampilan khas niche dan kepemilikan data fans.</p>
     <p class="src">Sumber: halaman perbandingan <a href="https://beacons.ai/i/compare/beacons-vs-linktree" target="_blank" rel="noopener">Beacons</a>, ulasan harga <a href="https://replug.io/blog/linktree-pricing" target="_blank" rel="noopener">Linktree</a>, dan ulasan <a href="https://quasa.io/id/media/lynkid-atau-linktree-untuk-jual-produk-digital-di-indonesia" target="_blank" rel="noopener">Lynk.id</a>. Dicek Desember 2026.</p>
     <h3 id="k-jujur">Catatan jujur: yang belum ada</h3>
-    <p>Swink menyediakan akun Google terverifikasi, editor, draf privat, dan halaman publik. Pembayaran QRIS serta domain pribadi belum tersedia; gunakan alamat bawaan Swink.</p>
+    <p>Swink menyediakan akun Google terverifikasi, editor, draf privat, dan halaman publik. Pembayaran QRIS untuk langganan mengikuti status kanal resmi di <a href="/bayar">halaman bayar</a> dan memerlukan verifikasi manual. Tip QRIS kreator serta pemetaan domain pribadi langsung masih direncanakan; alamat bawaan Swink sudah tersedia.</p>
     <h3 id="k-faq">Pertanyaan umum</h3>
-    <details><summary>Apakah Swink gratis?</summary><p>Demo gratis tersedia. Paket Free menyediakan satu halaman dasar dengan watermark saat tersedia. Domain sendiri direncanakan untuk XRV atau XLV.</p></details>
+    <details><summary>Apakah Swink gratis?</summary><p>Demo gratis tersedia tanpa akun. Saat Free aktif, akun Google terverifikasi dapat menerbitkan satu halaman dasar dengan maksimal tiga layar dan watermark. Domain sendiri direncanakan untuk XRV atau XLV.</p></details>
     <details><summary>Data fans milik siapa?</summary><p>Rencananya milik kreator dan bisa diekspor kapan saja.</p></details>
     <details><summary>Apakah halamanku muncul di Google?</summary><p>Hanya jika kamu mengizinkannya lewat pengaturan. Tanpa izin, halamanmu tidak dimasukkan ke sitemap.</p></details>
-    <details><summary>Bisa memakai domain sendiri?</summary><p>Direncanakan sebagai fitur berbayar. Alamat bawaan berbentuk swink.my.id/namamu.</p></details>
+    <details><summary>Bisa memakai domain sendiri?</summary><p>Pemetaan domain pribadi langsung belum tersedia. Alamat bawaan berbentuk swink.my.id/namamu serta namamu.swink.my.id. Jika sudah punya domain sendiri, gunakan pengalihan HTTPS dari penyedia domainmu; alamat browser akan berpindah ke Swink.</p></details>
     <details><summary>Apakah cepat di HP yang lemah?</summary><p>Itu salah satu target utama. Halaman memakai render bertahap dan mode hemat yang aktif otomatis di perangkat kecil.</p></details>
     <div class="cta"><b>Coba dulu, gratis.</b><p>Jelajahi demo 7 atau 10 layar. Pilih paket aktif untuk merakit dan menerbitkan halamanmu.</p><div class="actions"><a class="btn" href="/studio">${iconSvg("sliders")} Buka Studio</a><a class="btn o" href="/daftar">${iconSvg("rocket")} Daftar akses awal</a></div></div>
   </article>
@@ -876,7 +876,7 @@ function qrisBlock(now: Date): string {
     <span class="st" data-qris-state>Belum tersedia</span>
   </div>
   <h2 style="font-size:24px;margin:4px 0 6px">Bayar langganan lewat <span class="grad-text">QRIS</span>.</h2>
-  <p>Setelah kanal resmi aktif, pilih paket dan unggah bukti pembayaran melalui akun Google yang sama.</p>
+  <p>Jika status kanal resmi Aktif, masuk dengan Google, pilih paket, lalu unggah bukti pembayaran melalui akun yang sama.</p>
   <div class="qris-grid">
     <div class="qris-visual">${body}</div>
     <div class="qris-info">
@@ -932,14 +932,14 @@ function payPage(): PageMeta {
         <div class="qris-visual">${visual}</div>
         <div class="qris-info">
           <div data-qris-active hidden><ol class="plan-list">
-            <li>Buka m-banking atau e-wallet, pilih menu <b>QRIS</b>.</li>
+            <li>Masuk dengan <a href="/auth/google">akun Google</a> terlebih dahulu. Setelah masuk, kembali ke halaman Bayar. Buka m-banking atau e-wallet, pilih menu <b>QRIS</b>.</li>
             <li>Scan kode QRIS, cocokkan nama merchant di aplikasi pembayaran dengan nama di atas, lalu pastikan nominal <b data-qris-amount="${p.id}">${formatIdr(amount)}</b>.</li>
             <li>Simpan bukti bayar, login Google, lalu unggah bukti dengan email akun yang sama.</li>
           </ol>
           <p class="note">Paket aktif setelah transaksi asli ditemukan pada ledger merchant, bukan dari screenshot saja.</p>
           <p class="note"><a href="/auth/google">Login dengan Google</a> sebelum mengirim bukti. Paket aktif hanya setelah konfirmasi manual.</p><form class="payment-form" data-payment-form>
             <input name="customer_name" required maxlength="100" placeholder="Nama lengkap" aria-label="Nama lengkap">
-            <input name="email" type="email" required maxlength="160" placeholder="Email untuk status dan struk" aria-label="Email">
+            <input name="email" type="email" required maxlength="160" placeholder="Email akun Google" aria-label="Email">
             <input type="hidden" name="plan" value="${p.id}"><input type="hidden" name="amount" value="${amount}">
             <label>Bukti pembayaran (JPG, PNG, WEBP, PDF; maksimal 5 MB)<input name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
             <button class="btn" type="submit" style="width:100%;justify-content:center">${iconSvg("upload")} Kirim bukti pembayaran</button><div class="note" data-payment-result role="status"></div>
@@ -1054,6 +1054,7 @@ function privacyPage(): PageMeta {
   <ul>
     <li><b>Data Login Google (OAuth 2.0):</b> saat kamu masuk dengan Google, kami hanya meminta ruang lingkup dasar <code>openid</code>, <code>email</code>, dan <code>profile</code> (ID akun Google, alamat email, dan nama tampilan). Kami <b>tidak</b> mengakses Gmail, Google Drive, kontak, atau data sensitif lainnya.</li>
     <li><b>Data Panggung Kreator:</b> nama panggung (slug), isi blok halaman (<code>page.schema.json</code> v1), gambar profil/sampul yang kamu unggah, dan status paket (<code>swink.free</code>, <code>swink.xrv</code>, <code>swink.xlv</code>).</li>
+    <li><b>Data Langganan:</b> untuk pembayaran QRIS, kami menyimpan nama, email akun, paket, nominal, bukti pembayaran, referensi transaksi, status review, dan nomor struk untuk mencocokkan transaksi serta mengaktifkan paket. Bukti dapat memuat data finansial; unggah hanya bukti transaksi yang diperlukan, jangan sertakan PIN, kata sandi, atau OTP. Bukti tidak ditampilkan kepada pengunjung publik.</li>
     <li><b>Statistik Agregat:</b> jumlah klik harian per tautan secara agregat tanpa menyimpan alamat IP mentah atau sidik jari perangkat pengunjung.</li>
   </ul>
 
@@ -1097,9 +1098,10 @@ function termsPage(): PageMeta {
 
   <h3>4. Nama Panggung (Slug), Domain &amp; Paket</h3>
   <ul>
-    <li>Slug publik minimal 3–24 karakter (<code>a-z</code>, <code>0-9</code>, <code>-</code>); nama sistem tertentu dicadangkan.</li>
+    <li>Slug publik baru terdiri dari 3–24 karakter (<code>a-z</code>, <code>0-9</code>, <code>-</code>) dan wajib diawali serta diakhiri huruf atau angka; nama sistem tertentu dicadangkan.</li>
     <li>Pengguna <code>swink.free</code> dapat menerbitkan satu halaman dengan maksimal tiga layar dan watermark selama fitur Free tersedia. Unggahan media dan AI Builder tidak termasuk.</li>
     <li>Fitur berbayar (<code>swink.xrv</code> / <code>swink.xlv</code>) mencakup penambahan layar, kanvas kustom dan penghapusan watermark. Domain sendiri masih direncanakan.</li>
+    <li>Pembayaran QRIS langganan dilakukan manual melalui kanal yang berstatus Aktif. Periksa nama merchant dan nominal pada halaman Bayar. Bukti pembayaran bukan aktivasi otomatis; transaksi harus dicocokkan dengan catatan penerimaan merchant. Satu periode akses berbayar berlaku 30 hari setelah konfirmasi; perpanjangan memerlukan pembayaran dan konfirmasi baru. Jika ada transaksi bermasalah, hubungi kontak resmi sebelum membayar ulang.</li>
   </ul>
 
   <h3>5. Pemandu AI &amp; Ketersediaan Layanan</h3>
@@ -1255,9 +1257,9 @@ function guidePage(): PageMeta {
   <div class="bento-grid">
     <article class="bento-card span-6" style="--c1:#10b981;--c2:#22d3ee">
       <div class="bento-head"><span class="bento-tag">Jalur 1 · Menumpang Domain swink.my.id (Gratis)</span><span class="st ok">Otomatis</span></div>
-      <h3>Path Kanonik + Subdomain 301</h3>
-      <p>Pengguna baru cukup memilih handle unik (3–24 karakter). Tanpa konfigurasi DNS apa pun, dua alamat langsung hidup otomatis:</p>
-      <div class="route-url">1) https://swink.my.id/{slug}  → Halaman Utama (200 OK)<br>2) https://{slug}.swink.my.id  → 301 Redirect ke Kanonik<br>3) https://swink.my.id/{slug-lama} → 301 Alias Otomatis</div>
+      <h3>Path Kanonik + Subdomain Langsung</h3>
+      <p>Pengguna baru memilih handle unik (3–24 karakter, diawali dan diakhiri huruf atau angka). Tanpa konfigurasi DNS apa pun, dua alamat langsung hidup otomatis:</p>
+      <div class="route-url">1) https://swink.my.id/{slug}  → Halaman Utama (200 OK)<br>2) https://{slug}.swink.my.id  → Halaman Langsung (200 OK, kanonik tetap path utama)<br>3) https://swink.my.id/{slug-lama} → 301 bila alias tersedia</div>
     </article>
     <article class="bento-card span-6" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <div class="bento-head"><span class="bento-tag">Jalur 2 · Domain Pendukung &amp; Domain Sendiri (xrv / xlv)</span><span class="st">Auto-CNAME · Rencana</span></div>

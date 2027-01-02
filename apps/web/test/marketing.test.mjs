@@ -417,3 +417,17 @@ test("payment UI starts disabled without embedded merchant QR and reveals only s
   assert.match(dash,/id="dashDirectDomain" hidden/);
   assert.match(dash,/pengalihan HTTPS 301/);
 });
+
+
+test("public copy matches hosted routing and conditional billing readiness",()=>{
+  const home=readFileSync(htmlPath("/"),"utf8"),article=readFileSync(htmlPath("/artikel"),"utf8"),guide=readFileSync(htmlPath("/panduan"),"utf8"),privacy=readFileSync(htmlPath("/privasi"),"utf8"),terms=readFileSync(htmlPath("/ketentuan"),"utf8");
+  for(const html of [home,article]){
+    assert.match(html,/href="\/bayar"/);
+    assert.doesNotMatch(html,/penagihan, domain sendiri|Pembayaran QRIS serta domain pribadi belum tersedia|QRIS \(rencana\)<\/td>|Demo tanpa penerbitan|Belum ditetapkan/);
+  }
+  assert.match(article,/Rp29\.000\/bulan/);assert.match(article,/Rp59\.000\/bulan/);
+  assert.match(article,/tip QRIS kreator|Tip QRIS kreator/);
+  assert.match(guide,/Halaman Langsung \(200 OK/);assert.doesNotMatch(guide,/301 Redirect ke Kanonik/);
+  assert.match(privacy,/Data Langganan/);assert.match(privacy,/bukti pembayaran/);
+  assert.match(terms,/30 hari setelah konfirmasi/);
+});

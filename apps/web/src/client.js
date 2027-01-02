@@ -2309,7 +2309,7 @@
     let draftEnabled=false,draftBusy=false;
     const draftRevisions=new Map();
     const draftSlug=()=>String($("su").value||"").trim().toLowerCase();
-    const validDraftSlug=s=>/^[a-z0-9-]{3,24}$/.test(s)&&!RES.has(s);
+    const validDraftSlug=s=>/^[a-z0-9][a-z0-9-]{1,22}[a-z0-9]$/.test(s)&&!RES.has(s);
     const draftError=(data,status)=>({
       draft_conflict_slug_or_limit:"Draf berubah, alamat dipakai, atau batas draf tercapai. Muat ulang draf dari server sebelum mencoba lagi.",
       draft_conflict_or_not_found:"Draf telah berubah atau dihapus. Muat versi terbaru.",
@@ -2320,6 +2320,7 @@
       invalid_page_doc:"Lengkapi dan periksa konten, termasuk tautan dan media sebelum menyimpan.",
       drafts_disabled:"Penyimpanan draf belum aktif.",
       reserved_slug:"Alamat ini tidak tersedia.",
+      invalid_hosted_slug:"Alamat harus diawali dan diakhiri huruf kecil atau angka.",
       draft_not_found:"Draf belum ditemukan."
     }[data?.error]||"Permintaan draf gagal ("+status+").");
     const draftRefreshControls=()=>{const slug=draftSlug(),revision=draftRevisions.get(slug),a=$("draftPreviewLink");$("draftDeleteBtn").disabled=!revision;if(a){a.hidden=!revision;a.href=revision?"/api/drafts/"+encodeURIComponent(slug)+"/preview?revision="+encodeURIComponent(revision):"#";}};
@@ -2385,7 +2386,7 @@
     const draftAction=async(fn)=>{
       if(!draftEnabled||draftBusy||!requireEditor())return;
       const slug=draftSlug();
-      if(!validDraftSlug(slug)){$("draftStatus").textContent="Gunakan alamat 3–24 huruf kecil, angka, atau tanda hubung.";return;}
+      if(!validDraftSlug(slug)){$("draftStatus").textContent="Alamat 3–24 karakter, diawali dan diakhiri huruf kecil atau angka.";return;}
       if(uploadPending){$("draftStatus").textContent="Tunggu penyiapan media selesai.";return;}
       draftBusy=true;$("studioEditor").inert=true;
       try{await fn(slug);}catch(e){$("draftStatus").textContent=e instanceof Error?e.message:"Server draf tidak tersedia.";}
@@ -2477,8 +2478,8 @@
         if (!requireEditor() || wizardStep !== 5) return;
         if (uploadPending) { $("secMsg").textContent = "Tunggu proses unggah foto selesai."; return; }
         const slug = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
-        if (slug.length < 3 || RES.has(slug)) {
-          $("secMsg").textContent = "Pilih alamat panggung valid (3–24 karakter, bukan nama cadangan) dulu.";
+        if (!validDraftSlug(slug)) {
+          $("secMsg").textContent = "Pilih alamat 3–24 karakter, diawali dan diakhiri huruf kecil atau angka, bukan nama cadangan.";
           return;
         }
         if($("sk").value==="apartment"&&st.unitPhotos.length&&!$("unitName").value.trim()){$("secMsg").textContent="Isi nama unit sebelum mengunggah foto.";return;}
