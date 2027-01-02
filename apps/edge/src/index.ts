@@ -61,9 +61,33 @@ export default {
 
     // Support Domain 2: swink-xrvlv.my.id -> Pro (xrv/xlv) creator stage route
     if (host === proHost) {
+      if (req.method !== "GET" && req.method !== "HEAD")
+        return withSecurityHeaders(Response.json({error:"canonical_origin_required"},{status:403}));
       const proSlug = path.slice(1).toLowerCase();
       if (SLUG.test(proSlug) && !RESERVED.has(proSlug)) return withSecurityHeaders(await creatorPage(proSlug, req, env, ctx));
       return Response.redirect(`${env.PUBLIC_ORIGIN}/harga`, 302);
+    }
+
+    // The wildcard DNS route is public-only. Do not expose account, operator,
+    // billing or signed internal endpoints on creator/custom hostnames.
+    // The rendered public page uses canonical absolute URLs for lead forms.
+    if (host !== rootHost) {
+      if (req.method !== "GET" && req.method !== "HEAD")
+        return withSecurityHeaders(Response.json({error:"canonical_origin_required"},{status:403}));
+      if (host === `www.${rootHost}`) {
+        const canonical = new URL(env.PUBLIC_ORIGIN);
+        canonical.pathname = path;
+        canonical.search = url.search;
+        return Response.redirect(canonical.toString(),301);
+      }
+      if (host.endsWith(`.${rootHost}`)) {
+        const sub = host.slice(0, -(rootHost.length + 1));
+        return SLUG.test(sub) && !RESERVED.has(sub)
+          ? Response.redirect(`${env.PUBLIC_ORIGIN}/${sub}`,301)
+          : withSecurityHeaders(new Response("Halaman tidak ditemukan",{status:404}));
+      }
+      if (path !== "/") return withSecurityHeaders(new Response("Halaman tidak ditemukan",{status:404}));
+      return withSecurityHeaders(await customDomainPage(host,req,env,ctx));
     }
 
     // --- Developer console (/dev): network allowlist + role + operator key ---
@@ -166,19 +190,6 @@ export default {
     const fanMatch = path.match(/^\/api\/fans\/([a-z0-9-]{3,24})$/);
     if (req.method === "POST" && fanMatch) {
       return withSecurityHeaders(await handleFanCapture(fanMatch[1]!, req, env));
-    }
-
-    // Domain Path 1B: Hosted subdomain ({slug}.swink.my.id -> 301 canonical)
-    if (host.endsWith(`.${rootHost}`)) {
-      const sub = host.slice(0, -(rootHost.length + 1));
-      if (SLUG.test(sub) && !RESERVED.has(sub)) {
-        return Response.redirect(`${env.PUBLIC_ORIGIN}/${sub}`, 301);
-      }
-    }
-
-    // Domain Path 2: Custom domain (namamu.com -> active custom_domains lookup)
-    if (host !== rootHost && !host.endsWith(`.${rootHost}`)) {
-      return withSecurityHeaders(await customDomainPage(host, req, env, ctx));
     }
 
     if (path === "/health") return withSecurityHeaders(await proxyToApi(`${env.API_URL}/health${url.search}`,req));
@@ -724,32 +735,11 @@ async function handleInternalDomainVerify(body: string, env: Env): Promise<Respo
     .first<{ id: number }>();
   if (!page) return Response.json({ error: "page_not_found" }, { status: 404 });
 
-  // REAL live DNS-over-HTTPS CNAME verification
-  let matched = false;
-  let observed: string[] = [];
-  try {
-    const doh = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(hostname)}&type=CNAME`, {
-      headers: { accept: "application/dns-json" }
-    });
-    const ans = (await doh.json()) as { Answer?: Array<{ data?: string }> };
-    observed = (ans.Answer || []).map((a) => String(a.data || "").replace(/\.$/, "").toLowerCase());
-    matched = observed.some((d) => d === "cname.swink.my.id" || d === "swink.my.id");
-  } catch {
-    matched = false;
-  }
-
-  const status = matched ? "active" : "pending_dns";
-  const linked = await env.DB.prepare(
-    `INSERT INTO custom_domains(hostname,page_id,cname_target,status,verified_at)
-     SELECT ?,?,'cname.swink.my.id',?,CASE WHEN ?='active' THEN datetime('now') ELSE NULL END
-     WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND status='active' AND plan=? AND ${ACTIVE_SUBSCRIPTION})
-     AND EXISTS(SELECT 1 FROM pages WHERE id=? AND user_id=? AND status='published')
-     ON CONFLICT(hostname) DO UPDATE SET page_id=excluded.page_id,status=excluded.status,verified_at=excluded.verified_at
-     WHERE EXISTS(SELECT 1 FROM pages WHERE pages.id=custom_domains.page_id AND user_id=?)`)
-    .bind(hostname,page.id,status,status,user.id,user.plan,page.id,user.id,user.id).run();
-  if (!linked.meta.changes) return Response.json({error:"domain_unavailable_or_plan_changed"},{status:409});
-
-  return Response.json({ ok: true, hostname, status, cnameTarget: "cname.swink.my.id", observedCnames: observed });
+  // A CNAME does not prove that this account owns the domain, nor that TLS
+  // and provider hostname routing are active. Do not sell or activate an
+  // unprovisioned custom hostname. Re-enable through a scoped ownership
+  // challenge and verified provider activation, not a DNS match alone.
+  return Response.json({ok:false,error:"custom_domain_not_available"},{status:503,headers:{"cache-control":"no-store"}});
 }
 
 async function handleTrackClick(slug: string, blockId: string, env: Env): Promise<Response> {

@@ -3053,7 +3053,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        out.textContent = `Gagal (${res.status}): ${data.error || "periksa paket xrv/xlv dan nama domain"}`;
+        out.textContent = data.error==="custom_domain_not_available" ? "Domain pribadi belum tersedia. Gunakan alamat Swink." : `Gagal (${res.status}): ${data.error || "periksa paket xrv/xlv dan nama domain"}`;
         return;
       }
       out.textContent = data.status === "active"
