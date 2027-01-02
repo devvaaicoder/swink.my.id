@@ -161,7 +161,7 @@ defmodule SwinkApi.PlansTest do
 
     test "reports every violation at once" do
       assert {:error, reasons} = Plans.enforce_on_doc(doc(4, %{"coverAssetId" => "cov_1"}), :free)
-      assert Enum.any?(reasons, &String.contains?(&1, "pratinjau"))
+      assert Enum.any?(reasons, &String.contains?(&1, "template dan section dasar"))
       assert Enum.any?(reasons, &String.contains?(&1, "Maksimal foto"))
       assert length(reasons) >= 4
     end
