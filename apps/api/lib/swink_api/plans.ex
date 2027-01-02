@@ -16,7 +16,7 @@ defmodule SwinkApi.Plans do
 
   @entitlements %{
     free: %{
-      can_publish: false,
+      can_publish: true,
       max_photos: 0,
       media_bytes: 0,
       max_sections: 3,
@@ -28,7 +28,7 @@ defmodule SwinkApi.Plans do
       custom_font_and_glass: false,
       zero_code_landing: :none,
       max_landing_elements: 0,
-      max_stages_per_account: 0
+      max_stages_per_account: 1
     },
     xrv: %{
       can_publish: true,
@@ -143,7 +143,7 @@ defmodule SwinkApi.Plans do
     count = if is_list(blocks), do: length(blocks), else: 0
 
     []
-    |> check(not limits.can_publish, "Swink.free hanya untuk pratinjau.")
+    |> check(plan == :free and not free_doc?(doc), "Free: template dan section dasar saja (maksimal 3 layar).")
     |> check(
       count > limits.max_sections,
       "Paket swink.#{plan} maksimal #{limits.max_sections} section (dokumen berisi #{count})."
@@ -168,6 +168,30 @@ defmodule SwinkApi.Plans do
     case Map.get(block, key, []) do
       list when is_list(list) -> Enum.filter(list, &is_map/1)
       _ -> []
+    end
+  end
+
+  defp free_doc?(doc) do
+    theme = doc["theme"] || %{}
+    profile = doc["profile"] || %{}
+    surfaces = %{"free-portrait" => "pastel", "free-stack" => "matte", "free-grid" => "abstract"}
+    with true <- is_map(theme) and is_map(profile),
+         true <- Map.has_key?(surfaces, theme["template"]),
+         true <- theme["layout"] == "full",
+         true <- theme["surface"] in [nil, surfaces[theme["template"]]],
+         true <- Enum.all?(~w(backgroundAssetId canvas font buttonShape sectionShape), &is_nil(theme[&1])),
+         true <- Enum.all?(~w(avatarCrop coverCrop), &is_nil(profile[&1])),
+         [%{"type" => "links"} | rest] <- doc["blocks"] do
+      Enum.all?(rest, fn block ->
+        is_map(block) and block["type"] == "section" and
+          block["design"] in [nil, "bento", "editorial", "gallery", "horizontal", "cards"] and
+          is_nil(block["countdownAt"]) and
+          Enum.all?(items(block, "items"), fn item ->
+            Enum.all?(~w(assetId imageUrl imageMode col row), &is_nil(item[&1]))
+          end)
+      end)
+    else
+      _ -> false
     end
   end
 

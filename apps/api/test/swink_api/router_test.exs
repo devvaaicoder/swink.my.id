@@ -223,7 +223,7 @@ defmodule SwinkApi.RouterTest do
         |> SwinkApi.Router.call(SwinkApi.Router.init([]))
 
       assert conn.status == 403
-      assert Jason.decode!(conn.resp_body)["reasons"] |> Enum.any?(&String.contains?(&1, "pratinjau"))
+      assert Jason.decode!(conn.resp_body)["reasons"] |> Enum.any?(&String.contains?(&1, "template dan section dasar"))
     end
   end
 

@@ -108,7 +108,7 @@ test("Free marketing demo never exposes an active editor on initial render", () 
   const harga = readFileSync(htmlPath("/harga"), "utf8");
   assert.match(harga, /25 foto per halaman, total media akun 5 MB/);
   assert.match(harga, /50 foto per halaman, total media akun 15 MB/);
-  assert.match(harga, /Tidak dapat mengedit premium, ekspor JSON, atau menerbitkan/);
+  assert.match(harga, /Satu link-in-bio publik · maksimal 3 layar/);
 });
 
 test("Phase2 template collections and streamed niche media remain behind the verified editor",()=>{

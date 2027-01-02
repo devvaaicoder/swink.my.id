@@ -77,7 +77,7 @@ test("renderer includes floating watermark for swink.free and omits it for swink
   assert.doesNotMatch(xrvHtml, /class="wm"/);
 });
 
-test("Free is demo-only; paid landing elements, visual styles, and images are plan-bounded", () => {
+test("Free excludes paid landing elements, visual styles, and images", () => {
   const doc = makeDoc(1);
   doc.blocks = [{id:"hero",type:"landing",variant:"lp-hero",items:[]},{id:"faq",type:"landing",variant:"lp-faq",items:[]}];
   assert.equal(enforcePlanOnDoc(doc,"free").ok,false);
@@ -114,7 +114,7 @@ test("Free is demo-only; paid landing elements, visual styles, and images are pl
   doc.blocks[0].items.push(...Array.from({length:25},()=>({url:"https://example.com/p.jpg"})));
   assert.equal(countPagePhotos(doc),51);
   assert.equal(enforcePlanOnDoc(doc,"xlv").ok,false);
-  assert.equal(PLAN_ENTITLEMENTS.free.maxStagesPerAccount,0);
+  assert.equal(PLAN_ENTITLEMENTS.free.maxStagesPerAccount,1);
   assert.equal(PLAN_ENTITLEMENTS.xrv.mediaBytes,5000000);
   assert.equal(PLAN_ENTITLEMENTS.xlv.mediaBytes,15000000);
 });
@@ -135,4 +135,14 @@ test("paid full-page renderer groups profile and primary links without editor la
  }
  doc.theme.layout="flow";
  assert.doesNotMatch(renderPublicPage(doc,"sample","https://swink.my.id",{plan:"xlv"}),/class="profile-links"/);
+});
+
+test("Free three-screen manual document requires free template and fixed basic screen settings",()=>{
+ const doc={version:1,niche:"dj",profile:{name:"Manual"},theme:{preset:"neon",template:"free-grid",layout:"full",surface:"abstract"},blocks:[{id:"links",type:"links",items:[{label:"Link",url:"https://example.invalid"}]},{id:"one",type:"section",design:"cards",items:[{title:"One"}]},{id:"two",type:"section",design:"bento",items:[{title:"Two"}]}]};
+ assert.equal(enforcePlanOnDoc(doc,"free").ok,true);
+ assert.equal(PLAN_ENTITLEMENTS.free.canUseAIBuilder,false);
+ assert.equal(PLAN_ENTITLEMENTS.free.canUsePaidFeatures,false);
+ assert.equal(PLAN_ENTITLEMENTS.free.maxStagesPerAccount,1);
+ assert.match(renderPublicPage(doc,"manual","https://swink.my.id",{plan:"free"}),/class="wm"/);
+ for(const theme of [{...doc.theme,layout:"flow"},{...doc.theme,font:"mono"},{...doc.theme,template:"xrv-pastel"},{...doc.theme,surface:"doodle"}])assert.equal(enforcePlanOnDoc({...doc,theme},"free").ok,false);
 });

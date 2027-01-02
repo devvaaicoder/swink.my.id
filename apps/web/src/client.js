@@ -632,7 +632,7 @@
     };
     const RES = new Set(["admin", "api", "www", "app", "login", "swink", "support", "studio", "daftar", "masuk", "pengaturan", "template", "fitur", "artikel", "harga", "bayar", "preview", "panduan", "dashboard", "media", "privasi", "ketentuan", "lapor", "blog", "sitemap", "robots", "cname", "health", "dev", "contoh"]);
     const PLAN_META = {
-      free: { max: 0, customCount: 0, label: "Demo saja", hint: "swink.free: hanya demo tanpa akses edit, ekspor, unggah, atau terbit." },
+      free: { max: 3, customCount: 0, label: "3 layar", hint: "swink.free: 1 halaman publik, 3 layar dasar, watermark Swink. Tanpa unggah media atau AI Builder." },
       xrv: { max: 7, customCount: 3, label: "6+1 layar", hint: "swink.xrv: 6+1 layar penuh (3 Custom Section + 1 Footer khusus dari 7 template), sampul modern, BG kustom, bebas watermark." },
       xlv: { max: 10, customCount: 6, label: "9+1 layar", hint: "swink.xlv: 9+1 layar flagship (6 Custom Section + 1 Footer khusus), font, kotak kaca, sudut kartu, kendali komponen tanpa batas." }
     };
@@ -804,10 +804,10 @@
     let expiryTimer;
     let wizardStep = 0;
     let uploadPending = 0;
-    const canEdit = () => authorized && Date.now()<paidExpiry && (st.plan === "xrv" || st.plan === "xlv") && !$("studioEditor").hidden;
+    const canEdit = () => authorized && Date.now()<paidExpiry && ["free","xrv","xlv"].includes(st.plan) && !$("studioEditor").hidden;
     const requireEditor = () => {
       if (canEdit()) return true;
-      $("authStatus").textContent = "Pilih paket aktif XRV/XLV untuk mengedit.";
+      $("authStatus").textContent = "Masuk dengan akun aktif untuk mengedit.";
       return false;
     };
     const wizardHelpText = ["Pilih niche dan layout awal.", "Isi identitas, foto dan tampilan panggung.", "Atur tombol dan akun sosial.", "Tambahkan konten, video, foto dan border.", "Tinjau tampilan sebelum diterbitkan.", "Terbitkan hanya setelah verifikasi paket oleh server."];
@@ -821,7 +821,7 @@
       $("wizardHelp").textContent = wizardHelpText[wizardStep];
     };
     const TEMPLATE_COLLECTION = {
-      free:[["free-portrait","Portrait","pastel","flow","list"],["free-stack","Stack","matte","flow","list"],["free-grid","Grid","abstract","full","grid"]],
+      free:[["free-portrait","Portrait","pastel","full","list"],["free-stack","Stack","matte","full","list"],["free-grid","Grid","abstract","full","grid"]],
       xrv:[["xrv-pastel","Pastel","pastel","flow","list"],["xrv-clay","Clay","clay","flow","grid"],["xrv-matte","Matte","matte","flow","list"],["xrv-abstract","Abstract","abstract","full","grid"],["xrv-doodle","Doodle","doodle","full","grid"]],
       xlv:[["xlv-atelier","Atelier","clay","full","grid"],["xlv-mosaic","Mosaic","abstract","full","grid"],["xlv-gallery","Gallery","pastel","full","grid"],["xlv-editorial","Editorial","matte","flow","list"],["xlv-arcade","Arcade","doodle","full","grid"]]
     };
@@ -1208,7 +1208,15 @@
       setTag("lockGlass", isXlv, "xlv");
       setTag("lockRadius", isXlv, "xlv");
 
+      $("slayout").disabled=!isXrv;
+      for(const id of ["studioVideo","videoAspect","videoAutoplay","videoSlot","photoSlot","galleryUrl","ltImportBtn"])$(id).disabled=!isXrv;
       if (!isXrv) {
+        const choice=TEMPLATE_COLLECTION.free.find(t=>t[0]===st.template)||TEMPLATE_COLLECTION.free[0];
+        st.template=choice[0];st.surface=choice[2];st.buttonShape="";st.sectionShape="";st.layoutExplicit=true;$("slayout").value="full";
+        $("studioSurface").value=st.surface;$("buttonShape").value="";$("sectionShape").value="";
+        const basic=["bento","editorial","gallery","horizontal","cards"];
+        if(!basic.includes(st.s2Layout))st.s2Layout="bento";
+        if(!basic.includes(st.s3Style))st.s3Style="cards";
         $("sbg").value = "none";
         if (PRO_FOOTERS.has(st.s6Footer)) st.s6Footer = "basic-cta";
         if (st.s2Layout === "custom" || XLV_LP_PRESETS.has(st.s2Layout)) st.s2Layout = "bento";
@@ -1287,7 +1295,7 @@
       const sug = SMART_SUGGEST[k] || SMART_SUGGEST.dj;
       if ($("suggestText")) $("suggestText").textContent = sug.note;
 
-      const customCards = st.customs
+      const customCards = (isXrv ? st.customs : [])
         .map((c, idx) => {
           const slideNo = idx + 4;
           const unlocked = idx < meta.customCount;
@@ -1354,7 +1362,7 @@
           ${renderTileEditor("s3", st.s3Tiles, isXrv, true)}
         </details>
         ${customCards}
-        <div class="slot-card">
+        <div class="slot-card"${isXrv?"":" hidden"}>
           <div class="slot-top"><b>${isXrv ? `Layar ${meta.max} · Footer Panggung (7 opsi)` : "Footer di Layar 3 (3 Basic · 4 Pro xrv+)"} <span class="lock-tag open">${isXrv ? "7 opsi · branding halus" : "3 basic · branding swink"}</span></b><button type="button" class="slot-jump" data-jump="${footerSlideIdx}">Lihat</button></div>
           <div class="row2">
             <select data-bind="s6Footer" aria-label="Template Footer">
@@ -1388,6 +1396,7 @@
     };
 
     const renderStudio = () => {
+      if(st.plan==="free"&&authorized)syncPlanLocks();
       const k = $("sk").value;
       const s = $("su").value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
       const isXrv = st.plan === "xrv" || st.plan === "xlv";
@@ -1426,13 +1435,13 @@
         })
         .join("");
 
-      const s3DockedFooter = !isXrv ? `<div class="s3-foot-dock">${renderFooterContent(s, false, true)}</div>` : "";
-      const s3TilesToRender = isXrv ? st.s3Tiles : st.s3Tiles.slice(0, 2);
+      const s3DockedFooter = "";
+      const s3TilesToRender = st.s3Tiles;
 
       const slides = [
         `<section class="slide slide-1" data-slide="0">${coverHtml}${avatarHtml}<h3>${esc($("sn").value || "Nama kamu")}</h3><div class="handle-pill">@${esc(s || "namakamu")}</div><p class="s-sub">${esc($("sb").value)}</p>${socialHtml ? `<div class="social-row">${socialHtml}</div>` : ""}<div class="${st.linkLayout==="grid"?"studio-links-grid":""}" style="width:100%;margin-top:4px;${borderStyle("links")}">${linksHtml}</div></section>`,
         `<section class="slide" data-slide="1" style="${borderStyle("s2")}"${finishAttr("s2")}><h3>${esc(st.s2Title)}</h3>${renderSection2(k, isXrv, isXlv)}</section>`,
-        `<section class="slide" data-slide="2" style="${borderStyle("s3")}"${finishAttr("s3")}><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(isXrv ? st.s3Style : "cards", s3TilesToRender, k, isXrv, st.s3Title, isXlv,"s3")}${s3DockedFooter}</section>`
+        `<section class="slide" data-slide="2" style="${borderStyle("s3")}"${finishAttr("s3")}><h3>${esc(st.s3Title)}</h3>${renderFlexibleTiles(st.s3Style, s3TilesToRender, k, isXrv, st.s3Title, isXlv,"s3")}${s3DockedFooter}</section>`
       ];
 
       if (isXrv) {
@@ -1804,7 +1813,7 @@
       });
     }
 
-    const photoLimit = () => st.plan === "xlv" ? 50 : 25;
+    const photoLimit = () => st.plan === "free" ? 0 : st.plan === "xlv" ? 50 : 25;
     const activeTileBuckets = () => [
       st.s2Tiles, st.s3Tiles, ...st.customs.slice(0, PLAN_META[st.plan].customCount)
         .filter((_,i)=>!(st.video.trim() && i===st.videoSlot) && !(st.gallery.length && i===st.photoSlot)).map(c=>c.tiles)
@@ -1851,8 +1860,8 @@
       if (!res.ok || !data.ok || !data.key) throw new Error(data.error || "Unggah foto ditolak server.");
       return data.key;
     };
-    const nicheMediaAllowed=()=>["dj","apartment"].includes($("sk").value);
-    const mediaBudget=()=>1000000*(nicheMediaAllowed()?(st.plan==="xlv"?100:50):(st.plan==="xlv"?15:5));
+    const nicheMediaAllowed=()=>st.plan!=="free"&&["dj","apartment"].includes($("sk").value);
+    const mediaBudget=()=>st.plan==="free"?0:1000000*(nicheMediaAllowed()?(st.plan==="xlv"?100:50):(st.plan==="xlv"?15:5));
     const soundCloudUrl=raw=>{
       const candidate=String(raw||"").trim();
       const url=httpsUrl(candidate.startsWith("soundcloud.com/")?"https://"+candidate:candidate);
@@ -1981,6 +1990,7 @@
     for(const id of ["djEnabled","djVariant","djTitle","gigTitle","gigDate","gigVenue","gigCity","gigLink","unitName","unitLocation","unitCapacity","unitAmenities","unitType","unitDuration","unitPrice","unitOriginalPrice","unitPromo","unitBooking"])$(id).addEventListener("input",()=>{if(requireEditor()){if(["djVariant","djTitle"].includes(id))$("djEnabled").checked=true;renderStudio();}});
     $("sk").addEventListener("change",()=>{if(!requireEditor())return;clearNicheRecords();const classicDj=st.classicNiche==="dj"&&$("sk").value==="dj";$("djEnabled").checked=classicDj;$("djVariant").value="vinyl";$("djTitle").value=classicDj?"Midnight Frequency":"Showcase DJ";if(st.template.startsWith("xrv-niche-")){st.template="";st.surface="";st.accent="";}updateTemplatePicker();updateGallery();updateNicheMedia();renderStudio();});
     const uploadMissingMedia = async slug => {
+      if(st.plan==="free")return;
       if(nicheMediaAllowed())for(const r of [...st.nicheFiles,...allUnitPhotos(),...(st.djLogo?[st.djLogo]:[])])if(!r.assetId)r.assetId=await (r.kind==="logo"&&r.dataUrl?uploadMediaReal(slug,"tile",r.dataUrl):rawUpload(slug,r));
       if (st.a && !st.aKey) st.aKey=await uploadMediaReal(slug,"avatar",st.a);
       if (st.c && !st.cKey) st.cKey=await uploadMediaReal(slug,"cover",st.c);
@@ -2089,7 +2099,7 @@
     $("sglass").addEventListener("input",()=>{if(requireEditor())st.glassExplicit=true;});
     ["sn", "sb", "su", "slayout", "sbg", "sfont", "sglass", "sradius"].forEach((id) => $(id).addEventListener("input", renderStudio));
 
-    // Studio remains inert until the server confirms an active paid plan.
+    // Studio remains inert until server confirms an eligible account.
 
     // Studio Cancel, Clear Media, and Full Reset actions
     const resetStudioToNiche = (msg) => {
@@ -2110,7 +2120,7 @@
       st.seo = { indexable: true, desc: "" };
       if ($("seoIndex")) $("seoIndex").checked = true;
       if ($("seoDesc")) $("seoDesc").value = "";
-      renderSecControls();
+      syncPlanLocks();updateTemplatePicker();renderSecControls();
       renderStudio();
       $("secMsg").textContent = msg;
     };
@@ -2209,6 +2219,7 @@
     }
     const buildPageDocV1 = () => {
       if (!canEdit()) throw new Error("Demo tidak menghasilkan dokumen penerbitan.");
+      if(st.plan==="free")syncPlanLocks();
       if(st.classicNiche&&st.classicNiche!==$("sk").value)throw new Error("Isi contoh berasal dari niche sebelumnya. Terapkan contoh niche aktif atau kembali ke niche awal.");
       const cleanSocials = {};
       for(const [key,raw] of Object.entries(st.socials)){
@@ -2224,7 +2235,7 @@
         id,type:"section",title,layout:mode==="cards"?"list":"grid",
         ...(st.sectionVisualExplicit?{design:SECTION_DESIGNS.includes(mode)?mode:"bento"}:{}),
         ...(mode==="countdown"?{countdownAt:st.countdowns[styleKey]}:{}),
-        items:tiles.map(tile=>({title:String(tile.title||"Sorotan"),desc:String(tile.desc||""),...(tile.assetId?{assetId:tile.assetId,...(tile.imageMode?{imageMode:tile.imageMode}:{})}:{}),...(tile.url?{url:httpsUrl(tile.url)}:{}),...(st.sectionVisualExplicit?{...(tile.color&&tile.color!=="#ffffff"?{color:tile.color}:{}),col:[2,3,4,6].includes(tile.col)?tile.col:3,row:tile.row===2?2:1}:{})})),
+        items:tiles.map(tile=>({title:String(tile.title||"Sorotan"),desc:String(tile.desc||""),...(tile.assetId?{assetId:tile.assetId,...(tile.imageMode?{imageMode:tile.imageMode}:{})}:{}),...(tile.url?{url:httpsUrl(tile.url)}:{}),...(st.sectionVisualExplicit?{...(tile.color&&tile.color!=="#ffffff"?{color:tile.color}:{}),...(st.plan!=="free"?{col:[2,3,4,6].includes(tile.col)?tile.col:3,row:tile.row===2?2:1}:{})}:{})})),
         ...docStyle(styleKey)
       });};
       const items=st.s1Links.map((lk,idx)=>{
@@ -2280,13 +2291,13 @@
           blocks.push({id:"landing-"+i,type:"landing",variant:c.preset,title:c.title,items:c.tiles.map(t=>({title:t.title,desc:t.desc})),...docStyle("c"+i)});
         }else blocks.push(section("custom-"+i,c.title,c.tiles,c.preset,"c"+i));
       }
-      blocks.push({id:"footer",type:"section",title:st.s6Title,layout:st.s6Footer==="pro-split"?"grid":"list",items:items.slice(0,2).map(l=>({title:l.label,desc:"Buka tautan",url:l.url})),...docStyle("footer")});
+      if(st.plan!=="free")blocks.push({id:"footer",type:"section",title:st.s6Title,layout:st.s6Footer==="pro-split"?"grid":"list",items:items.slice(0,2).map(l=>({title:l.label,desc:"Buka tautan",url:l.url})),...docStyle("footer")});
       const crop=(pos,zoom)=>({x:pos.x,y:pos.y,zoom:Math.round(zoom*100)});
       const hasCrop=(pos,zoom)=>pos.x!==50||pos.y!==50||zoom!==1;
       return {version:1,niche:$("sk").value,profile:{
         name:($("sn").value.trim()||"Nama Kamu").slice(0,40),bio:$("sb").value.trim().slice(0,155),
         ...(st.aKey?{avatarAssetId:st.aKey,...(hasCrop(st.aPos,st.aZoom)?{avatarCrop:crop(st.aPos,st.aZoom)}:{})}:{}),...(st.cKey?{coverAssetId:st.cKey,...(hasCrop(st.cPos,st.cZoom)?{coverCrop:crop(st.cPos,st.cZoom)}:{})}:{}),...(Object.keys(cleanSocials).length?{socials:cleanSocials}:{})
-      },theme:{...(st.template?{template:st.template}:{}),...(st.surface?{surface:st.surface}:{}),...(st.layoutExplicit?{layout:$("slayout").value}:{}),...(st.buttonShape?{buttonShape:st.buttonShape}:{}),...(st.sectionShape?{sectionShape:st.sectionShape}:{}),preset:`${$("sk").value}-default`,accent:/^#[0-9a-fA-F]{6}$/.test(st.accent||"")?st.accent:({"dj":"#ff2fa3","dev":"#3ddc97","yt":"#e62117","sm":"#ff7aa5","gm":"#2be6ff","apartment":"#f3b63f"}[$("sk").value] || "#ff2fa3"),
+      },theme:{...(st.template?{template:st.template}:{}),...(st.surface?{surface:st.surface}:{}),...(st.plan==="free"?{layout:"full"}:st.layoutExplicit?{layout:$("slayout").value}:{}),...(st.plan!=="free"&&st.buttonShape?{buttonShape:st.buttonShape}:{}),...(st.plan!=="free"&&st.sectionShape?{sectionShape:st.sectionShape}:{}),preset:`${$("sk").value}-default`,accent:/^#[0-9a-fA-F]{6}$/.test(st.accent||"")?st.accent:({"dj":"#ff2fa3","dev":"#3ddc97","yt":"#e62117","sm":"#ff7aa5","gm":"#2be6ff","apartment":"#f3b63f"}[$("sk").value] || "#ff2fa3"),
         ...(st.bgKey?{backgroundAssetId:st.bgKey}:{}),
         ...(["aurora","prism","borealis","sunset","silk"].includes($("sbg").value)&&!st.bgKey?{canvas:$("sbg").value}:{}),
         ...(st.plan==="xlv"?{font:$("sfont").value}:{})
@@ -2318,10 +2329,10 @@
     // Verify exact canonical reserialization before committing editor state.
     const hydrateDraft=(doc,slug)=>{
       const count=PLAN_META[st.plan].customCount;
-      if(!doc||doc.version!==1||!NICHE_LINKS[doc.niche]||!Array.isArray(doc.blocks)||doc.blocks.length!==4+count)
+      if(!doc||doc.version!==1||!NICHE_LINKS[doc.niche]||!Array.isArray(doc.blocks)||doc.blocks.length!==(st.plan==="free"?3:4)+count)
         throw new Error("Format draf ini tidak cocok dengan paket/versi Studio aktif. Draf aman di server.");
       const blocks=doc.blocks,links=blocks[0],story=blocks[1],niche=blocks[2],footer=blocks.at(-1);
-      if(links.id!=="links-main"||links.type!=="links"||story.id!=="story"||story.type!=="section"||niche.id!=="niche"||niche.type!=="section"||footer.id!=="footer"||footer.type!=="section")
+      if(links.id!=="links-main"||links.type!=="links"||story.id!=="story"||story.type!=="section"||niche.id!=="niche"||niche.type!=="section"||(st.plan!=="free"&&(footer.id!=="footer"||footer.type!=="section")))
         throw new Error("Struktur draf belum didukung editor ini; tidak ada perubahan disimpan.");
       const ids=["sk","sn","su","sb","sbg","sfont","sglass","sradius","slayout","studioSurface","buttonShape","sectionShape","azoom","czoom","linkLayout","studioVideo","videoAspect","videoAutoplay","videoSlot","photoSlot","seoIndex","seoDesc","djTitle","djVariant","djEnabled","djSoundcloud","djSoundTitle","unitName","unitLocation","unitCapacity","unitAmenities","unitPrice","unitOriginalPrice","unitPromo","unitBooking","gigTitle","gigDate","gigVenue","gigCity","gigLink"];
       const controls=ids.map(id=>[$(id),$(id).value,$(id).checked]);
@@ -2343,7 +2354,7 @@
         st.s1Links=links.items.map((it,i)=>{border("link-"+i,it.style);return {label:it.label,url:it.url,from:it.showFrom?.slice(0,10)||"",until:it.showUntil?.slice(0,10)||""};});
         if(story.countdownAt)st.countdowns.s2=story.countdownAt;if(niche.countdownAt)st.countdowns.s3=niche.countdownAt;st.s2Title=story.title;st.s2Layout=story.design||(story.layout==="list"?"cards":"bento");st.s2Tiles=tiles(story.items);border("s2",story.style);
         st.s3Title=niche.title;st.s3Style=niche.design||(niche.layout==="list"?"cards":"bento");st.s3Tiles=tiles(niche.items);border("s3",niche.style);
-        st.s6Title=footer.title;st.s6Footer=footer.layout==="grid"?"pro-split":"basic-cta";border("footer",footer.style);
+        if(st.plan!=="free"){st.s6Title=footer.title;st.s6Footer=footer.layout==="grid"?"pro-split":"basic-cta";border("footer",footer.style);}
         st.customs=before.customs.map(c=>({...c,tiles:c.tiles.map(t=>({...t,img:"",assetId:""}))}));
         st.video="";st.gallery=[];st.nicheFiles=[];st.djLogo=null;st.units=[];st.unitPhotos=[];st.gigs=[];st.durations=[];
         st.videoSlot=0;st.photoSlot=1;st.autoplay=true;st.videoAspect="";$("djEnabled").checked=false;
@@ -2423,18 +2434,22 @@
           const a = document.createElement("a"); a.href = "/auth/google"; a.textContent = "Login Google"; $("authStatus").append(a);
           return;
         }
-        if (plan !== "xrv" && plan !== "xlv") {
-          $("authStatus").textContent = "Paket Free hanya bisa membuka demo. Pilih XRV atau XLV untuk Studio.";
+        let draftCapabilities={};
+        try{const cap=await fetch("/api/drafts/_capabilities",{credentials:"include",cache:"no-store"});if(cap.ok)draftCapabilities=await cap.json();}catch{}
+        if (!["free","xrv","xlv"].includes(plan) || (plan==="free" && draftCapabilities.freeEditorEnabled!==true)) {
+          $("authStatus").textContent = "Studio Free belum tersedia. Demo tetap dapat dilihat.";
           return;
         }
         const expires=data.user.plan_expires_at;
-        const expiry=expires == null || expires==="" ? Infinity : Date.parse(/^\d{4}-\d{2}-\d{2} /.test(expires)?expires.replace(" ","T")+"Z":expires);
+        const expiry=plan==="free" || expires == null || expires==="" ? Infinity : Date.parse(/^\d{4}-\d{2}-\d{2} /.test(expires)?expires.replace(" ","T")+"Z":expires);
         if(!(expiry>Date.now())) { $("authStatus").textContent="Paket telah kedaluwarsa. Demo tetap tersedia."; return; }
-        paidExpiry=expiry; st.plan = plan; authorized = true;
+        paidExpiry=expiry;
+        const previousPlan=st.plan;st.plan = plan; authorized = true;
+        if(plan==="free"&&previousPlan!=="free")resetStudioToNiche("Studio Free · 3 layar.");
         streamEnabled=false;
         try{const capabilities=await fetch("/api/media/capabilities",{credentials:"include",cache:"no-store"});if(capabilities.ok)streamEnabled=(await capabilities.json()).streamEnabled===true;}catch{}
         draftEnabled=false;draftRevisions.clear();$("draftPanel").hidden=true;
-        try{const response=await fetch("/api/drafts/_capabilities",{credentials:"include",cache:"no-store"});if(response.ok)draftEnabled=(await response.json()).enabled===true;}catch{}
+        draftEnabled=draftCapabilities.enabled===true;
         $("draftPanel").hidden=!draftEnabled;
         clearTimeout(expiryTimer);
         const checkExpiry = () => {
@@ -2544,10 +2559,11 @@
     };
     const updateTemplatePicker=()=>{
       const k=$("sk").value;
-      $("oneTapGrid").innerHTML=templateButtons(templatesFor(st.plan,k),st.template,"ot",k)+`<button type="button" class="ot-btn" data-ot="classic-content"><b>Isi contoh klasik</b><small>Layout &amp; teks sesuai niche aktif</small></button><button type="button" class="ot-btn${!st.template?" on":""}" data-ot="legacy"><b>Tema lama</b><small>Palet niche asli</small></button>`+Object.keys(OLD_TEMPLATES).filter(id=>OLD_TEMPLATES[id][0]===k).map(id=>`<button type="button" class="ot-btn" data-ot="${id}"><b>${id.replaceAll("-"," ")}</b><small>Preset lama · niche aktif</small></button>`).join("");
+      $("oneTapGrid").innerHTML=templateButtons(templatesFor(st.plan,k),st.template,"ot",k)+(st.plan==="free"?"":`<button type="button" class="ot-btn" data-ot="classic-content"><b>Isi contoh klasik</b><small>Layout &amp; teks sesuai niche aktif</small></button><button type="button" class="ot-btn${!st.template?" on":""}" data-ot="legacy"><b>Tema lama</b><small>Palet niche asli</small></button>`+Object.keys(OLD_TEMPLATES).filter(id=>OLD_TEMPLATES[id][0]===k).map(id=>`<button type="button" class="ot-btn" data-ot="${id}"><b>${id.replaceAll("-"," ")}</b><small>Preset lama · niche aktif</small></button>`).join(""));
     };
     $("oneTapGrid").addEventListener("click",e=>{
       const b=e.target.closest("[data-ot]");if(!b||!requireEditor())return;
+      if(st.plan==="free"&&!TEMPLATE_COLLECTION.free.some(t=>t[0]===b.dataset.ot))return;
       if(b.dataset.ot==="classic-content"){if(!applyClassicContent())return;}else if(b.dataset.ot==="legacy"){st.template="";st.surface="";st.buttonShape="";st.sectionShape="";}else if(OLD_TEMPLATES[b.dataset.ot]){
         const [niche,flow,bg,glass,s2,s3,accent]=OLD_TEMPLATES[b.dataset.ot];if(niche!==$("sk").value)return;
         st.template="";st.surface="";st.buttonShape="";st.sectionShape="";$("slayout").value=flow;$("sbg").value=bg;if(st.plan==="xlv")$("sglass").value=glass;st.s2Layout=s2.startsWith("lp-")?"bento":s2;st.s3Style=s3.startsWith("lp-")?"cards":s3;st.accent=accent;
@@ -2557,7 +2573,7 @@
         if(t[0].startsWith("xrv-niche-")){st.accent=({dj:"#ff529d",dev:"#74e2b0",yt:"#ff6459",sm:"#9d3b65",gm:"#44eaff",apartment:"#385948"})[$("sk").value];$("sbg").value="none";}
         // Visual preset never inserts content or moves a user-selected video slot.
       }
-      st.layoutExplicit=true;st.sectionVisualExplicit=true;$("studioSurface").value=st.surface;$("buttonShape").value=st.buttonShape;$("sectionShape").value=st.sectionShape;
+      if(st.plan==="free"){st.buttonShape="";st.sectionShape="";$("slayout").value="full";}st.layoutExplicit=true;st.sectionVisualExplicit=true;$("studioSurface").value=st.surface;$("buttonShape").value=st.buttonShape;$("sectionShape").value=st.sectionShape;
       updateTemplatePicker();renderSecControls();renderStudio();updateNicheMedia();$("secMsg").textContent=b.dataset.ot==="classic-content"?"Contoh niche diterapkan. Edit teks, foto dan tautan sebelum terbit.":"Template diterapkan. Foto, tautan dan konten tetap utuh.";
     });
     if ($("liveCopyBtn")) {
@@ -2931,7 +2947,7 @@
         dashRoot.querySelectorAll("[data-upgrade]").forEach(b=>b.disabled = isDeveloper || !paymentEnabled);
         userLine.innerHTML = `Masuk sebagai <b>${esc(data.user.email)}</b> · Paket aktif: <code>swink.${esc(plan)}</code>${isDeveloper ? " · Developer (permanen)" : ""}`;
         studioBtn.hidden = false;
-        studioBtn.querySelector("span").textContent = plan==="xrv"||plan==="xlv" ? "Buka Studio" : "Lihat demo (Free)";
+        studioBtn.querySelector("span").textContent = plan==="xrv"||plan==="xlv" ? "Buka Studio" : "Buka Studio Free";
         logoutBtn.hidden = false;
         panels.hidden = false;
         const history = document.getElementById("billHistory");
