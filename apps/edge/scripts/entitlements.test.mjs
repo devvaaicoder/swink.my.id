@@ -551,3 +551,48 @@ test("billing history, status and receipts require verified ownership; disabled 
   assert.equal((await get(status+"/receipt",a)).status,200);
   assert.equal((await get(status+"/receipt",b)).status,404);
 });
+
+
+test("new slugs must also work as DNS hostnames, legacy pages and drafts stay readable",async()=>{
+  const f=fixture(), actor={email:"hostname@example.invalid",googleSub:"g-hostname"};
+  const id=f.addUser(actor.email,actor.googleSub,"xlv");f.env.DRAFTS_ENABLED="true";
+  for(const slug of ["-leading","trailing-","---"]){
+    const page=await f.publish(actor,slug);assert.equal(page.status,400);assert.equal((await page.json()).error,"invalid_hosted_slug");
+    const availability=await draftFetch(f,actor,"/api/slugs/"+slug+"/availability");assert.deepEqual(await availability.json(),{ok:true,available:false});
+    const save=await draftFetch(f,actor,"/api/drafts/"+slug,"PUT",{doc:document(),revision:null});assert.equal(save.status,400);
+  }
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM pages").get().n,0);assert.equal(f.db.prepare("SELECT COUNT(*) n FROM creator_drafts").get().n,0);
+  assert.equal((await f.publish(actor,"a-b")).status,200);
+  assert.equal((await edge.fetch(new Request("https://a-b.swink.my.id/"),f.env,f.ctx)).status,200);
+  f.db.prepare("INSERT INTO pages(user_id,slug,niche,doc,status) VALUES (?,?,?,?,?)").run(id,"-legacy","dj",JSON.stringify(document()),"published");
+  assert.equal((await f.publish(actor,"-legacy")).status,200);
+  assert.equal((await edge.fetch(new Request(origin+"/-legacy"),f.env,f.ctx)).status,200);
+  const revision=crypto.randomUUID();
+  f.db.prepare("INSERT INTO creator_drafts(user_id,slug,niche,doc,revision) VALUES (?,?,?,?,?)").run(id,"-legacy-draft","dj",JSON.stringify(document()),revision);
+  const old=await draftFetch(f,actor,"/api/drafts/-legacy-draft");assert.equal(old.status,200);
+  assert.equal((await draftFetch(f,actor,"/api/drafts/-legacy-draft","PUT",{doc:document(),revision})).status,200);
+});
+
+test("developer payment workflow enforces network, key, active developer, CSRF and exact settlement",async()=>{
+  const f=fixture(), actor={email:"operator@example.invalid",googleSub:"goperator"},buyer={email:"buyer@example.invalid",googleSub:"gbuyer"};
+  const op=f.addUser(actor.email,actor.googleSub,"xlv");f.db.prepare("UPDATE users SET role='developer' WHERE id=?").run(op);
+  f.addUser(buyer.email,buyer.googleSub);f.env.DEV_ALLOW_IPS="192.0.2.10";f.env.DEV_ACCESS_KEY="local-only-test-key";
+  const pay=await f.pay(buyer.email,buyer.googleSub);assert.equal(pay.status,201);const {payment_id:id}=await pay.json();
+  const req=(path,{method="GET",body,ip="192.0.2.10",cookie,csrf}={})=>edge.fetch(new Request(origin+path,{method,headers:{"cf-connecting-ip":ip,"content-type":"application/json",...(cookie?{cookie}:{}),...(csrf?{"x-dev-csrf":csrf}:{})},...(body?{body:JSON.stringify(body)}:{})}),f.env,f.ctx);
+  assert.equal((await req("/dev/api/payments",{ip:"192.0.2.11"})).status,403);
+  assert.equal((await req("/dev/api/payments")).status,401);
+  assert.equal((await req("/dev/login",{method:"POST",body:{email:buyer.email,key:f.env.DEV_ACCESS_KEY}})).status,401);
+  const login=await req("/dev/login",{method:"POST",body:{email:actor.email,key:f.env.DEV_ACCESS_KEY}});assert.equal(login.status,200);
+  const cookie=login.headers.get("set-cookie").split(";")[0];assert.match(login.headers.get("set-cookie"),/HttpOnly; Secure; SameSite=Strict/);
+  const panel=await req("/dev/",{cookie});assert.equal(panel.status,200);const ui=await panel.text();assert.match(ui,/Pembayaran QRIS/);assert.match(ui,/Hasil review belum dapat dipastikan/);
+  const csrf=ui.match(/const CSRF = "([A-Za-z0-9_-]+)"/)[1];
+  const order=await req("/dev/api/payments",{cookie});assert.equal(order.status,200);assert.equal((await order.json()).payments[0].status,"pending");
+  const proof=await req("/dev/api/payments/"+id+"/proof",{cookie});assert.equal(proof.status,200);assert.equal(proof.headers.get("content-disposition"),"attachment");
+  const review={id,decision:"confirmed",transfer_reference:"LOCALREF123",settled_amount:29000,settlement_verified:true};
+  assert.equal((await req("/dev/api/payments/review",{method:"POST",body:review,cookie})).status,403);
+  assert.equal((await req("/dev/api/payments/review",{method:"POST",body:{...review,settled_amount:1},cookie,csrf})).status,422);
+  assert.equal((await req("/dev/api/payments/review",{method:"POST",body:review,cookie,csrf})).status,200);
+  assert.equal(f.db.prepare("SELECT plan FROM users WHERE email=?").get(buyer.email).plan,"xrv");
+  assert.equal((await req("/dev/api/payments/review",{method:"POST",body:review,cookie,csrf})).status,409);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM dev_audit WHERE action='payment.confirmed'").get().n,1);
+});

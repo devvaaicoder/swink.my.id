@@ -1145,7 +1145,7 @@ function render(){
   const prefix = {akun:formAkun, pembayaran:formPembayaran, halaman:formHalaman, domain:formDomain, config:formConfig, akses:formAkses, sql:formSql, diag:formDiag}[tab] || (()=> '');
   const listing = {akun:listAkun, pembayaran:formPembayaran, halaman:listHalaman, domain:listDomain, config:()=>'', akses:formAkses, sql:formSql, diag:formDiag, audit:listAudit}[tab] || (()=> '');
   $('#panel').innerHTML = prefix() + (tab === 'pembayaran' ? '' : listing()) + '<div id="out"></div>';
-  if (tab === 'pembayaran') loadPayments().then(renderPayments);
+  if (tab === 'pembayaran') loadPayments().then(renderPayments).catch(()=>{const el=$('#payments');if(el)el.textContent='Gagal memuat pembayaran. Buka tab Pembayaran kembali.';});
 }
 
 document.addEventListener('click', async (e) => {
@@ -1158,9 +1158,14 @@ document.addEventListener('click', async (e) => {
     const settledAmount = decision === 'confirmed' ? prompt('Masukkan nominal rupiah yang benar-benar masuk pada transaksi asli di ledger merchant (angka tanpa titik):') : '';
     if (decision === 'confirmed' && (!transferReference || !/^[0-9]+$/.test(settledAmount || '') || !confirm('Penerima, nominal, dan referensi sudah cocok dengan transaksi asli di ledger merchant?'))) return;
     pay.disabled = true;
-    const done = await post('/dev/api/payments/review', {id: pay.dataset.payment, decision, reason, transfer_reference: transferReference, settlement_verified: decision === "confirmed", settled_amount: Number(settledAmount)});
-    if (!done.ok) { alert(done.error || 'gagal'); pay.disabled = false; return; }
-    render();
+    try {
+      const done = await post('/dev/api/payments/review', {id: pay.dataset.payment, decision, reason, transfer_reference: transferReference, settlement_verified: decision === "confirmed", settled_amount: Number(settledAmount)});
+      if (!done.ok) { alert(done.error || 'gagal'); pay.disabled = false; return; }
+      render();
+    } catch {
+      alert('Hasil review belum dapat dipastikan. Buka ulang daftar pembayaran dan periksa status sebelum mencoba lagi.');
+      render();
+    }
     return;
   }
   const btn = e.target.closest('[data-act]');
