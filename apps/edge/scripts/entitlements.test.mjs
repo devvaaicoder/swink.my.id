@@ -98,6 +98,34 @@ test("Free editor opt-in: one basic three-screen page with watermark, no premium
   const publicPage=await edge.fetch(new Request(origin+"/free-manual"),f.env,f.ctx);
   assert.equal(publicPage.status,200);assert.match(await publicPage.text(),/class="wm"/);
 });
+test("creator wildcard hostnames only redirect public reads; canonical host owns account routes",async()=>{
+  const f=fixture(),actor={email:"routing@example.invalid",googleSub:"grouting"};
+  f.addUser(actor.email,actor.googleSub,"xrv");
+  assert.equal((await f.publish(actor,"routing-stage")).status,200);
+  const fetchHost=(host,path="/",method="GET")=>edge.fetch(new Request("https://"+host+path,{method,headers:{"cookie":f.cookie(actor.email,actor.googleSub)}}),f.env,f.ctx);
+  const pub=await fetchHost("routing-stage.swink.my.id");
+  assert.equal(pub.status,301);assert.equal(pub.headers.get("location"),origin+"/routing-stage");
+  const www=await fetchHost("www.swink.my.id","/studio/?plan=free");
+  assert.equal(www.status,301);assert.equal(www.headers.get("location"),origin+"/studio/?plan=free");
+  assert.equal((await fetchHost("api.swink.my.id","/api/drafts")).status,404);
+  assert.equal((await fetchHost("routing-stage.swink.my.id","/api/payments","POST")).status,403);
+  assert.equal((await fetchHost("routing-stage.swink.my.id","/internal/account","POST")).status,403);
+  // An already-approved mapping keeps its page, but never private endpoints.
+  f.db.prepare("INSERT INTO custom_domains(hostname,page_id,status) SELECT ?,id,'active' FROM pages WHERE slug=?").run("creator.example.invalid","routing-stage");
+  assert.equal((await fetchHost("creator.example.invalid","/")).status,200);
+  assert.equal((await fetchHost("creator.example.invalid","/api/payments")).status,404);
+  assert.equal((await fetchHost("creator.example.invalid","/api/fans/routing-stage","POST")).status,403);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM payment_orders").get().n,0);
+  assert.equal(f.db.prepare("SELECT COUNT(*) n FROM fans").get().n,0);
+});
+test("custom domain onboarding does not mark DNS-only candidates active",async()=>{
+ const f=fixture(),actor={email:"custom-domain@example.invalid",googleSub:"gcustom-domain"};
+ f.addUser(actor.email,actor.googleSub,"xrv");
+ assert.equal((await f.publish(actor,"domain-stage")).status,200);
+ const res=await f.call("/internal/domains/verify",{...actor,slug:"domain-stage",hostname:"creator.example.invalid"});
+ assert.equal(res.status,503);assert.equal((await res.json()).error,"custom_domain_not_available");
+ assert.equal(f.db.prepare("SELECT COUNT(*) n FROM custom_domains").get().n,0);
+});
 test("stage capacity and owner identity; paid lifetime grant remains valid; expiry forbids write",async()=>{
   const f=fixture();const a={email:"xrv@example.invalid",googleSub:"gxrv"};f.addUser(a.email,a.googleSub,"xrv");
   assert.equal((await f.publish(a,"xrv-first")).status,200);

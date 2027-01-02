@@ -228,7 +228,7 @@ export const PLANS: PlanInfo[] = [
     name: "swink.xrv",
     badge: "Zero-Coding Starter",
     screenLabel: "6+1 layar",
-    tagline: "Panggung & landing page zero-coding pemula (akses setengah elemen: 2/5 blok landing page), kanvas drag 6×3, bebas watermark, dan domain sendiri.",
+    tagline: "Panggung & landing page zero-coding pemula (akses setengah elemen: 2/5 blok landing page), kanvas drag 6×3, bebas watermark; domain pribadi direncanakan.",
     maxSections: 7,
     price: 29000,
     originalPrice: 49000,
@@ -242,7 +242,7 @@ export const PLANS: PlanInfo[] = [
       "Kanvas Bebas Drag & Rasio 6×3 + sampul modern + background gambar/kanvas",
       "Maksimal 25 foto per halaman, total media akun 5 MB; DJ/Apartment hingga 50 MB saat media khusus diaktifkan",
       "Semua 7 template Footer (3 Basic + 4 Pro) + rincian statistik klik per tautan",
-      "Domain sendiri 1 panggung (CNAME) + jalur Pro swink-xrvlv.my.id (Rencana)"
+      "Jalur Pro swink-xrvlv.my.id; domain pribadi dalam persiapan"
     ]
   },
   {

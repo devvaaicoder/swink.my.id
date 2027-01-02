@@ -267,18 +267,18 @@ function homePage(): PageMeta {
 <section id="routing-domain" data-story-sec>
   <span class="eyebrow">${iconSvg("globe")} Routing Alamat &amp; Alternatif Domain Gratis</span>
   <h2>Punya alamat rapi dengan <span class="grad-text">swink.xrv / xlv</span>.</h2>
-  <p class="sub">Tidak perlu membeli domain terpisah. Paket aktif mendapat dua jalur alamat dan mendukung domain sendiri.</p>
+  <p class="sub">Tidak perlu membeli domain terpisah. Setiap halaman terbit mendapat dua jalur alamat bawaan. Domain pribadi sedang disiapkan.</p>
   <div class="bento-grid">
     <article class="bento-card span-6" style="--c1:#22d3ee;--c2:#10b981">
       <div class="bento-head"><span class="bento-tag">Alternatif Free Plan</span></div>
       <h3>Path utama + subdomain gratis</h3>
-      <p>Pengguna <b>swink.xrv / xlv</b> memakai alamat kanonik berbasis path dan subdomain singkat yang otomatis meneruskan ke halaman utama.</p>
+      <p>Pengguna Free, XRV, dan XLV memakai alamat kanonik berbasis path dan subdomain singkat yang otomatis meneruskan ke halaman utama.</p>
       <div class="route-url">swink.my.id/namamu<br>namamu.swink.my.id → 301 ke kanonik</div>
     </article>
     <article class="bento-card span-6" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <div class="bento-head"><span class="bento-tag">swink.xrv &amp; swink.xlv</span><span class="st">Rencana</span></div>
-      <h3>Domain sendiri &amp; ganti username aman</h3>
-      <p>Hubungkan domain sendiri lewat verifikasi CNAME, dan jika kamu mengganti username, alamat lama tetap disimpan sebagai alias redirect 301 agar link di bio lama tidak mati.</p>
+      <h3>Domain pribadi &amp; perubahan alamat</h3>
+      <p>Fitur domain pribadi dan perubahan alamat dengan pengalihan otomatis sedang disiapkan. Gunakan alamat bawaan yang sudah tersedia.</p>
       <div class="route-url">namamu.com → Panggung Utama<br>swink.my.id/nama-lama → 301 ke baru</div>
     </article>
   </div>
@@ -820,9 +820,9 @@ function articlePage(): PageMeta {
     <p>Artinya: kalau kamu perlu jualan produk digital hari ini di Indonesia, Lynk.id sudah siap. Kalau butuh ekosistem yang matang dan luas, Linktree atau Beacons lebih aman. Swink menargetkan kreator yang mementingkan tampilan khas niche dan kepemilikan data fans.</p>
     <p class="src">Sumber: halaman perbandingan <a href="https://beacons.ai/i/compare/beacons-vs-linktree" target="_blank" rel="noopener">Beacons</a>, ulasan harga <a href="https://replug.io/blog/linktree-pricing" target="_blank" rel="noopener">Linktree</a>, dan ulasan <a href="https://quasa.io/id/media/lynkid-atau-linktree-untuk-jual-produk-digital-di-indonesia" target="_blank" rel="noopener">Lynk.id</a>. Dicek Desember 2026.</p>
     <h3 id="k-jujur">Catatan jujur: yang belum ada</h3>
-    <p>Prototipe ini belum punya akun pengguna, penyimpanan data, unggah gambar sungguhan, pembayaran, domain sendiri, maupun impor dari Linktree. Formulir daftar masih demo dan belum terhubung ke server.</p>
+    <p>Swink menyediakan akun Google terverifikasi, editor, draf privat, dan halaman publik. Pembayaran QRIS serta domain pribadi belum tersedia; gunakan alamat bawaan Swink.</p>
     <h3 id="k-faq">Pertanyaan umum</h3>
-    <details><summary>Apakah Swink gratis?</summary><p>Demo gratis tersedia. Paket Free menyediakan satu halaman dasar dengan watermark saat tersedia. Domain sendiri memerlukan XRV atau XLV aktif.</p></details>
+    <details><summary>Apakah Swink gratis?</summary><p>Demo gratis tersedia. Paket Free menyediakan satu halaman dasar dengan watermark saat tersedia. Domain sendiri direncanakan untuk XRV atau XLV.</p></details>
     <details><summary>Data fans milik siapa?</summary><p>Rencananya milik kreator dan bisa diekspor kapan saja.</p></details>
     <details><summary>Apakah halamanku muncul di Google?</summary><p>Hanya jika kamu mengizinkannya lewat pengaturan. Tanpa izin, halamanmu tidak dimasukkan ke sitemap.</p></details>
     <details><summary>Bisa memakai domain sendiri?</summary><p>Direncanakan sebagai fitur berbayar. Alamat bawaan berbentuk swink.my.id/namamu.</p></details>
@@ -1106,7 +1106,7 @@ function termsPage(): PageMeta {
   <ul>
     <li>Slug publik minimal 3–24 karakter (<code>a-z</code>, <code>0-9</code>, <code>-</code>); nama sistem tertentu dicadangkan.</li>
     <li>Pengguna <code>swink.free</code> dapat menerbitkan satu halaman dengan maksimal tiga layar dan watermark selama fitur Free tersedia. Unggahan media dan AI Builder tidak termasuk.</li>
-    <li>Fitur berbayar (<code>swink.xrv</code> / <code>swink.xlv</code>) mencakup penambahan layar, kanvas kustom, penghapusan watermark, dan domain sendiri (CNAME).</li>
+    <li>Fitur berbayar (<code>swink.xrv</code> / <code>swink.xlv</code>) mencakup penambahan layar, kanvas kustom dan penghapusan watermark. Domain sendiri masih direncanakan.</li>
   </ul>
 
   <h3>5. Pemandu AI &amp; Ketersediaan Layanan</h3>
@@ -1303,11 +1303,11 @@ function guidePage(): PageMeta {
     </article>
     <article class="bento-card span-6" style="--c1:#ff3e8a;--c2:#8b5cf6">
       <div class="bento-head"><span class="bento-tag">Langkah 2 · Hosting Gratis + Domain Pribadi</span><span class="st">swink.xrv / xlv</span></div>
-      <h3>Pasang Domain Sendiri Tanpa Sewa Server</h3>
+      <h3>Domain pribadi (belum tersedia)</h3>
       <ul class="plan-list">
         <li>Punya domain sendiri (<code>.my.id</code>, <code>.com</code>, atau domain kampus/komunitas)? Tidak perlu beli hosting terpisah.</li>
-        <li>Tambahkan 1 record <code>CNAME namamu.com → cname.swink.my.id</code> di panel DNS domainmu.</li>
-        <li>Klik <b>Verifikasi DNS Live</b> di <a href="/dashboard" style="color:var(--cyan)">/dashboard</a> — begitu terdeteksi aktif, landing page tayang di domainmu dengan HTTPS otomatis.</li>
+        <li>Jangan ubah DNS domainmu sebelum dukungan domain pribadi aktif.</li>
+        <li>Saat tersedia, kepemilikan dan koneksi HTTPS harus diverifikasi terlebih dahulu.</li>
       </ul>
     </article>
   </div>
@@ -1382,13 +1382,13 @@ function dashboardPage(): PageMeta {
 
     <article class="bento-card span-6" id="dashDomainPanel" hidden style="--c1:#10b981;--c2:#22d3ee">
       <div class="bento-head"><span class="bento-tag">Verifikasi Custom Domain (xrv / xlv)</span></div>
-      <h3>Hubungkan domain pribadi via CNAME</h3>
-      <p style="margin:0">Tambahkan DNS record <code>CNAME namamu.com → cname.swink.my.id</code> lalu klik verifikasi DNS live di bawah.</p>
+      <h3>Domain pribadi · belum tersedia</h3>
+      <p style="margin:0">Domain pribadi belum tersedia. Alamat swink.my.id/namamu dan namamu.swink.my.id tetap dapat digunakan.</p>
       <div class="row2">
-        <input id="domSlug" type="text" placeholder="Slug panggung (mis. djnova)" maxlength="24">
-        <input id="domHost" type="text" placeholder="namamu.com" maxlength="120">
+        <input disabled id="domSlug" type="text" placeholder="Slug panggung (mis. djnova)" maxlength="24">
+        <input disabled id="domHost" type="text" placeholder="namamu.com" maxlength="120">
       </div>
-      <button type="button" class="btn" id="verifyDomBtn" style="justify-content:center">Verifikasi DNS Live</button>
+      <button disabled type="button" class="btn" id="verifyDomBtn" style="justify-content:center">Belum tersedia</button>
       <div class="note" id="domResult" style="margin:0"></div>
       <div id="dashDomainsList" style="display:grid;gap:8px;margin-top:6px"></div>
     </article>
