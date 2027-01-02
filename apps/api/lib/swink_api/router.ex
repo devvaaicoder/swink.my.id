@@ -35,6 +35,7 @@ defmodule SwinkApi.Router do
     send_json(conn, 200, %{
       ok: true,
       service: "swink-api",
+      free_publish_contract: 1,
       auth_ready: SwinkApi.GoogleAuth.configured?(),
       ai_key_ready: SwinkApi.AIGuide.provider_enabled?(),
       billing_mode: billing_mode(),

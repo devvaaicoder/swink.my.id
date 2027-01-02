@@ -264,6 +264,8 @@ defmodule SwinkApi.RouterTest do
         end
 
       assert Enum.uniq(statuses) == [200]
+      response = conn(:get, "/health") |> SwinkApi.Router.call(SwinkApi.Router.init([]))
+      assert Jason.decode!(response.resp_body)["free_publish_contract"] == 1
     end
   end
 end
